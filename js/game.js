@@ -51,8 +51,11 @@ function applyLang() {
 // ---------- kalite ----------
 let Q = +(LS.getItem('ks-q') ?? (isTouch ? 0 : 1));
 // gerçek fotoğraf PBR dokuları (CC0: ambientCG + Poly Haven), dünya kurulmadan önce yüklenir
+// Bruno tarzı: foto doku yok; temiz düz renkler (yükleme de hızlanır)
+const STYLE_FLAT = true;
+const FLAT = { asphalt: '#4a5064', grass: '#7cbf50', plaster: '#f4e6d2', tactile: '#ffc21f', bark: '#8a6440', concrete: '#c9bfb0', granite: '#d6cbb9', glass: '#7cc4f5' };
 const IMG = {};
-await Promise.all(['asphalt', 'grass', 'plaster', 'tactile', 'bark', 'concrete', 'granite', 'glass'].flatMap(n => ['c', 'n', 'r'].map(t => new Promise(res => {
+if (!STYLE_FLAT) await Promise.all(['asphalt', 'grass', 'plaster', 'tactile', 'bark', 'concrete', 'granite', 'glass'].flatMap(n => ['c', 'n', 'r'].map(t => new Promise(res => {
   const im = new Image(); im.onload = () => { IMG[n + '_' + t] = im; res(); }; im.onerror = () => res(); im.src = `tex/${n}_${t}${Q === 0 ? '_s' : ''}.webp`;
 }))));
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !isTouch, powerPreference: 'high-performance' });
@@ -166,6 +169,7 @@ function noise(g, w, h, n, a, cols) { for (let i = 0; i < n; i++) { g.fillStyle 
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 // fotoğraf doku: renk + normal + pürüzlülük; m = bir tekrarın metre karşılığı (şeritlerde metrik UV)
 function photoTex(n, m = 3, ns = 1) {
+  if (STYLE_FLAT && FLAT[n]) { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = FLAT[n]; g.fillRect(0, 0, 4, 4); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.userData.flat = 1; return t; }
   if (!IMG[n + '_c']) return null;
   const mk = (im, srgb) => { const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = [4, 8, 16][Q]; t.needsUpdate = true; return t; };
   const t = mk(IMG[n + '_c'], true); if (IMG[n + '_n']) t.userData.n = mk(IMG[n + '_n']); if (IMG[n + '_r']) t.userData.r = mk(IMG[n + '_r']);
@@ -1184,7 +1188,7 @@ function resetRace() {
   raceT = 0; endShown = false; crowdExcite = 0; lastLap = 1; player.widx = 0;
   cars.forEach(c => { c.y = 0; c.vy = 0; c.air = 0; c.pitch = 0; c.wreck = 0; c.spin = 0; c.spinV = 0; });
   player.dm = 0; NOS.v = .35; NOS.on = 0; NOS.fx = 0; Object.assign(ACT, { td: 0, nm: 0, air: 0, drift: 0 }); $('pops').innerHTML = '';
-  cars.forEach(placeCar); trafficReset();
+  cars.forEach(placeCar); trafficReset(); propsReset();
 }
 function placeCar(c) {
   if (c !== player) { const p = rat(c.s, c.d); c.x = p.x; c.z = p.z; c.h = p.h + (c.dd || 0) + (c.spin || 0); c.idx = wrapI(Math.round(c.s / RSTEP)); }
@@ -1608,6 +1612,72 @@ function trafficHits() {
   }
 }
 
+// ---------- FİZİK OBJELERİ (Bruno tarzı): çarpınca savrulan dubalar, kasalar, dev İZMİR harfleri ----------
+const PROPS = [];
+const _pq = new THREE.Quaternion(), _pw = new THREE.Quaternion(), _pv = new THREE.Vector3(), _pax = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+function addProp(obj, x, z, ry, he, m, opt = {}) {
+  obj.position.set(x, (opt.y0 || 0) + he[1], z); obj.rotation.y = ry; obj.traverse(o => { if (o.isMesh) { o.castShadow = Q > 0; o.receiveShadow = true; } }); scene.add(obj);
+  const p = { obj, he, m, r: opt.r || Math.max(he[0], he[2]) + .15, v: new THREE.Vector3(), w: new THREE.Vector3(), awake: 0, grp: opt.grp, home: [obj.position.clone(), obj.quaternion.clone()], big: opt.big };
+  PROPS.push(p); return p;
+}
+// duba
+const CONE_G = (() => { const c = new THREE.ConeGeometry(.24, .72, 14).translate(0, .41, 0), b = new THREE.BoxGeometry(.56, .06, .56).translate(0, .03, 0), band = new THREE.CylinderGeometry(.13, .17, .14, 14).translate(0, .5, 0);
+  const col = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), cc = new THREE.Color(c); for (let i = 0; i < n; i++) cc.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  return mergeGeometries([col(c.toNonIndexed(), 0xff5b1f), col(b.toNonIndexed(), 0xff5b1f), col(band.toNonIndexed(), 0xffffff)]).translate(0, -.39, 0); })();
+const CONE_M = realMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 }));
+// kasa
+const CRATE_TEX = canvasTex(128, 128, g => { g.fillStyle = '#c98a45'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#a86a2e'; for (let i = 0; i < 4; i++) g.fillRect(0, i * 32 + 28, 128, 4); g.strokeStyle = '#8a5522'; g.lineWidth = 10; g.strokeRect(5, 5, 118, 118); g.beginPath(); g.moveTo(8, 8); g.lineTo(120, 120); g.stroke(); }, false);
+const CRATE_G = new THREE.BoxGeometry(.9, .9, .9), CRATE_M = realMat(new THREE.MeshStandardMaterial({ map: CRATE_TEX, roughness: .8 }));
+// dev harfler (5x7 piksel yazı)
+const FONT = { I: ['.###.', '..#..', '..#..', '..#..', '..#..', '..#..', '.###.'], Z: ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'], M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'], R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'] };
+function letterGeo(ch, dot) { const px = .3, L = []; const rows = FONT[ch]; rows.forEach((row, j) => [...row].forEach((c, i) => { if (c === '#') L.push(new THREE.BoxGeometry(px, px, .45).translate((i - 2) * px, (6 - j) * px, 0)); })); if (dot) L.push(new THREE.BoxGeometry(px, px, .45).translate(0, 8 * px, 0)); const g = mergeGeometries(L); g.computeBoundingBox(); g.center(); return g; }
+function buildProps() {
+  // rampaların iki yanına duba dizisi
+  for (const R of RAMPS) for (const dd of [R.d0 - .9, R.d1 + .9]) for (let k = 0; k < 4; k++) { const p = rat(R.s - 4 + k * 4.5, dd); addProp(new THREE.Mesh(CONE_G, CONE_M), p.x, p.z, p.h, [.28, .39, .28], 4); }
+  // dönüş göbeklerinin etrafında duba halkası
+  for (const ts of [TURN_A, TURN_K]) { const c = at(ts, 0); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; addProp(new THREE.Mesh(CONE_G, CONE_M), c.x + Math.cos(a) * 6.1, c.z + Math.sin(a) * 6.1, a, [.28, .39, .28], 4); } }
+  // kasa piramitleri (yol kenarında, istersen dal)
+  const spots = []; for (let s = START_R + 260; s < START_R + LOOP_L - 100; s += 330) spots.push(s);
+  spots.forEach((s, n) => { if (RAMPS.some(R => Math.abs(((s - R.s) % LOOP_L + LOOP_L) % LOOP_L) < 40)) return; const d = n % 2 ? -2.9 : 2.9; const base = rat(s, d), grp = {};
+    [[-1, 0], [0, 0], [1, 0], [-.5, 1], [.5, 1], [0, 2]].forEach(([i, j]) => { const x = base.x + Math.sin(base.h) * i * .95, z = base.z + Math.cos(base.h) * i * .95; addProp(new THREE.Mesh(CRATE_G, CRATE_M), x, z, base.h + (Math.random() - .5) * .1, [.45, .45, .45], 15, { y0: j * .9, grp }); }); });
+  // dev İZMİR harfleri: start düzlüğünde, deniz tarafı kaldırım kenarı
+  const LM = [0xff5b1f, 0xffffff, 0x1f8bff, 0xffffff, 0xff5b1f].map(c => realMat(new THREE.MeshStandardMaterial({ color: c, roughness: .35, metalness: .05 })));
+  [['I', 1], ['Z'], ['M'], ['I', 1], ['R']].forEach(([ch, dot], i) => { const g = letterGeo(ch, dot); const bb = g.boundingBox, he = [(bb.max.x - bb.min.x) / 2, (bb.max.y - bb.min.y) / 2, .23];
+    const p = at(START_S + 70, LANE + (i - 2) * 1.6); addProp(new THREE.Mesh(g, LM[i]), p.x, p.z, p.h + Math.PI, he, 60, { big: 1, r: .75 }); });
+}
+function wakeProp(p) { if (p.awake) return; p.awake = 1; p.still = 0; if (p.grp) PROPS.forEach(o => { if (o.grp === p.grp && !o.awake) { o.awake = 1; o.still = 0; o.v.set((Math.random() - .5), 0, (Math.random() - .5)); } }); }
+function propsReset() { for (const p of PROPS) { p.obj.position.copy(p.home[0]); p.obj.quaternion.copy(p.home[1]); p.v.set(0, 0, 0); p.w.set(0, 0, 0); p.awake = 0; } }
+function propsTick(dt) {
+  if (!PROPS.length) return;
+  // araçlarla temas
+  for (const c of cars) { const cy = c.y || 0; for (const p of PROPS) { const o = p.obj.position, dx = o.x - c.x, dz = o.z - c.z, rr = p.r + 1.25; if (dx * dx + dz * dz > rr * rr || o.y - p.he[1] > cy + 1.3) continue;
+      const dist = Math.hypot(dx, dz) || .01, nx = dx / dist, nz = dz / dist, cvx = c === player ? c.vx : Math.sin(c.h) * (c.v || 0), cvz = c === player ? c.vz : Math.cos(c.h) * (c.v || 0);
+      const vn = (cvx - p.v.x) * nx + (cvz - p.v.z) * nz; o.x += nx * (rr - dist); o.z += nz * (rr - dist); if (vn <= 0) continue;
+      const k = p.big ? 1.15 : 1.55; wakeProp(p); p.v.x += nx * vn * k + cvx * .25; p.v.z += nz * vn * k + cvz * .25; p.v.y = Math.min(p.v.y + (p.big ? 1.5 : 2.2) + vn * (p.big ? .14 : .3), p.big ? 7 : 11);
+      p.w.set((Math.random() - .5) * vn * .9, (Math.random() - .5) * vn * .6, (Math.random() - .5) * vn * .9);
+      if (c === player) { const f = 1 - clamp(p.m / CAR.m * 1.2, 0, .12); c.vx *= f; c.vz *= f; if (vn > 4) { bump = Math.min(1, bump + (p.big ? .5 : .15)); hitSnd(p.big ? 14 : 5); ACT.smash = (ACT.smash || 0) + 1; if (p.big) pop('İZMİR!', '+NITRO', 'td'); gainNos(p.big ? .08 : .02); } }
+    } }
+  // hareket
+  for (const p of PROPS) { if (!p.awake) continue; const o = p.obj.position;
+    p.v.y -= 19 * dt; o.addScaledVector(p.v, dt);
+    // açısal hız → dönüş
+    const wl = p.w.length(); if (wl > 1e-4) { _pq.setFromAxisAngle(_pv.copy(p.w).divideScalar(wl), wl * dt); p.obj.quaternion.premultiply(_pq); }
+    // zemin: kutunun yukarı izdüşümü
+    _pax[0].set(1, 0, 0).applyQuaternion(p.obj.quaternion); _pax[1].set(0, 1, 0).applyQuaternion(p.obj.quaternion); _pax[2].set(0, 0, 1).applyQuaternion(p.obj.quaternion);
+    const hUp = Math.abs(_pax[0].y) * p.he[0] + Math.abs(_pax[1].y) * p.he[1] + Math.abs(_pax[2].y) * p.he[2];
+    if (o.y < hUp) { o.y = hUp; if (p.v.y < 0) p.v.y *= -.28; const fr = 1 - Math.min(1, 3.2 * dt); p.v.x *= fr; p.v.z *= fr;
+      // en dik ekseni dünyanın yukarısına hizala (yere yatsın)
+      let bi = 0, bv = 0; for (let i = 0; i < 3; i++) if (Math.abs(_pax[i].y) / p.he[i] > bv) { bv = Math.abs(_pax[i].y) / p.he[i]; bi = i; }
+      const a = _pax[bi].multiplyScalar(Math.sign(_pax[bi].y) || 1); _pv.set(0, 1, 0).cross(a).multiplyScalar(-1); p.w.addScaledVector(_pv, 14 * dt); p.w.multiplyScalar(1 - Math.min(1, 4 * dt));
+      if (p.v.lengthSq() < .04 && p.w.lengthSq() < .02) { p.still = (p.still || 0) + dt; if (p.still > 1) p.awake = 0; } else p.still = 0; }
+    else p.w.multiplyScalar(1 - Math.min(1, .3 * dt));
+    // uyanık objeler birbirine çarpar (piramit dağılır)
+    for (const q of PROPS) { if (q === p) continue; const qo = q.obj.position, dx = qo.x - o.x, dy = qo.y - o.y, dz = qo.z - o.z, rr = (p.r + q.r) * .8, d2 = dx * dx + dy * dy + dz * dz; if (d2 > rr * rr) continue;
+      const dd = Math.sqrt(d2) || .01, nx = dx / dd, ny = dy / dd, nz = dz / dd, rv = (p.v.x - q.v.x) * nx + (p.v.y - q.v.y) * ny + (p.v.z - q.v.z) * nz, pen = rr - dd, tm = p.m + q.m;
+      o.x -= nx * pen * q.m / tm; o.y -= ny * pen * q.m / tm; o.z -= nz * pen * q.m / tm; qo.x += nx * pen * p.m / tm; qo.y += ny * pen * p.m / tm; qo.z += nz * pen * p.m / tm;
+      if (rv > 0) { const j = rv * 1.3 / tm; p.v.x -= nx * j * q.m; p.v.y -= ny * j * q.m; p.v.z -= nz * j * q.m; q.v.x += nx * j * p.m; q.v.y += ny * j * p.m; q.v.z += nz * j * p.m; if (rv > 1.5) wakeProp(q); } }
+  }
+}
 // kıvılcımlar
 const sparks = []; const sparkM = new THREE.MeshBasicMaterial({ color: 0xffc04a });
 const sparkG = new THREE.BoxGeometry(.06, .06, .3);
@@ -1658,8 +1728,8 @@ function carFxTick(dt, inp) {
 // ---------- kamera ----------
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 let camInit = false, camYaw = 0, camRoll = 0, shakeT = 0;
-let camMode = +(LS.getItem('ks-cam') || 0); // 0 yakın takip, 1 uzak takip, 2 kaput
-addEventListener('keydown', e => { if (e.code === 'KeyC' && state === 'race') { camMode = (camMode + 1) % 3; LS.setItem('ks-cam', camMode); camInit = false; } });
+let camMode = +(LS.getItem('ks-cam2') ?? 3); if (isNaN(camMode)) camMode = 3; // 3 maket (yukarıdan, varsayılan), 0 yakın takip, 1 uzak takip, 2 kaput
+addEventListener('keydown', e => { if (e.code === 'KeyC' && state === 'race') { camMode = (camMode + 1) % 4; LS.setItem('ks-cam2', camMode); camInit = false; } });
 function chaseCam(dt) {
   const P = player; const v = Math.hypot(P.vx, P.vz), sp = clamp(v / 60, 0, 1.2);
   const velH = v > 3 ? Math.atan2(P.vx, P.vz) : P.h;
@@ -1668,6 +1738,21 @@ function chaseCam(dt) {
     camera.position.set(P.x + fx * 1.35, 1.1 + (P.y || 0) + b.rotation.x * -1.5, P.z + fz * 1.35);
     camera.lookAt(P.x + fx * 30, 1.0 + (P.y || 0) + Math.tan(P.pitch || 0) * 30, P.z + fz * 30); camera.rotateZ(b.rotation.z * .8);
     camera.fov = lerp(camera.fov, 68 + sp * 8, 1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix(); camInit = true; return;
+  }
+  if (camMode === 3) { // maket kamerası: yukarıdan çapraz, yavaş dönen, dar açı (minyatür şehir hissi)
+    const want = P.h + wrapA(velH - P.h) * .6;
+    if (!camInit) camYaw = want;
+    camYaw += wrapA(want - camYaw) * (1 - Math.exp(-dt * 1.6));
+    const back = 15 + sp * 2.5, up = 11.5 + sp * 1.5;
+    const tgt = _v.set(P.x - Math.sin(camYaw) * back, up + (P.y || 0) * .6, P.z - Math.cos(camYaw) * back);
+    if (!camInit) { camPos.copy(tgt); camInit = true; }
+    const k = 1 - Math.exp(-dt * 6); camPos.lerp(tgt, k);
+    const lk = _s.set(P.x + Math.sin(camYaw) * (4 + sp * 4), (P.y || 0) * .5, P.z + Math.cos(camYaw) * (4 + sp * 4));
+    camLook.lerp(lk, 1 - Math.exp(-dt * 10));
+    camera.position.copy(camPos); shakeT += dt * 40; const sh = bump * .3;
+    camera.position.x += Math.sin(shakeT * 1.3) * sh; camera.position.y += Math.sin(shakeT * 1.7 + 1) * sh * .7;
+    camera.lookAt(camLook);
+    camera.fov = lerp(camera.fov, 40 + Math.min(sp, 1.1) * 6 + NOS.fx * 6, 1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix(); return;
   }
   const want = P.h + wrapA(velH - P.h) * .35;
   if (!camInit) camYaw = want;
@@ -1922,7 +2007,7 @@ function tick() {
   ferries.forEach((f, i) => { const [cx, cz, r, sp, ph] = ferryPaths[i]; const a = t * sp + ph; f.position.set(cx + Math.cos(a) * r, -1, cz + Math.sin(a) * r * .5); f.rotation.y = Math.atan2(-Math.sin(a) * r, Math.cos(a) * r * .5); });
   boats.forEach(b => { b.position.y = -1 + Math.sin(t + b.userData.ph) * .15; b.rotation.z = Math.sin(t * .8 + b.userData.ph) * .05; });
   gulls.forEach(g => { const u = g.userData; const a = t * u.sp + u.ph; const p = at(u.s, 20); g.position.set(p.x + Math.cos(a) * u.r, u.y + Math.sin(a * 2) * 2, p.z + Math.sin(a) * u.r); g.rotation.y = -a; g.scale.y = .7 + Math.sin(t * 8 + u.ph) * .5; });
-  crowdTick(t); sparkTick(dt); tramTick(dt); carFxTick(dt, inp);
+  crowdTick(t); sparkTick(dt); if (state === 'race' || state === 'end') propsTick(Math.min(dt, 1 / 30)); tramTick(dt); carFxTick(dt, inp);
   if (state === 'race' || state === 'count') hudTick(dt);
   audioTick(inp);
   render(dt);
@@ -1932,7 +2017,7 @@ function tick() {
 
 // ---------- son işlem: bloom + renk ayarı + hız bulanıklığı + vinyet ----------
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uVig: { value: .32 }, uSat: { value: 1.16 }, uCon: { value: 1.12 }, uWarm: { value: new THREE.Vector3(1.03, 1, .96) }, uT: { value: 0 }, uTaps: { value: 6 } },
+  uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uVig: { value: .32 }, uSat: { value: STYLE_FLAT ? 1.24 : 1.16 }, uCon: { value: 1.12 }, uWarm: { value: new THREE.Vector3(1.03, 1, .96) }, uT: { value: 0 }, uTaps: { value: 6 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uSpeed, uVig, uSat, uCon, uT; uniform int uTaps; uniform vec3 uWarm; varying vec2 vUv;
   void main(){
@@ -1983,7 +2068,7 @@ addEventListener('resize', resize);
 // ---------- butonlar ----------
 $('bStart').onclick = spin; $('bAgain').onclick = spin; $('bGo').onclick = startGame; $('bSame').onclick = startGame; $('bRestart2').onclick = () => { paused = false; if (AC) AC.resume(); startGame(); };
 $('bResume').onclick = () => togglePause(); $('bPause').onclick = () => togglePause();
-$('bCam').onclick = () => { camMode = (camMode + 1) % 3; LS.setItem('ks-cam', camMode); camInit = false; }; $('bMute').onclick = () => setMute(!muted); $('bSnd').onclick = () => setMute(!muted);
+$('bCam').onclick = () => { camMode = (camMode + 1) % 4; LS.setItem('ks-cam2', camMode); camInit = false; }; $('bMute').onclick = () => setMute(!muted); $('bSnd').onclick = () => setMute(!muted);
 $('bFs').onclick = () => { const d = document; if (!d.fullscreenElement) (d.documentElement.requestFullscreen?.() || d.documentElement.webkitRequestFullscreen?.()); else d.exitFullscreen?.(); };
 if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) $('bFs').hidden = true;
 document.querySelectorAll('#qSeg button').forEach(b => b.onclick = () => { const nq = +b.dataset.q; LS.setItem('ks-q', nq); if (nq !== Q) location.reload(); });
@@ -1991,10 +2076,11 @@ document.querySelectorAll('#lSeg button').forEach(b => b.onclick = () => { LANG 
 $('bFull').addEventListener('click', e => { if (!CFG.fullGameUrl) e.preventDefault(); });
 
 // ---------- başlat ----------
+buildProps();
 setMute(muted); applyLang(); setRace(RACES[0]); applyTime(TIMES[0]); resetRace(); applyQuality();
 try { renderer.compile(scene, camera); } catch (e) { }
 // geliştirici ekran görüntüsü yardımcısı (?dbg)
-if (/[?&]dbg/.test(location.search)) window.__dbg = { ext: () => ({ g: player.gear, rpm: Math.round(player.rpm || 0), ai: ais.map(a => Math.round(a.s - START_R)) }), p: () => ({ s: +(player.s - START_R).toFixed(1), d: +player.d.toFixed(2), v: +((player.vf || 0) * 3.6).toFixed(0), vl: +(player.vl || 0).toFixed(2), drift: +(player.drift || 0).toFixed(2), r: +(player.r || 0).toFixed(2), nos: +NOS.v.toFixed(2), slip: +slipAmt.toFixed(2), st: state, wrong: player.wrong, rel: +wrapA(player.h - RH[player.idx]).toFixed(3), cv: +curvAt(player.s + 25).toFixed(4), cv2: +curvAt(player.s + 50).toFixed(4), lap: Math.floor((player.s - START_R) / LOOP_L) + 1, t: +raceT.toFixed(1) }), fps: () => renderer.info.render.frame, menu(t = 5, o) { menuT = t; if (o !== undefined) orbitA = o; }, spin() { spin(); }, end() { player.finished = true; player.ft = 83.4; ais.forEach((a, i) => { a.finished = true; a.ft = 85 + i; }); finishRace(); }, set(k, v) { ({ nos: () => NOS.v = v, q: () => { Q = v; applyQuality(); } })[k](); }, go(s, d = 0) { startGameNow(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; player.gear = 4; player.r = 0; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], ramps: () => RAMPS.map(r => [Math.round(((r.s - START_R) % LOOP_L + LOOP_L) % LOOP_L), r.d0]), noTraffic() { TRAFFIC_OFF = true; }, traffic: () => TRAFFIC.map(t => [t.opp ? 'O' : 'n', Math.round(t.s), +t.d.toFixed(1), Math.round(Math.hypot(t.x - player.x, t.z - player.z)), t.car.visible]), raw: () => ({ wd: player.widx !== undefined ? +frame(player.widx, player.x, player.z).d.toFixed(2) : null, gs: +(player.gs || 0).toFixed(1), gd: +(player.gd || 0).toFixed(2), x: player.x, z: player.z, vx: player.vx, vz: player.vz, h: player.h, dm: player.dm, air: player.air, y: player.y, vy: player.vy, fin: player.finished, st: state }), act: () => ({ ...ACT, inAir: player.air, y: +(player.y || 0).toFixed(2), dm: player.dm, nos: NOS.v }), mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
+if (/[?&]dbg/.test(location.search)) window.__dbg = { ext: () => ({ g: player.gear, rpm: Math.round(player.rpm || 0), ai: ais.map(a => Math.round(a.s - START_R)) }), p: () => ({ s: +(player.s - START_R).toFixed(1), d: +player.d.toFixed(2), v: +((player.vf || 0) * 3.6).toFixed(0), vl: +(player.vl || 0).toFixed(2), drift: +(player.drift || 0).toFixed(2), r: +(player.r || 0).toFixed(2), nos: +NOS.v.toFixed(2), slip: +slipAmt.toFixed(2), st: state, wrong: player.wrong, rel: +wrapA(player.h - RH[player.idx]).toFixed(3), cv: +curvAt(player.s + 25).toFixed(4), cv2: +curvAt(player.s + 50).toFixed(4), lap: Math.floor((player.s - START_R) / LOOP_L) + 1, t: +raceT.toFixed(1) }), fps: () => renderer.info.render.frame, menu(t = 5, o) { menuT = t; if (o !== undefined) orbitA = o; }, spin() { spin(); }, end() { player.finished = true; player.ft = 83.4; ais.forEach((a, i) => { a.finished = true; a.ft = 85 + i; }); finishRace(); }, set(k, v) { ({ nos: () => NOS.v = v, q: () => { Q = v; applyQuality(); } })[k](); }, go(s, d = 0) { startGameNow(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; player.gear = 4; player.r = 0; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], ramps: () => RAMPS.map(r => [Math.round(((r.s - START_R) % LOOP_L + LOOP_L) % LOOP_L), r.d0]), noTraffic() { TRAFFIC_OFF = true; }, props: () => PROPS.filter(p => p.big || p.awake).map(p => [p.big ? 'L' : 'p', p.awake, +p.obj.position.x.toFixed(1), +p.obj.position.y.toFixed(2), +p.obj.position.z.toFixed(1)]), traffic: () => TRAFFIC.map(t => [t.opp ? 'O' : 'n', Math.round(t.s), +t.d.toFixed(1), Math.round(Math.hypot(t.x - player.x, t.z - player.z)), t.car.visible]), raw: () => ({ wd: player.widx !== undefined ? +frame(player.widx, player.x, player.z).d.toFixed(2) : null, gs: +(player.gs || 0).toFixed(1), gd: +(player.gd || 0).toFixed(2), x: player.x, z: player.z, vx: player.vx, vz: player.vz, h: player.h, dm: player.dm, air: player.air, y: player.y, vy: player.vy, fin: player.finished, st: state }), act: () => ({ ...ACT, inAir: player.air, y: +(player.y || 0).toFixed(2), dm: player.dm, nos: NOS.v }), mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
 tick();
 // Lusion tarzı giriş: sayaç 100 olunca siyah perde eğik açılır, başlık kelime kelime yükselir
 window.__loaded = () => { const l = $('load'); setTimeout(() => { l.classList.add('out'); document.body.classList.add('shown'); menuT = 0; setTimeout(() => l.remove(), 1200); }, 220); };
