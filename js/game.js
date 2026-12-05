@@ -815,32 +815,34 @@ const crowd = [];
   const spots = [[START_S - 20, START_S + 30], [S0 + 10, S0 + 80], [800, 880], [1330, 1400], [FINISH_S - 95, FINISH_S - 45], [420, 450], [1050, 1080], [1640, 1670]];
   spots.forEach(([a, b]) => { for (let s = a; s < b; s += 1.3 + rnd() * 1.6) for (const sd of [1, -1]) { if (rnd() < .3) continue; const p = at(s, sd * (ROAD + 2 + rnd() * 2.5)); crowd.push({ x: p.x, z: p.z, ry: p.h + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), ph: rnd() * 6, sp: 4 + rnd() * 4, wave: rnd() < .55, h: .9 + rnd() * .2, shirt: pick([0xe63946, 0x2a9d8f, 0xf4a261, 0x264653, 0xffffff, 0x1d3557, 0xffd23f, 0x8e44ad, 0x111111]), skin: pick([0xe0b896, 0xc99a74, 0xa8795a, 0xf1cfb0]) }); } });
 }
-// seyirci gövdesi: omuzlu gövde + iki bacak (koyu pantolon, köşe renkleriyle)
+// seyirci: kapsül gövde + omuzlar, ayrı pantolon, oval baş + saç, iki kol (biri sallanır)
 const crowdGeo = (() => {
-  const vc = (g, k) => { const n = g.attributes.position.count, a = new Float32Array(n * 3).fill(k); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g.toNonIndexed ? (g.index ? g.toNonIndexed() : g) : g; };
-  const torso = vc(new THREE.CylinderGeometry(.28, .19, .72, 6).translate(0, 1.1, 0), 1);
-  const hips = vc(new THREE.BoxGeometry(.36, .16, .2).translate(0, .78, 0), .3);
-  const l1 = vc(new THREE.BoxGeometry(.14, .74, .17).translate(-.1, .37, 0), .28), l2 = vc(new THREE.BoxGeometry(.14, .74, .17).translate(.1, .37, 0), .28);
-  return mergeGeometries([torso, hips, l1, l2].map(g => { g.deleteAttribute('uv'); return g; }));
+  const t = new THREE.CapsuleGeometry(.16, .4, 4, 12).scale(1.3, 1, .75).translate(0, 1.15, 0);
+  const sh = new THREE.CapsuleGeometry(.07, .34, 3, 8).rotateZ(Math.PI / 2).translate(0, 1.36, 0);
+  const arm = new THREE.CapsuleGeometry(.055, .5, 3, 8).rotateZ(-.12).translate(.27, 1.05, 0);
+  return mergeGeometries([t, sh, arm].map(g => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
 })();
-const crowdBody = new THREE.InstancedMesh(crowdGeo, new THREE.MeshStandardMaterial({ roughness: .8, vertexColors: true }), crowd.length);
-const crowdHead = new THREE.InstancedMesh(new THREE.SphereGeometry(.16, 8, 6), new THREE.MeshStandardMaterial({ roughness: .7 }), crowd.length);
-const crowdArm = new THREE.InstancedMesh(new THREE.BoxGeometry(.1, .65, .1).translate(0, .3, 0), new THREE.MeshStandardMaterial({ roughness: .7 }), crowd.length);
-crowd.forEach((c, i) => { crowdBody.setColorAt(i, new THREE.Color(c.shirt)); crowdHead.setColorAt(i, new THREE.Color(c.skin)); crowdArm.setColorAt(i, new THREE.Color(c.skin)); });
-[crowdBody, crowdHead, crowdArm].forEach(m => { m.castShadow = true; scene.add(m); });
+const legGeo = mergeGeometries([-1, 1].map(k => { const g = new THREE.CapsuleGeometry(.075, .7, 3, 8).translate(k * .095, .44, 0); g.deleteAttribute('uv'); return g.toNonIndexed(); }).concat([(() => { const g = new THREE.CapsuleGeometry(.14, .12, 3, 8).scale(1.3, 1, .8).translate(0, .86, 0); g.deleteAttribute('uv'); return g.toNonIndexed(); })()]));
+const crowdBody = new THREE.InstancedMesh(crowdGeo, new THREE.MeshStandardMaterial({ roughness: .85 }), crowd.length);
+const crowdLegs = new THREE.InstancedMesh(legGeo, new THREE.MeshStandardMaterial({ roughness: .9 }), crowd.length);
+const crowdHead = new THREE.InstancedMesh(new THREE.SphereGeometry(.105, 14, 10).scale(1, 1.18, 1.05), new THREE.MeshStandardMaterial({ roughness: .6 }), crowd.length);
+const crowdHair = new THREE.InstancedMesh(new THREE.SphereGeometry(.115, 12, 8, 0, 6.3, 0, 1.75).scale(1, 1.12, 1.08).translate(0, .02, -.01), new THREE.MeshStandardMaterial({ roughness: .7 }), crowd.length);
+const crowdArm = new THREE.InstancedMesh(new THREE.CapsuleGeometry(.055, .5, 3, 8).translate(0, .3, 0), new THREE.MeshStandardMaterial({ roughness: .7 }), crowd.length);
+crowd.forEach((c, i) => { crowdBody.setColorAt(i, new THREE.Color(c.shirt)); crowdLegs.setColorAt(i, new THREE.Color(pick([0x23304a, 0x2b2b2e, 0x4a4036, 0x6b6f75, 0x1d2a3a, 0xc8bfae]))); crowdHead.setColorAt(i, new THREE.Color(c.skin)); crowdHair.setColorAt(i, new THREE.Color(pick([0x1a1410, 0x2b1d14, 0x3d2a1a, 0x101010, 0x6a4a2a, 0x8a8a88]))); crowdArm.setColorAt(i, new THREE.Color(c.skin)); });
+[crowdBody, crowdLegs, crowdHead, crowdHair, crowdArm].forEach(m => { m.castShadow = true; scene.add(m); });
 let crowdExcite = 0;
 function crowdTick(t) {
   const ex = 1 + crowdExcite * 1.5;
   crowd.forEach((c, i) => {
-    const jump = c.wave ? Math.max(0, Math.sin(t * c.sp * .5 + c.ph)) * .12 * ex : 0;
+    const jump = c.wave ? Math.max(0, Math.sin(t * c.sp * .5 + c.ph)) * .12 * ex : 0, y0 = .12 + jump;
     _q.setFromAxisAngle(_v.set(0, 1, 0), c.ry);
-    _m.compose(_v.set(c.x, .12 + jump, c.z), _q, _s.set(1, c.h, 1)); crowdBody.setMatrixAt(i, _m);
-    _m.compose(_v.set(c.x, .12 + jump + c.h * 1.46 + .17, c.z), _q, _s.set(1, 1, 1)); crowdHead.setMatrixAt(i, _m);
-    const sh = c.h * 1.35 + .12 + jump, ox = Math.cos(c.ry) * .26, oz = -Math.sin(c.ry) * .26;
-    _e.set(0, c.ry, c.wave ? Math.PI * .85 + Math.sin(t * c.sp + c.ph) * .45 * ex : .15, 'YXZ'); _q.setFromEuler(_e);
-    _m.compose(_v.set(c.x + ox, sh, c.z + oz), _q, _s.set(1, 1, 1)); crowdArm.setMatrixAt(i, _m);
+    _m.compose(_v.set(c.x, y0, c.z), _q, _s.set(1, c.h, 1)); crowdBody.setMatrixAt(i, _m); crowdLegs.setMatrixAt(i, _m);
+    _m.compose(_v.set(c.x, y0 + c.h * 1.62, c.z), _q, _s.set(1, 1, 1)); crowdHead.setMatrixAt(i, _m); crowdHair.setMatrixAt(i, _m);
+    const sh = c.h * 1.36 + y0, ox = -Math.cos(c.ry) * .27, oz = Math.sin(c.ry) * .27;
+    _e.set(0, c.ry, c.wave ? -(Math.PI * .85 + Math.sin(t * c.sp + c.ph) * .45 * ex) : -.12, 'YXZ'); _q.setFromEuler(_e);
+    _m.compose(_v.set(c.x + ox, sh, c.z + oz), _q, _s.set(1, c.wave ? 1 : -1, 1)); crowdArm.setMatrixAt(i, _m);
   });
-  crowdBody.instanceMatrix.needsUpdate = crowdHead.instanceMatrix.needsUpdate = crowdArm.instanceMatrix.needsUpdate = true;
+  [crowdBody, crowdLegs, crowdHead, crowdHair, crowdArm].forEach(m => m.instanceMatrix.needsUpdate = true);
 }
 
 // ---------- vapurlar, yelkenliler, martılar ----------
@@ -940,6 +942,18 @@ function rat(s, d = 0, out = {}) {
 }
 function rnear(x, z, hint) { let best = hint, bd = 1e9; for (let k = -40; k <= 40; k++) { const i = wrapI(hint + k), dx = x - RX[i], dz = z - RZ[i], dd = dx * dx + dz * dz; if (dd < bd) { bd = dd; best = i; } } return best; }
 function rframe(i, x, z) { const h = RH[i], wx = -Math.cos(h), wz = Math.sin(h), tx = Math.sin(h), tz = Math.cos(h); const dx = x - RX[i], dz = z - RZ[i]; return { d: dx * wx + dz * wz, s: i * RSTEP + dx * tx + dz * tz }; }
+// tüm turda en yakın nokta (oyuncu hangi şeritteyse orası: karşı şeride geçince de doğru)
+function rnearG(x, z) { let best = 0, bd = 1e18; for (let i = 0; i < RN; i += 3) { const dx = x - RX[i], dz = z - RZ[i], dd = dx * dx + dz * dz; if (dd < bd) { bd = dd; best = i; } } return rnear(x, z, best); }
+// dünya yolu sınırı: iki taraf kaldırım, iki uçtaki dönüş göbeklerinin adası. Refüj üstünden geçilebilir.
+function nearestW(x, z, hint) { let i = nearest(x, z, hint ?? 0); const dx = x - PX[i], dz = z - PZ[i]; if (hint === undefined || dx * dx + dz * dz > 400) { let bd = 1e18; for (let k = 0; k <= N; k += 2) { const ex = x - PX[k], ez = z - PZ[k], dd = ex * ex + ez * ez; if (dd < bd) { bd = dd; i = k; } } i = nearest(x, z, i); } return i; }
+function roadBound(x, z, i) {
+  for (const ts of [TURN_A, TURN_K]) { const c = at(ts, 0), dx = x - c.x, dz = z - c.z, r = Math.hypot(dx, dz) || 1e-3;
+    const RI = RB - 4.2 + 1.0; if (r < RI) return { nx: dx / r, nz: dz / r, pen: RI - r };
+    if (r < RB + 4.6 - 1.0) return null; }
+  const f = frame(i, x, z), WL = ROAD - .95;
+  if (Math.abs(f.d) > WL) { const sg = Math.sign(f.d), h = HD[i]; return { nx: Math.cos(h) * sg, nz: -Math.sin(h) * sg, pen: Math.abs(f.d) - WL }; }
+  return null;
+}
 const curvAt = s => RC[wrapI(Math.round(s / RSTEP))];
 // yarış başlangıç çizgisi (dünyadaki START_S, deniz şeridi) ve bitiş = 3 tur sonra aynı çizgi
 const loopS = (ws, d) => { const p = at(ws, d); let b = 0, bd = 1e9; for (let i = 0; i < RN; i++) { const q = (RX[i] - p.x) ** 2 + (RZ[i] - p.z) ** 2; if (q < bd) { bd = q; b = i; } } return b * RSTEP; };
@@ -1216,7 +1230,7 @@ let scrapeT = 0, draftOn = false, slipAmt = 0;
 // Sürüş modeli (gerçekçi / simcade): bisiklet modeli, iki aks, lastik kayma eğrisi (Pacejka benzeri),
 // ağırlık transferi, arkadan itiş, tork eğrisi + 6 vites otomatik şanzıman, ABS, hafif TCS, aerodinamik sürtünme.
 const NOS = { v: .35, on: 0, fx: 0 }; // nitro: drift, yakın geçiş, uçuş ve takedown ile dolar
-const CAR = { m: 1380, Iz: 2150, a: 1.16, b: 1.44, hcg: .48, R: .335, muF: 1.04, muR: 1.16, B: 9.5, C: 1.55, CdA: .74, Crr: 12, down: .12,
+const CAR = { m: 1380, Iz: 1750, a: 1.16, b: 1.44, hcg: .48, R: .335, muF: 1.04, muR: 1.16, B: 9.5, C: 1.55, CdA: .74, Crr: 12, down: .12,
   gears: [3.45, 2.32, 1.72, 1.33, 1.07, .87], fin: 3.7, eff: .88, idle: 900, red: 7600, rev: 3.1 };
 const torqueAt = rpm => { const x = rpm / 1000; return x < 1 ? 160 : x < 4.6 ? 190 + (x - 1) * 33 : x < 6.4 ? 309 : 309 - (x - 6.4) * 70; };
 const pac = (al, mu, Fz) => mu * Fz * Math.sin(CAR.C * Math.atan(CAR.B * al));
@@ -1235,10 +1249,10 @@ function stepPlayer(dt0, inp) {
   if (!P.dm && !P.air && inp.st && spd0 > 15 && (inp.hb || inp.brk) && Math.abs(P.vf || 0) > 14 && !P.finished) { P.dm = Math.sign(inp.st); P.dT = 0; P.dPeak = 0; }
   // direksiyon: klavyede yumuşak, hızla birlikte açı azalır (Forza'daki direksiyon yardımı gibi)
   const spd = Math.hypot(P.vx, P.vz);
-  const stRate = inp.st ? (Math.sign(inp.st) !== Math.sign(P.steer) ? 6 : 3.2) : 5;
+  const stRate = inp.st ? (Math.sign(inp.st) !== Math.sign(P.steer) ? 16 : 9) : 12; // anında tepki (klavye)
   P.steer = lerp(P.steer, inp.st, 1 - Math.exp(-dt0 * stRate));
   // direksiyon yardımı: tam kilitte bile yanal ivme ~tutuş sınırında kalsın (klavyede spin olmasın)
-  const ALAT = (inp.hb ? 15 : 12), dMax = Math.min(.56, (2.6 + 4.5e-4 * spd * spd) * ALAT / Math.max(spd * spd, 1));
+  const ALAT = (inp.hb ? 16 : 14), dMax = Math.min(.6, (3.2 + 4.5e-4 * spd * spd) * ALAT / Math.max(spd * spd, 1));
   const n = 4, dt = dt0 / n; const L = CAR.a + CAR.b, g = 9.81;
   let slipF = 0, slipR = 0, spin = 0;
   if (P.air) {
@@ -1344,7 +1358,8 @@ function stepPlayer(dt0, inp) {
   let ns = P.lapBase + fr.s; if (ns - P.s < -LOOP_L / 2) { P.lapBase += LOOP_L; ns += LOOP_L; } else if (ns - P.s > LOOP_L / 2) { P.lapBase -= LOOP_L; ns -= LOOP_L; }
   P.s = ns; P.d = fr.d;
   // dikey: rampalar ve uçuş
-  { const G = groundAt(P.s, P.d); P.y = P.y || 0; P.vy = P.vy || 0;
+  P.gidx = rnearG(P.x, P.z); { const gf = rframe(P.gidx, P.x, P.z); P.gs = gf.s; P.gd = gf.d; }
+  { const G = groundAt(P.gs, P.gd); P.y = P.y || 0; P.vy = P.vy || 0;
     if (P.air) { P.vy -= 19 * dt0; P.y += P.vy * dt0; P.airT += dt0;
       if (P.y <= G.h) { const hard = -P.vy; P.y = G.h; P.air = 0; P.pitch = 0; bump = Math.min(1, bump + clamp(hard * .06, .2, .7)); hitSnd(hard * 1.2); P.land = .35;
         if (P.airT > .45) { ACT.air++; gainNos(clamp(P.airT * .22, .08, .3)); pop(T('air'), P.airT.toFixed(1) + ' s', ''); }
@@ -1354,15 +1369,23 @@ function stepPlayer(dt0, inp) {
       else { P.y = G.h; P.vy = vy; } }
     P.pitch = P.air ? lerp(P.pitch || 0, clamp(Math.atan2(P.vy, Math.max(spd0, 5)) * .8, -.35, .35), 1 - Math.exp(-dt0 * 2.5)) : Math.atan(G.k) * Math.sign(P.vf || 1) * (G.h > 0 ? 1 : 0);
     P.land = Math.max(0, (P.land || 0) - dt0); }
-  if (Math.abs(P.d) > LIM) {
-    const sg = Math.sign(P.d), h = RH[P.idx], wx = -Math.cos(h), wz = Math.sin(h);
-    P.x -= wx * (P.d - sg * LIM); P.z -= wz * (P.d - sg * LIM); P.d = sg * LIM;
-    const vn = P.vx * wx + P.vz * wz;
-    if (vn * sg > 0) { P.vx -= wx * vn * 1.3; P.vz -= wz * vn * 1.3; const hit = Math.abs(vn); if (hit > 3) { bump = Math.min(1, bump + hit * .05); hitSnd(hit); } P.vx *= 1 - clamp(hit * .02, 0, .3); P.vz *= 1 - clamp(hit * .02, 0, .3); P.r *= .5; }
-    P.vx *= 1 - .5 * dt0; P.vz *= 1 - .5 * dt0;
-    // bariyer boyunca kayma: burun yola doğru döner, yalpa ve yanal kayma sönümlenir
-    let dh = h - P.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); if (Math.abs(dh) < 1.4) { P.h += dh * Math.min(1, 3 * dt0); P.r *= 1 - Math.min(1, 6 * dt0); }
-    if (spd > 8) { scrapeT = .15; if (Math.random() < .6) spark(P.x + wx * sg * .9, P.z + wz * sg * .9); }
+  // yol sınırı (dünya): kaldırımlar ve göbek adası katı, refüj aşılabilir → karşı şeride geçilebilir
+  P.widx = nearestW(P.x, P.z, P.widx);
+  { const B = roadBound(P.x, P.z, P.widx);
+    if (B) {
+      P.x += B.nx * B.pen; P.z += B.nz * B.pen;
+      const vn = P.vx * B.nx + P.vz * B.nz;
+      if (vn < 0) { P.vx -= B.nx * vn * 1.3; P.vz -= B.nz * vn * 1.3; const hit = Math.abs(vn); if (hit > 3) { bump = Math.min(1, bump + hit * .05); hitSnd(hit); } P.vx *= 1 - clamp(hit * .02, 0, .3); P.vz *= 1 - clamp(hit * .02, 0, .3); P.r *= .5; }
+      P.vx *= 1 - .5 * dt0; P.vz *= 1 - .5 * dt0;
+      // duvar boyunca kayma: burun duvara paralel olsun
+      let tx = B.nz, tz = -B.nx; if (tx * Math.sin(P.h) + tz * Math.cos(P.h) < 0) { tx = -tx; tz = -tz; }
+      const dh = wrapA(Math.atan2(tx, tz) - P.h); if (Math.abs(dh) < 1.4) { P.h += dh * Math.min(1, 3 * dt0); P.r *= 1 - Math.min(1, 6 * dt0); }
+      if (spd > 8) { scrapeT = .15; if (Math.random() < .6) spark(P.x - B.nx * .9, P.z - B.nz * .9); }
+    }
+    // refüj (orta, 20 cm): üstünden geçerken sarsıntı
+    const wf = frame(P.widx, P.x, P.z), onMed = Math.abs(wf.d) < .55 + .9 && wf.s > TURN_A + 15 && wf.s < TURN_K - 15;
+    if (onMed && !P.onMed && spd > 3) { bump = Math.min(1, bump + .35); hitSnd(6); P.vx *= .93; P.vz *= .93; }
+    P.onMed = onMed;
   }
   P.top = Math.max(P.top, P.vf * 3.6);
   let rel = P.h - RH[P.idx]; rel = Math.atan2(Math.sin(rel), Math.cos(rel)); P.wrong = Math.abs(rel) > 2 && spd > 4;
@@ -1383,7 +1406,7 @@ function stepAI(a, dt) {
   a.v += clamp(target - a.v, a.wreck > 0 ? -16 * dt : -25 * dt, a.acc * (1 - a.v / 60) * dt);
   // şerit / sollama
   let want = a.lane;
-  for (const o of [...cars, ...TRAFFIC]) { if (o === a) continue; const ds = o.s - a.s; if (ds > 0 && ds < (o.hl ? 30 : 18) && Math.abs(o.d - a.d) < 2.6) { want = o.d > 0 ? o.d - 2.4 : o.d + 2.4; if (ds < 6) a.v = Math.min(a.v, (o.v ?? o.vf ?? a.v) - .5); } }
+  for (const o of [...cars, ...TRAFFIC]) { if (o === a) continue; const os = o === player ? (o.gs ?? o.s) : o.s, od = o === player ? (o.gd ?? o.d) : o.d; let ds = os - a.s; ds -= Math.round(ds / LOOP_L) * LOOP_L; if (ds > 0 && ds < (o.hl ? 30 : 18) && Math.abs(od - a.d) < 2.6) { want = od > 0 ? od - 2.4 : od + 2.4; if (ds < 6) a.v = Math.min(a.v, (o.v ?? o.vf ?? a.v) - .5); } }
   want = clamp(want, -LIM + .5, LIM - .5);
   const dd = clamp(want - a.d, -3.2 * dt, 3.2 * dt); a.d += dd; a.dd = -dd / Math.max(dt, 1e-3) / Math.max(a.v, 5) * .6;
   if (Math.abs(want - a.d) < .2 && Math.random() < .002) a.lane = clamp(a.d + (Math.random() - .5) * 3, -1.8, 1.8);
@@ -1395,16 +1418,17 @@ function stepAI(a, dt) {
   else { a.y = G.h; a.vy = G.k * a.v; a.pitch = G.h > 0 ? Math.atan(G.k) : 0; }
 }
 function collide() {
+  const S = c => c === player ? (c.gs ?? c.s) : c.s, D = c => c === player ? (c.gd ?? c.d) : c.d;
   for (let i = 0; i < cars.length; i++) for (let j = i + 1; j < cars.length; j++) {
-    const A = cars[i], B = cars[j]; let ds = (B.s - A.s); ds -= Math.round(ds / LOOP_L) * LOOP_L; const dd = (B.d - A.d);
+    const A = cars[i], B = cars[j]; let ds = (S(B) - S(A)); ds -= Math.round(ds / LOOP_L) * LOOP_L; const dd = (D(B) - D(A));
     if (Math.abs(ds) < 4.4 && Math.abs(dd) < 1.95) {
       const pushD = (1.95 - Math.abs(dd)) * .5 * Math.sign(dd || 1), pushS = (4.4 - Math.abs(ds)) * .5 * Math.sign(ds || 1);
       const lat = Math.abs(dd) / 1.95 > Math.abs(ds) / 4.4;
       for (const [C, sg] of [[A, -1], [B, 1]]) {
         if (C === player) {
-          const h = RH[C.idx], wx = -Math.cos(h), wz = Math.sin(h), tx = Math.sin(h), tz = Math.cos(h);
+          const h = RH[C.gidx ?? C.idx], wx = -Math.cos(h), wz = Math.sin(h), tx = Math.sin(h), tz = Math.cos(h);
           const O = C === A ? B : A;
-          if (!(O.wreck > 0) && state === 'race') { const vl = (C.vx * wx + C.vz * wz) * Math.sign(O.d - C.d), vf = C.vx * tx + C.vz * tz, behind = (O.s - C.s) > 0;
+          if (!(O.wreck > 0) && state === 'race') { const vl = (C.vx * wx + C.vz * wz) * Math.sign(D(O) - D(C)), vf = C.vx * tx + C.vz * tz, behind = (C === A ? ds : -ds) > 0;
             if ((lat && vl > 2.2 && vf > 16) || (!lat && behind && vf - O.v > 6) || (lat && Math.abs(O.d) > LIM - .45 && vf > 16)) {
               O.wreck = 2.6; O.v *= .45; O.spinV = (Math.random() < .5 ? -1 : 1) * (5 + Math.random() * 3); ACT.td++; gainNos(.35); pop(T('td'), O.name, 'td'); bump = Math.min(1, bump + .6); hitSnd(16);
               for (let q = 0; q < 6; q++) spark(O.x, O.z);
@@ -1500,11 +1524,26 @@ const TRAFFIC = [
   { car: makeCar([0x8f1d25, 0x3a1215, 0x8f1d25], { plate: '35 KR 77' }), hl: 2.3, hw: .95, vmax: 16 },
   { car: makeBus(false), hl: 5.9, hw: 1.25, vmax: 13, heavy: 1 },
   { car: makeBus(true), hl: 2.8, hw: 1.0, vmax: 15 },
-].filter((t, i) => (Q > 0 || i % 2 === 0) || (scene.remove(t.car), false)).map(t => ({ ...t, s: 0, d: 0, v: 0, lane: 1.4, crash: 0, spin: 0, spinV: 0, side: 0, prev: 1, x: 0, z: 0, h: 0, y: 0 }));
+  // karşı şeritten gelenler (oyuncu karşıya geçerse kafa kafaya)
+  { car: makeCar([0xffc61a, 0x2a2a2a, 0x222222], { taxi: true, plate: '35 T 904', rim: 0x333333 }), hl: 2.3, hw: .95, vmax: 18, opp: 1 },
+  { car: makeCar([0x2b4c7e, 0x1a2333, 0x2b4c7e], { plate: '35 EG 315' }), hl: 2.3, hw: .95, vmax: 17, opp: 1 },
+  { car: makeBus(false), hl: 5.9, hw: 1.25, vmax: 13, heavy: 1, opp: 1 },
+].filter((t, i) => (Q > 0 || i % 2 === 0 || (t.opp && !t.heavy)) || (scene.remove(t.car), false)).map(t => ({ ...t, s: 0, d: 0, v: 0, lane: 1.4, crash: 0, spin: 0, spinV: 0, side: 0, prev: 1, x: 0, z: 0, h: 0, y: 0 }));
 function trafficReset() {
-  TRAFFIC.forEach((t, i) => { t.s = START_R + 170 + i * 115 + Math.random() * 40; t.lane = (i % 2 ? -1.4 : 1.4); t.d = t.lane; t.v = t.vmax * (Q === 0 ? .9 : 1); t.crash = 0; t.spin = 0; t.spinV = 0; t.prev = 1; t.side = 0; });
+  TRAFFIC.forEach((t, i) => { t.s = START_R + 170 + i * 115 + Math.random() * 40; t.lane = (i % 2 ? -1.4 : 1.4); t.d = t.lane; t.v = t.vmax * (Q === 0 ? .9 : 1); t.crash = 0; t.spin = 0; t.spinV = 0; t.prev = 1; t.side = 0; if (t.opp && player.idx !== undefined) respawnTraffic(t); });
 }
+// oyuncunun bulunduğu yarım (gidiş +1 / dönüş -1) ve dünya ilerleme yönü
+function playerSide() { const P = player; const i = nearestW(RX[P.idx], RZ[P.idx], P.widx); return Math.sign(frame(i, RX[P.idx], RZ[P.idx]).d) || 1; }
 function respawnTraffic(t) {
+  if (t.opp) {
+    const P = player, side = playerSide(), wi = nearestW(P.x, P.z, P.widx), ws = frame(wi, P.x, P.z).s;
+    for (let k = 0; k < 8; k++) {
+      let s2 = ws + side * (150 + Math.random() * 250 + k * 30); s2 = clamp(s2, TURN_A + 30, TURN_K - 30);
+      t.lane = Math.random() < .5 ? 1.4 : -1.4; const q = at(s2, -side * (LANE + (side > 0 ? -t.lane : t.lane) * 0)); const gi = rnearG(q.x, q.z); t.s = rframe(gi, q.x, q.z).s;
+      if (!TRAFFIC.some(o => o !== t && o.opp && Math.abs(o.s - t.s) < 30) && groundAt(t.s, t.lane).h === 0 && groundAt(t.s + 20, t.lane).h === 0) break;
+    }
+    t.d = t.lane; t.v = t.vmax; t.crash = 0; t.spin = 0; t.spinV = 0; t.prev = 1; return;
+  }
   let far = player.s + 260 + Math.random() * 260; t.s = far; t.lane = Math.random() < .5 ? 1.4 : -1.4;
   // aynı yerde rampa ya da başka araç varsa biraz ilerlet
   for (let k = 0; k < 6; k++) { if (TRAFFIC.some(o => o !== t && Math.abs(o.s - t.s) < 25) || groundAt(t.s, t.lane).h > 0 || groundAt(t.s + 20, t.lane).h > 0) t.s += 30; }
@@ -1521,12 +1560,14 @@ function trafficTick(dt) {
       else {
         // rampayı gördüyse şerit değiştir; önündekine yavaşla
         let want = t.lane; if (groundAt(t.s + 30, t.lane).h > 0 || groundAt(t.s + 8, t.lane).h > 0) want = -t.lane;
-        let tv = t.vmax; for (const o of [...TRAFFIC, ...ais]) { if (o === t) continue; const ds = o.s - t.s; if (ds > 0 && ds < 16 && Math.abs(o.d - t.d) < 2) tv = Math.min(tv, (o.v ?? t.v) - 1); }
+        let tv = t.vmax; for (const o of [...TRAFFIC, ...ais, player]) { if (o === t) continue; const os = o === player ? (o.gs ?? o.s) : o.s, od = o === player ? (o.gd ?? o.d) : o.d; let ds = os - t.s; ds -= Math.round(ds / LOOP_L) * LOOP_L; if (ds > 0 && ds < 16 && Math.abs(od - t.d) < 2) tv = Math.min(tv, (o.v ?? o.vf ?? t.v) - 1); }
         t.v += clamp(tv - t.v, -10 * dt, 3 * dt); t.d += clamp(want - t.d, -1.6 * dt, 1.6 * dt); if (Math.abs(want - t.d) < .05) t.lane = want;
         t.spin = wrapA(t.spin) * (1 - Math.min(1, 2 * dt));
       }
       t.s += t.v * dt;
-      if (t.s < player.s - 90 || t.s > player.s + 700) respawnTraffic(t);
+      if (t.opp) { const side = playerSide(), wi = nearestW(t.x, t.z, t.wi), tw = frame(wi, t.x, t.z).s, pw = frame(player.widx ?? 0, player.x, player.z).s; t.wi = wi;
+        if ((tw - pw) * side < -60 || Math.abs(tw - pw) > 700 || tw < TURN_A + 20 || tw > TURN_K - 20) respawnTraffic(t); }
+      else if (t.s < player.s - 90 || t.s > player.s + 700) respawnTraffic(t);
     }
     const p = rat(t.s, t.d); t.x = p.x; t.z = p.z; t.h = p.h + t.spin;
     t.car.position.set(t.x, 0, t.z); t.car.rotation.y = t.h;
@@ -1538,10 +1579,10 @@ function trafficHits() {
   if (TRAFFIC_OFF) return;
   const P = player, spd = Math.hypot(P.vx, P.vz);
   for (const t of TRAFFIC) {
-    let ds = t.s - P.s; ds -= Math.round(ds / LOOP_L) * LOOP_L; const dd = t.d - P.d;
+    let ds = t.s - (P.gs ?? P.s); ds -= Math.round(ds / LOOP_L) * LOOP_L; const dd = t.d - (P.gd ?? P.d);
     const hl = t.hl + 2.25, hw = t.hw + .95;
     if (Math.abs(ds) < hl && Math.abs(dd) < hw && (P.y || 0) < 1.2) {
-      const h = RH[P.idx], tx = Math.sin(h), tz = Math.cos(h), wx = -Math.cos(h), wz = Math.sin(h);
+      const h = RH[P.gidx ?? P.idx], tx = Math.sin(h), tz = Math.cos(h), wx = -Math.cos(h), wz = Math.sin(h);
       const vf = P.vx * tx + P.vz * tz, vl = P.vx * wx + P.vz * wz, dv = vf - t.v;
       if (t.crash <= 0 && (Math.abs(dv) > 6 || Math.abs(vl) > 4)) {
         // sert çarpışma: trafik savrulur, oyuncu hız kaybeder (ağır araçta daha çok)
@@ -1559,7 +1600,7 @@ function trafficHits() {
       continue;
     }
     const sg = Math.sign(ds) || 1;
-    if (t.prev > 0 && sg < 0 && Math.abs(ds) < hl + 2) {
+    if (t.prev && sg !== t.prev && Math.abs(ds) < hl + 2) {
       if (!t.hit && Math.abs(dd) < hw + 1.15 && spd > 22 && t.crash <= 0) { ACT.nm++; gainNos(.12); pop(T('near'), '+NITRO', ''); }
       t.hit = 0;
     }
@@ -1954,7 +1995,7 @@ $('bFull').addEventListener('click', e => { if (!CFG.fullGameUrl) e.preventDefau
 setMute(muted); applyLang(); setRace(RACES[0]); applyTime(TIMES[0]); resetRace(); applyQuality();
 try { renderer.compile(scene, camera); } catch (e) { }
 // geliştirici ekran görüntüsü yardımcısı (?dbg)
-if (/[?&]dbg/.test(location.search)) window.__dbg = { ext: () => ({ g: player.gear, rpm: Math.round(player.rpm || 0), ai: ais.map(a => Math.round(a.s - START_R)) }), p: () => ({ s: +(player.s - START_R).toFixed(1), d: +player.d.toFixed(2), v: +((player.vf || 0) * 3.6).toFixed(0), vl: +(player.vl || 0).toFixed(2), drift: +(player.drift || 0).toFixed(2), r: +(player.r || 0).toFixed(2), nos: +NOS.v.toFixed(2), slip: +slipAmt.toFixed(2), st: state, wrong: player.wrong, rel: +wrapA(player.h - RH[player.idx]).toFixed(3), cv: +curvAt(player.s + 25).toFixed(4), cv2: +curvAt(player.s + 50).toFixed(4), lap: Math.floor((player.s - START_R) / LOOP_L) + 1, t: +raceT.toFixed(1) }), fps: () => renderer.info.render.frame, menu(t = 5, o) { menuT = t; if (o !== undefined) orbitA = o; }, spin() { spin(); }, end() { player.finished = true; player.ft = 83.4; ais.forEach((a, i) => { a.finished = true; a.ft = 85 + i; }); finishRace(); }, set(k, v) { ({ nos: () => NOS.v = v, q: () => { Q = v; applyQuality(); } })[k](); }, go(s, d = 0) { startGameNow(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; player.gear = 4; player.r = 0; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], ramps: () => RAMPS.map(r => [Math.round(((r.s - START_R) % LOOP_L + LOOP_L) % LOOP_L), r.d0]), noTraffic() { TRAFFIC_OFF = true; }, raw: () => ({ x: player.x, z: player.z, vx: player.vx, vz: player.vz, h: player.h, dm: player.dm, air: player.air, y: player.y, vy: player.vy, fin: player.finished, st: state }), act: () => ({ ...ACT, inAir: player.air, y: +(player.y || 0).toFixed(2), dm: player.dm, nos: NOS.v }), mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
+if (/[?&]dbg/.test(location.search)) window.__dbg = { ext: () => ({ g: player.gear, rpm: Math.round(player.rpm || 0), ai: ais.map(a => Math.round(a.s - START_R)) }), p: () => ({ s: +(player.s - START_R).toFixed(1), d: +player.d.toFixed(2), v: +((player.vf || 0) * 3.6).toFixed(0), vl: +(player.vl || 0).toFixed(2), drift: +(player.drift || 0).toFixed(2), r: +(player.r || 0).toFixed(2), nos: +NOS.v.toFixed(2), slip: +slipAmt.toFixed(2), st: state, wrong: player.wrong, rel: +wrapA(player.h - RH[player.idx]).toFixed(3), cv: +curvAt(player.s + 25).toFixed(4), cv2: +curvAt(player.s + 50).toFixed(4), lap: Math.floor((player.s - START_R) / LOOP_L) + 1, t: +raceT.toFixed(1) }), fps: () => renderer.info.render.frame, menu(t = 5, o) { menuT = t; if (o !== undefined) orbitA = o; }, spin() { spin(); }, end() { player.finished = true; player.ft = 83.4; ais.forEach((a, i) => { a.finished = true; a.ft = 85 + i; }); finishRace(); }, set(k, v) { ({ nos: () => NOS.v = v, q: () => { Q = v; applyQuality(); } })[k](); }, go(s, d = 0) { startGameNow(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; player.gear = 4; player.r = 0; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], ramps: () => RAMPS.map(r => [Math.round(((r.s - START_R) % LOOP_L + LOOP_L) % LOOP_L), r.d0]), noTraffic() { TRAFFIC_OFF = true; }, traffic: () => TRAFFIC.map(t => [t.opp ? 'O' : 'n', Math.round(t.s), +t.d.toFixed(1), Math.round(Math.hypot(t.x - player.x, t.z - player.z)), t.car.visible]), raw: () => ({ wd: player.widx !== undefined ? +frame(player.widx, player.x, player.z).d.toFixed(2) : null, gs: +(player.gs || 0).toFixed(1), gd: +(player.gd || 0).toFixed(2), x: player.x, z: player.z, vx: player.vx, vz: player.vz, h: player.h, dm: player.dm, air: player.air, y: player.y, vy: player.vy, fin: player.finished, st: state }), act: () => ({ ...ACT, inAir: player.air, y: +(player.y || 0).toFixed(2), dm: player.dm, nos: NOS.v }), mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
 tick();
 // Lusion tarzı giriş: sayaç 100 olunca siyah perde eğik açılır, başlık kelime kelime yükselir
 window.__loaded = () => { const l = $('load'); setTimeout(() => { l.classList.add('out'); document.body.classList.add('shown'); menuT = 0; setTimeout(() => l.remove(), 1200); }, 220); };
