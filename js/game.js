@@ -2,29 +2,37 @@
 // Tamamen orijinal, prosedürel içerik. Harici dosya/CDN yok.
 import * as THREE from './three.module.min.js';
 import { mergeGeometries } from './BufferGeometryUtils.js';
+import { EffectComposer } from './jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from './jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from './jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from './jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from './jsm/postprocessing/ShaderPass.js';
 
 const CFG = Object.assign({ fullGameUrl: '', fullGameLabel: '' }, window.KORDON_CONFIG || {});
 const $ = id => document.getElementById(id);
 const LS = { getItem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- dil ----------
 const TXT = {
-  tr: { kick: 'İzmir · Ücretsiz yarış oyunu', sub: 'Kordon\'da yarış: Alsancak, Konak Saat Kulesi, deniz kenarı. Pisti, saati ve rakipleri sen seçmiyorsun, çark seçiyor. Şansını dene!',
-    start: 'ÇARKI ÇEVİR 🎰', go2: 'YARIŞA BAŞLA', spinK: 'Şansına ne çıkarsa', spinT: 'Bugünkü yarışın…', rRace: 'Pist', rTime: 'Saat', rLvl: 'Rakipler', rareL: '★ NADİR ★', same: 'Aynı yarışı tekrarla', quality: 'Grafik', q0: 'Düşük', q1: 'Orta', q2: 'Yüksek', lang: 'Dil', loading: 'Kordon yükleniyor…',
-    keys: 'Klavye: W/↑ gaz · S/↓ fren · A D / ← → direksiyon · Boşluk el freni · R pistte sıfırla · P duraklat',
-    paused: 'Duraklatıldı', resume: 'DEVAM', restart: 'Yeniden başla', finish: 'Bitiş · Saat Kulesi', again: 'YENİDEN ÇEVİR 🎰',
+  tr: { kick: 'İzmir · Kordon · Ücretsiz yarış', sub: 'Gün batımında Kordon boyunca yarış. Pisti, saati ve rakipleri sen seçmiyorsun: çark seçiyor.',
+    snd: 'Ses', on: 'Açık', off: 'Kapalı', hint: 'veya Enter', iRace: 'Pist', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Yarış', iModeV: 'Çark seçer', iSpins: 'Çevirme', rank: 'Sıra', nosK: 'Shift', time: 'Süre',
+    start: 'Çarkı çevir', go2: 'Yarışa başla', spinK: 'Şansına ne çıkarsa', spinT: 'Bugünkü yarışın…', rRace: 'Pist', rTime: 'Saat', rLvl: 'Rakipler', rareL: '★ NADİR ★', same: 'Aynı yarışı tekrarla', quality: 'Grafik', q0: 'Düşük', q1: 'Orta', q2: 'Yüksek', lang: 'Dil', loading: 'Kordon yükleniyor…',
+    keys: 'W/↑ gaz · S/↓ fren · A D/← → direksiyon · Boşluk drift · Shift NOS · R piste dön · P duraklat',
+    paused: 'Duraklatıldı', resume: 'Devam', restart: 'Yeniden başla', finish: 'Yarış bitti', again: 'Yeniden çevir',
     full: 'TAM OYUN · YAKINDA', fullGo: 'TAM OYUNU GÖR', demoNote: 'Bu bir tarayıcı demosu. Tam oyun Unreal Engine 5 ile, tüm İzmir merkezinde yarışlarla geliyor.',
-    you: 'Sen', time: 'Süre', top: 'Top speed', best: 'En iyi süre', newRec: 'Yeni rekor!', place: ['1.', '2.', '3.', '4.'],
-    titles: ['Kordon\'un kralı! 🏆', 'Az kaldı! 2. oldun', '3. oldun, bir daha!', 'Sonuncu… rövanş?'], go: 'BAŞLA!', draft: 'RÜZGAR ARKASI',
+    you: 'Sen', top: 'Top speed', best: 'En iyi süre', newRec: 'Yeni rekor!', place: ['1.', '2.', '3.', '4.'],
+    titles: ['Kordon\'un kralı.', 'Az kaldı.', 'Bir daha dene.', 'Rövanş?'], go: 'Git!', draft: 'RÜZGAR ARKASI',
     lm: { gun: 'Gündoğdu Meydanı', cum: 'Cumhuriyet Meydanı', pas: 'Pasaport İskelesi', kon: 'Konak Pier', saat: 'Saat Kulesi' }, wrong: 'TERS YÖN', kmh: 'km/s', topS: 'Maks. hız', posL: 'TUR', lapL: 'TUR', lastLap: 'SON TUR!' },
-  en: { kick: 'İzmir · Free racing game', sub: 'Race along İzmir\'s Kordon seafront: Alsancak, the Konak Clock Tower, the sea. You don\'t pick the track, time or rivals: the wheel does. Try your luck!',
-    start: 'SPIN THE WHEEL 🎰', go2: 'START RACE', spinK: 'Luck decides', spinT: 'Your race is…', rRace: 'Track', rTime: 'Time', rLvl: 'Rivals', rareL: '★ RARE ★', same: 'Retry same race', quality: 'Graphics', q0: 'Low', q1: 'Medium', q2: 'High', lang: 'Language', loading: 'Loading Kordon…',
-    keys: 'Keyboard: W/↑ throttle · S/↓ brake · A D / ← → steer · Space handbrake · R reset to track · P pause',
-    paused: 'Paused', resume: 'RESUME', restart: 'Restart', finish: 'Finish · Clock Tower', again: 'SPIN AGAIN 🎰',
+  en: { kick: 'İzmir · Kordon · Free racing', sub: 'Race the Kordon seafront at sunset. You don\'t pick the track, the time or your rivals: the wheel does.',
+    snd: 'Sound', on: 'On', off: 'Off', hint: 'or Enter', iRace: 'Track', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Race', iModeV: 'The wheel picks', iSpins: 'Spins', rank: 'Pos', nosK: 'Shift', time: 'Time',
+    start: 'Spin the wheel', go2: 'Start race', spinK: 'Luck decides', spinT: 'Your race is…', rRace: 'Track', rTime: 'Time', rLvl: 'Rivals', rareL: '★ RARE ★', same: 'Retry same race', quality: 'Graphics', q0: 'Low', q1: 'Medium', q2: 'High', lang: 'Language', loading: 'Loading Kordon…',
+    keys: 'W/↑ throttle · S/↓ brake · A D/← → steer · Space drift · Shift NOS · R reset · P pause',
+    paused: 'Paused', resume: 'Resume', restart: 'Restart', finish: 'Race finished', again: 'Spin again',
     full: 'FULL GAME · COMING SOON', fullGo: 'SEE THE FULL GAME', demoNote: 'This is a browser demo. The full game is being built in Unreal Engine 5 with races across central İzmir.',
-    you: 'You', time: 'Time', top: 'Top speed', best: 'Best time', newRec: 'New record!', place: ['1st', '2nd', '3rd', '4th'],
-    titles: ['King of the Kordon! 🏆', 'So close! 2nd place', '3rd place, try again!', 'Last place… rematch?'], go: 'GO!', draft: 'SLIPSTREAM',
+    you: 'You', top: 'Top speed', best: 'Best time', newRec: 'New record!', place: ['1st', '2nd', '3rd', '4th'],
+    titles: ['King of the Kordon.', 'So close.', 'Try again.', 'Rematch?'], go: 'Go!', draft: 'SLIPSTREAM',
     lm: { gun: 'Gündoğdu Square', cum: 'Cumhuriyet Square', pas: 'Pasaport Pier', kon: 'Konak Pier', saat: 'Clock Tower' }, wrong: 'WRONG WAY', kmh: 'km/h', topS: 'Top speed', posL: 'LAP', lapL: 'LAP', lastLap: 'FINAL LAP!' }
 };
 let LANG = LS.getItem('ks-lang') || ((navigator.language || 'tr').startsWith('tr') ? 'tr' : 'en');
@@ -33,11 +41,10 @@ function applyLang() {
   document.documentElement.lang = LANG;
   document.querySelectorAll('[data-t]').forEach(e => { const v = T(e.dataset.t); if (typeof v === 'string') e.textContent = v; });
   document.querySelectorAll('#lSeg button').forEach(b => b.classList.toggle('on', b.dataset.l === LANG));
-  $('tG').textContent = LANG === 'tr' ? 'GAZ' : 'GAS'; $('tB').textContent = LANG === 'tr' ? 'FREN' : 'BRAKE';
-  const f = $('bFull');
+  $('tB').textContent = LANG === 'tr' ? 'FREN' : 'BRAKE';
+  const f = $('bFull'); f.hidden = !CFG.fullGameUrl;
   if (CFG.fullGameUrl) { f.href = CFG.fullGameUrl; f.textContent = CFG.fullGameLabel || T('fullGo'); }
-  else { f.removeAttribute('href'); f.textContent = T('full'); }
-  showBest();
+  showBest(); if ($('bSnd')) $('bSnd').querySelector('em').textContent = muted ? T('off') : T('on');
 }
 
 // ---------- kalite ----------
@@ -57,7 +64,7 @@ function applyQuality() {
   scene.fog.far = [1800, 2600, 3400][Q];
   scene.traverse(o => { if (o.material) { const m = Array.isArray(o.material) ? o.material : [o.material]; m.forEach(x => x.needsUpdate = true); } });
   document.querySelectorAll('#qSeg button').forEach(b => b.classList.toggle('on', +b.dataset.q === Q));
-  resize();
+  buildPost(); resize();
 }
 
 // ---------- sahne ----------
@@ -169,7 +176,7 @@ const groundTex = canvasTex(256, 256, (g, w, h) => facets(g, w, h, 64, ['#c7ab92
 // faset deniz: kameranın etrafında dalgalanan düşük poligon ızgara + uzakta düz deniz
 const seaT = { value: 0 };
 function seaMat(wave, cell) {
-  const m = new THREE.MeshPhongMaterial({ color: 0x2a9fb3, specular: 0xffb877, shininess: 14, flatShading: true });
+  const m = new THREE.MeshPhongMaterial({ color: 0x2a9fb3, specular: 0xffb877, shininess: 60, flatShading: true });
   m.onBeforeCompile = sh => {
     sh.uniforms.uT = seaT;
     sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -550,7 +557,15 @@ const crowd = [];
   const spots = [[START_S - 20, START_S + 30], [S0 + 10, S0 + 80], [800, 880], [1330, 1400], [FINISH_S - 95, FINISH_S - 45], [420, 450], [1050, 1080], [1640, 1670]];
   spots.forEach(([a, b]) => { for (let s = a; s < b; s += 1.3 + rnd() * 1.6) for (const sd of [1, -1]) { if (rnd() < .3) continue; const p = at(s, sd * (ROAD + 2 + rnd() * 2.5)); crowd.push({ x: p.x, z: p.z, ry: p.h + (sd > 0 ? -Math.PI / 2 : Math.PI / 2), ph: rnd() * 6, sp: 4 + rnd() * 4, wave: rnd() < .55, h: .9 + rnd() * .2, shirt: pick([0xe63946, 0x2a9d8f, 0xf4a261, 0x264653, 0xffffff, 0x1d3557, 0xffd23f, 0x8e44ad, 0x111111]), skin: pick([0xe0b896, 0xc99a74, 0xa8795a, 0xf1cfb0]) }); } });
 }
-const crowdBody = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22, .26, 1.5, 7).translate(0, .75, 0), new THREE.MeshStandardMaterial({ roughness: .8 }), crowd.length);
+// seyirci gövdesi: omuzlu gövde + iki bacak (koyu pantolon, köşe renkleriyle)
+const crowdGeo = (() => {
+  const vc = (g, k) => { const n = g.attributes.position.count, a = new Float32Array(n * 3).fill(k); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g.toNonIndexed ? (g.index ? g.toNonIndexed() : g) : g; };
+  const torso = vc(new THREE.CylinderGeometry(.28, .19, .72, 6).translate(0, 1.1, 0), 1);
+  const hips = vc(new THREE.BoxGeometry(.36, .16, .2).translate(0, .78, 0), .3);
+  const l1 = vc(new THREE.BoxGeometry(.14, .74, .17).translate(-.1, .37, 0), .28), l2 = vc(new THREE.BoxGeometry(.14, .74, .17).translate(.1, .37, 0), .28);
+  return mergeGeometries([torso, hips, l1, l2].map(g => { g.deleteAttribute('uv'); return g; }));
+})();
+const crowdBody = new THREE.InstancedMesh(crowdGeo, new THREE.MeshStandardMaterial({ roughness: .8, vertexColors: true }), crowd.length);
 const crowdHead = new THREE.InstancedMesh(new THREE.SphereGeometry(.16, 8, 6), new THREE.MeshStandardMaterial({ roughness: .7 }), crowd.length);
 const crowdArm = new THREE.InstancedMesh(new THREE.BoxGeometry(.1, .65, .1).translate(0, .3, 0), new THREE.MeshStandardMaterial({ roughness: .7 }), crowd.length);
 crowd.forEach((c, i) => { crowdBody.setColorAt(i, new THREE.Color(c.shirt)); crowdHead.setColorAt(i, new THREE.Color(c.skin)); crowdArm.setColorAt(i, new THREE.Color(c.skin)); });
@@ -562,7 +577,7 @@ function crowdTick(t) {
     const jump = c.wave ? Math.max(0, Math.sin(t * c.sp * .5 + c.ph)) * .12 * ex : 0;
     _q.setFromAxisAngle(_v.set(0, 1, 0), c.ry);
     _m.compose(_v.set(c.x, .12 + jump, c.z), _q, _s.set(1, c.h, 1)); crowdBody.setMatrixAt(i, _m);
-    _m.compose(_v.set(c.x, .12 + jump + c.h * 1.5 + .18, c.z), _q, _s.set(1, 1, 1)); crowdHead.setMatrixAt(i, _m);
+    _m.compose(_v.set(c.x, .12 + jump + c.h * 1.46 + .17, c.z), _q, _s.set(1, 1, 1)); crowdHead.setMatrixAt(i, _m);
     const sh = c.h * 1.35 + .12 + jump, ox = Math.cos(c.ry) * .26, oz = -Math.sin(c.ry) * .26;
     _e.set(0, c.ry, c.wave ? Math.PI * .85 + Math.sin(t * c.sp + c.ph) * .45 * ex : .15, 'YXZ'); _q.setFromEuler(_e);
     _m.compose(_v.set(c.x + ox, sh, c.z + oz), _q, _s.set(1, 1, 1)); crowdArm.setMatrixAt(i, _m);
@@ -647,7 +662,7 @@ function tramTick(dt) {
 
 // ---------- TUR PİSTİ: deniz şeridinden Konak'a, göbekten dön, şehir şeridinden Alsancak'a ----------
 // Dünya (yol, binalar) yukarıdaki at()/PX ile kuruldu. Yarış bundan sonra kendi kapalı eğrisini kullanır: rat(), rnear(), rframe().
-const LANE = 4, LIM = 2.85; let LAPS = 3;
+const LANE = 4.25, LIM = 2.8; let LAPS = 3; // LIM: araba merkezinin şerit ortasından en fazla sapması (refüj/kaldırıma değene kadar)
 const atW = at; // dünya koordinatı (simgeler, kamera, tramvay için)
 const loop = [];
 {
@@ -714,11 +729,11 @@ function applyTime(tm) {
   SKY.zen.value.set(c.zen); SKY.mid.value.set(c.mid); SKY.hor.value.set(c.hor); SKY.glow.value.set(c.glow); SKY.disc.value.set(c.disc); SKY.discSz.value = c.sz; SKY.stars.value = c.stars;
   sun.color.set(c.sc); sun.intensity = c.si; hemi.color.set(c.hs); hemi.groundColor.set(c.hg); hemi.intensity = c.hi; fill.color.set(c.fc); fill.intensity = c.fi;
   scene.fog.color.set(c.fog); renderer.toneMappingExposure = c.exp;
-  [sea.material, seaFar.material].forEach(m => { m.color.set(c.sea); m.specular.set(c.spec); });
+  [sea.material, seaFar.material].forEach(m => { m.color.set(c.sea); m.specular.set(c.spec).multiplyScalar(.55); });
   CLOUD_M.color.set(c.cl); CLOUD_M.emissive.set(c.ce);
   WIN_M.forEach(m => m.emissiveIntensity = c.win * .9); LAMP_M.forEach(m => m.emissiveIntensity = c.lamp);
   cars.forEach(k => k.car.userData.head.visible = tm.id === 'night');
-  $('c').dataset.time = tm.id;
+  $('c').dataset.time = tm.id; applyBloomTime(); updateSkyCube();
 }
 // dönüş göbekleri: asfalt daire + ortada palmiyeli ada
 {
@@ -733,6 +748,19 @@ function applyTime(tm) {
     mesh(new THREE.CylinderGeometry(RB - 4.5, RB - 4.5, .5, 14), gr, c.x, .25, c.z);
   }
 }
+// orta refüj: alçak beton + çim + bodur çalılar (pist sınırı artık görünür)
+{
+  const a = TURN_A + 15, b = TURN_K - 15;
+  const top = new THREE.MeshLambertMaterial({ map: grassTex, flatShading: true, ...pOff(4) });
+  const side = new THREE.MeshLambertMaterial({ map: curbTex, flatShading: true });
+  ribbon(-.55, .55, .2, top, 10, a, b, 4);
+  ribbon(-.55, -.55, .2, side, 4, a, b, 4, .2); ribbon(.55, .55, .2, side, 4, a, b, 4, .2);
+  const L = []; for (let s0 = a + 4; s0 < b - 4; s0 += 7.5) { const p = at(s0, 0); L.push({ x: p.x, y: .45, z: p.z, ry: rnd() * 6, sc: .55 + rnd() * .25 }); }
+  inst(new THREE.IcosahedronGeometry(.6, 0).scale(1, .7, 1), new THREE.MeshLambertMaterial({ color: 0x5f8f3a, flatShading: true }), L, true);
+  // refüj uçlarında beyaz-kırmızı burun
+  const nose = new THREE.MeshLambertMaterial({ color: 0xf2efe8, flatShading: true });
+  for (const s0 of [a, b]) { const p = at(s0, 0); mesh(new THREE.CylinderGeometry(.55, .55, .22, 10), nose, p.x, .11, p.z); }
+}
 // dönüş öncesi mavi oklar (yolda)
 {
   const sh = new THREE.Shape([[-1.1, 0], [0, .8], [1.1, 0], [1.1, -.45], [0, .35], [-1.1, -.45]].map(([x, y]) => new THREE.Vector2(x, y)));
@@ -746,6 +774,11 @@ function applyTime(tm) {
 }
 
 // ---------- arabalar (orijinal tasarım) ----------
+// boya yansıması: sadece gökyüzünden küçük bir küp harita (ucuz, "vernik" parlaklığı)
+const SKY_CUBE = new THREE.WebGLCubeRenderTarget(64), skyCam = new THREE.CubeCamera(1, 6000, SKY_CUBE), skyScene = new THREE.Scene();
+skyScene.add(new THREE.Mesh(sky.geometry, sky.material));
+const CAR_SHELLS = [];
+function updateSkyCube() { skyCam.update(renderer, skyScene); }
 const plateTex = (txt) => canvasTex(128, 32, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 32); g.fillStyle = '#1d4fbf'; g.fillRect(0, 0, 14, 32); g.fillStyle = '#111'; g.font = 'bold 20px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 70, 17); }, false);
 // Kendi tasarımımız "Körfez GT": kama burunlu, fastback, arkada tam genişlik ışık bandı. Gerçek bir modele benzemez.
 // Gövde: kesit halkaları boyunca düşük poligonlu kabuk; her yüz palete göre renk alır (faset yama boya).
@@ -762,11 +795,15 @@ function carShell(pal, glassC) {
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const mx = (a[0] + b[0] + cc[0]) / 3, my = (a[1] + b[1] + cc[1]) / 3 - .6, mz = (a[2] + b[2] + cc[2]) / 3;
     if (nx * mx + ny * my + nz * mz < 0) { const t = b; b = cc; cc = t; }
-    pos.push(...a, ...b, ...cc); c.set(hexc); for (let i = 0; i < 3; i++) col.push(c.r, c.g, c.b); };
+    pos.push(...a, ...b, ...cc); c.set(hexc);
+    if (hexc !== glassC && hexc !== 0x1a1c20 && hexc !== 0x24262b) { const h = Math.sin(mx * 91.7 + my * 47.3 + mz * 13.1) * 43758.5; c.offsetHSL(0, 0, ((h - Math.floor(h)) - .5) * .07); }
+    for (let i = 0; i < 3; i++) col.push(c.r, c.g, c.b); };
   for (let k = 0; k < R.length - 1; k++) for (let j = 0; j < 8; j++) {
     const j2 = (j + 1) % 8, A = R[k][j], B = R[k][j2], C = R[k + 1][j2], D = R[k + 1][j];
     const zc = (CAR_RINGS[k][0] + CAR_RINGS[k + 1][0]) / 2;
-    let hc = pal[(k * 3 + j * 5 + (j > 3 ? 1 : 0)) % pal.length];
+    // temiz boya düzeni: üst gövde ana renk, alt yanlar ikinci renk (iki tonlu), tavanda ince şerit
+    let hc = (j === 0 || j === 1 || j === 6) ? pal[1] : pal[0];
+    if (j === 3 && (k === 1 || k === 5 || k === 6) && pal[2] !== undefined) hc = pal[2];
     const cabin = zc > -1.4 && zc < 1.1;
     if (cabin && (j === 2 || j === 4)) hc = glassC;                         // yan camlar
     if (j === 3 && (k === 2 || k === 4)) hc = glassC;                        // ön cam, arka cam
@@ -774,13 +811,14 @@ function carShell(pal, glassC) {
     face(A, B, C, hc); face(A, C, D, hc);
   }
   // uç kapaklar
-  for (const [k, s] of [[0, -1], [R.length - 1, 1]]) { const r = R[k]; for (let j = 1; j < 7; j++) face(r[0], r[j], r[j + 1], j < 2 || j > 5 ? 0x24262b : pal[(j + k) % pal.length]); }
+  for (const [k, s] of [[0, -1], [R.length - 1, 1]]) { const r = R[k]; for (let j = 1; j < 7; j++) face(r[0], r[j], r[j + 1], j < 2 || j > 5 ? 0x24262b : pal[0]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
 const BEAM_TEX = canvasTex(64, 128, (c) => { const gr = c.createLinearGradient(0, 128, 0, 0); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#000'); c.fillStyle = gr; c.beginPath(); c.moveTo(24, 128); c.lineTo(40, 128); c.lineTo(64, 0); c.lineTo(0, 0); c.fill(); }, false);
 function makeCar(pal, opt = {}) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const shellM = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 80, specular: 0x777777, emissive: 0x2a1408 });
+  const shellM = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 90, specular: 0x8a8a8a, emissive: 0x2a1408, envMap: SKY_CUBE.texture, combine: THREE.MixOperation, reflectivity: .22 });
+  CAR_SHELLS.push(shellM);
   mesh(carShell(pal, 0x3a6276), shellM, 0, 0, 0, 0, body);
   const dark = new THREE.MeshLambertMaterial({ color: 0x17191d, flatShading: true });
   const W = 1.86;
@@ -799,7 +837,7 @@ function makeCar(pal, opt = {}) {
   for (const s of [-1, 1]) { const mr = mesh(new THREE.BoxGeometry(.24, .12, .14), dark, s * 1.02, .98, .95, s * .25, body); }   // aynalar
   for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(.08, .08, .12, 6).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x9a9da3 }), s * .5, .38, -2.36, 0, body);
   mesh(new THREE.BoxGeometry(1.3, .14, .08), dark, 0, .4, 2.3, 0, body);               // ön ızgara
-  mesh(new THREE.PlaneGeometry(.56, .14), new THREE.MeshBasicMaterial({ map: plateTex(opt.plate || '35 KS 35') }), 0, .58, -2.375, Math.PI, body);
+  mesh(new THREE.PlaneGeometry(.56, .14), new THREE.MeshBasicMaterial({ map: plateTex(opt.plate || '35 KS 35'), color: 0xbdbdbd }), 0, .58, -2.375, Math.PI, body);
   if (opt.taxi) { const tt = canvasTex(128, 32, gg => { gg.fillStyle = '#111'; gg.fillRect(0, 0, 128, 32); gg.fillStyle = '#ffd23f'; gg.font = 'bold 22px Arial'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText('TAKSİ', 64, 17); }, false); mesh(new THREE.BoxGeometry(.7, .22, .3), [dark, dark, dark, dark, new THREE.MeshBasicMaterial({ map: tt }), new THREE.MeshBasicMaterial({ map: tt })], 0, 1.42, -.45, 0, body); }
   // tekerler (8 köşe low-poly)
   const tireG = new THREE.CylinderGeometry(.36, .36, .3, 8).rotateZ(Math.PI / 2), rimG = new THREE.CylinderGeometry(.22, .22, .32, 5).rotateZ(Math.PI / 2);
@@ -823,11 +861,11 @@ function makeCar(pal, opt = {}) {
 
 // ---------- yarış durumu ----------
 const RIVALS = [
-  { name: 'Deniz', color: 0x2a7de1, pal: [0x2a7de1, 0x1f5fb0, 0xf2f2f2, 0x2a7de1, 0x3a8ff0], opt: { plate: '35 DZ 101' }, vmax: 54.5, acc: 15 },
-  { name: 'Taksi Hüseyin', color: 0xffc61a, pal: [0xffc61a, 0xf0b400, 0xffd23f, 0xffc61a, 0x222222], opt: { taxi: true, plate: '35 T 3535', rim: 0x333333 }, vmax: 53, acc: 14 },
-  { name: 'Ece', color: 0xf5f5f5, pal: [0xf5f5f5, 0xe3e3e3, 0xe63946, 0xf5f5f5, 0xc22f3a], opt: { spoiler: true, plate: '35 EC 2' }, vmax: 55.5, acc: 15.5 },
+  { name: 'Deniz', color: 0x2a7de1, pal: [0x2a7de1, 0x1c4f96, 0xf2f2f2], opt: { plate: '35 DZ 101' }, vmax: 54.5, acc: 15 },
+  { name: 'Taksi Hüseyin', color: 0xffc61a, pal: [0xffc61a, 0x2a2a2a, 0x222222], opt: { taxi: true, plate: '35 T 3535', rim: 0x333333 }, vmax: 53, acc: 14 },
+  { name: 'Ece', color: 0xf5f5f5, pal: [0xf5f5f5, 0xc22f3a, 0xe63946], opt: { spoiler: true, plate: '35 EC 2' }, vmax: 55.5, acc: 15.5 },
 ];
-const player = { car: makeCar([0xf07a2a, 0x1f9e9a, 0xd9541e, 0x17807f, 0xf4952f, 0x2bb3ad], { plate: '35 İZMİR', rim: 0x2b2b2b }), x: 0, z: 0, h: 0, vx: 0, vz: 0, steer: 0, idx: 0, s: 0, d: 0, top: 0, finished: false, ft: 0, name: 'you' };
+const player = { car: makeCar([0xf2782a, 0x17908c, 0x1f9e9a], { plate: '35 İZMİR', rim: 0x2b2b2b }), x: 0, z: 0, h: 0, vx: 0, vz: 0, steer: 0, idx: 0, s: 0, d: 0, top: 0, finished: false, ft: 0, name: 'you' };
 const ais = RIVALS.map(r => ({ ...r, car: makeCar(r.pal, r.opt), s: 0, d: 0, v: 0, lane: 0, finished: false, ft: 0, h: 0, x: 0, z: 0, idx: 0 }));
 const cars = [player, ...ais];
 let state = 'menu', raceT = 0, countT = 0, paused = false, endShown = false;
@@ -858,18 +896,18 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'race' || state === 'count') togglePause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (state === 'race' || state === 'count')) togglePause(true); });
-const touch = { L: 0, R: 0, G: 0, B: 0 };
-[['tL', 'L'], ['tR', 'R'], ['tG', 'G'], ['tB', 'B']].forEach(([id, k]) => {
+const touch = { L: 0, R: 0, G: 0, B: 0, N: 0 };
+[['tL', 'L'], ['tR', 'R'], ['tN', 'N'], ['tB', 'B']].forEach(([id, k]) => {
   const b = $(id);
   const on = e => { e.preventDefault(); touch[k] = 1; b.classList.add('on'); audioInit(); };
   const off = e => { e.preventDefault(); touch[k] = 0; b.classList.remove('on'); };
   b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
 });
 function input() {
-  const gas = keys.KeyW || keys.ArrowUp || touch.G || (isTouch && !touch.B && state === 'race' && touchAutoGas);
+  const gas = keys.KeyW || keys.ArrowUp || (isTouch && !touch.B && state === 'race' && touchAutoGas);
   const brk = keys.KeyS || keys.ArrowDown || touch.B;
   const st = ((keys.KeyA || keys.ArrowLeft || touch.L) ? 1 : 0) - ((keys.KeyD || keys.ArrowRight || touch.R) ? 1 : 0);
-  return { gas: gas ? 1 : 0, brk: brk ? 1 : 0, st, hb: keys.Space ? 1 : 0 };
+  return { gas: gas ? 1 : 0, brk: brk ? 1 : 0, st, hb: keys.Space ? 1 : 0, nos: (keys.ShiftLeft || keys.ShiftRight || keys.KeyN || touch.N) ? 1 : 0 };
 }
 const touchAutoGas = true; // telefonda gaz otomatik; FREN'e basınca yavaşlar
 
@@ -878,50 +916,83 @@ function resetToTrack() {
   const p = rat(player.s, clamp(player.d, -1.5, 1.5));
   player.x = p.x; player.z = p.z; player.h = p.h; player.vx = player.vz = 0; scrapeT = 0;
 }
-let scrapeT = 0, draftOn = false;
+let scrapeT = 0, draftOn = false, slipAmt = 0;
+// Sürüş modeli (arcade ama ağırlıklı): bisiklet modeli yalpa hızı + yanal kayma.
+// El freni / fren+direksiyon = drift. Drift ve rüzgar arkası NOS doldurur; Shift/N (telefonda NOS) ile kullanılır.
+const NOS = { v: .35, on: 0, fx: 0 };
 function stepPlayer(dt, inp) {
-  const P = player, fx = Math.sin(P.h), fz = Math.cos(P.h);
-  let vf = P.vx * fx + P.vz * fz; let lx = P.vx - fx * vf, lz = P.vz - fz * vf;
+  const P = player; let fx = Math.sin(P.h), fz = Math.cos(P.h);
+  let vf = P.vx * fx + P.vz * fz, vl = P.vx * fz - P.vz * fx; // vl: sağa (+) yanal hız
   const VMAX = 57;
-  if (P.finished) { inp = { gas: 0, brk: 0, st: 0, hb: 0 }; }
-  // gaz / fren
+  if (P.finished) inp = { gas: 0, brk: 0, st: 0, hb: 0, nos: 0 };
+  // rüzgar arkası
   draftOn = false;
-  for (const a of ais) { const ds = a.s - P.s; if (ds > 3 && ds < 22 && Math.abs(a.d - P.d) < 2.4) draftOn = true; }
-  const vmax = VMAX * (draftOn ? 1.06 : 1);
-  if (inp.gas) vf += (17 * (1 - Math.max(0, vf) / vmax) + (draftOn ? 2.5 : 0)) * dt;
-  if (inp.brk) vf -= (vf > 0.5 ? 34 : 9) * dt;
-  if (!inp.gas && !inp.brk) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3.5 * dt);
-  vf -= vf * Math.abs(vf) * .00012 * dt * 60 * .1;
-  vf = clamp(vf, -10, vmax + 2);
-  // direksiyon (hızlanınca daha az)
-  P.steer = lerp(P.steer, inp.st, 1 - Math.exp(-dt * (inp.st ? 7 : 10)));
-  const sp = Math.abs(vf), turn = P.steer * (1.9 * sp / (sp + 6)) * (1 - .45 * clamp(sp / VMAX, 0, 1)) * (inp.hb ? 1.5 : 1);
-  P.h += turn * Math.sign(vf || 1) * dt;
-  // yanal tutuş (el freni = drift)
-  const grip = inp.hb ? 1.4 : 7;
-  const k = Math.exp(-grip * dt); lx *= k; lz *= k;
-  if (inp.hb) vf -= vf * .5 * dt;
+  for (const a of ais) { const ds = a.s - P.s; if (ds > 3 && ds < 24 && Math.abs(a.d - P.d) < 2.2) draftOn = true; }
+  // NOS
+  if (inp.nos && NOS.v > .02 && vf > 5) { NOS.on = 1; NOS.v = Math.max(0, NOS.v - dt / 3.2); } else NOS.on = 0;
+  NOS.fx = lerp(NOS.fx, NOS.on, 1 - Math.exp(-dt * (NOS.on ? 6 : 2.5)));
+  const vmax = VMAX * (draftOn ? 1.05 : 1) * (1 + NOS.fx * .16);
+  // motor: alt viteste güçlü, tepeye yaklaştıkça söner; vites geçişinde ufak düşüş
+  const [gi, gr] = gearOf(Math.max(0, vf));
+  const shift = gr < .06 && gi > 1 ? .55 : 1;
+  const sp0 = Math.max(0, vf) / vmax;
+  if (inp.gas) vf += ((21 - 7 * sp0) * (1 - sp0 * sp0) * shift + (draftOn ? 2.2 : 0) + NOS.fx * 16) * dt;
+  if (inp.brk) vf -= (vf > .5 ? 36 : 10) * dt;
+  if (!inp.gas && !inp.brk) vf -= Math.sign(vf) * Math.min(Math.abs(vf), (2.2 + Math.abs(vf) * .03) * dt);
+  vf = clamp(vf, -11, vmax + 3);
+  const sp = Math.abs(vf);
+  // direksiyon: klavye/dokunmatik yumuşatma, hız arttıkça daha az açı
+  const stRate = inp.st ? (Math.sign(inp.st) !== Math.sign(P.steer) ? 9 : 5.5) : 8;
+  P.steer = lerp(P.steer, inp.st, 1 - Math.exp(-dt * stRate));
+
+  // drift durumu: el freni ya da (fren + sert direksiyon) hızlıyken
+  const wantDrift = sp > 12 && (inp.hb || (inp.brk && Math.abs(P.steer) > .55 && sp > 18));
+  if (wantDrift) P.drift = Math.min(1, (P.drift || 0) + dt * 5);
+  const slip = Math.atan2(vl, Math.max(sp, 1));
+  if (!wantDrift && (Math.abs(slip) < .3 || sp < 9)) P.drift = Math.max(0, (P.drift || 0) - dt * 2.5);
+  const D = P.drift || 0;
+  // yalpa: düşük hızda bisiklet modeli, yüksek hızda yanal ivme sınırı (tutuş). Drift sınırı aşar.
+  const ALAT = 15 * (1 + D * .9);
+  const rMax = Math.min(sp * Math.tan(.52) / 2.6, ALAT / Math.max(sp, 1));
+  const rT = P.steer * rMax * Math.sign(vf || 1);
+  P.r = lerp(P.r || 0, rT, 1 - Math.exp(-dt * (7 - D * 3)));
+  // kendini toparlama: kayma açısı büyüdükçe yalpayı geri çeker (spin yerine kontrollü drift)
+  P.r -= slip * dt * (2 + D * 4 + Math.max(0, Math.abs(slip) - .55) * 30);
+  P.h += P.r * dt;
+  // yol yardımı: direksiyon bırakılınca araba hafifçe yol yönüne döner (dar Kordon'da rahat sürüş, telefonda çok önemli)
+  if (!inp.st && D < .3 && sp > 6 && P.idx !== undefined) { const rel = wrapA(RH[P.idx] - P.h); if (Math.abs(rel) < .5) P.h += rel * 1.6 * dt; }
+  // yanal tutuş: normalde güçlü, driftte zayıf; driftte kaybolan yanal hızın bir kısmı ileri hıza döner (momentum)
+  const grip = lerp(10, 2.2, D);
+  const vl0 = vl; vl *= Math.exp(-grip * dt);
+  if (D > 0) vf += Math.abs(vl0 - vl) * .55 * D;
   if (P.finished) vf = Math.max(0, vf - 14 * dt);
-  const nfx = Math.sin(P.h), nfz = Math.cos(P.h);
-  P.vx = nfx * vf + lx; P.vz = nfz * vf + lz;
+  // yeni başlıkta hız vektörü (eski yönün bir kısmı yanal kaymaya dönüşür)
+  const ofx = fx, ofz = fz; fx = Math.sin(P.h); fz = Math.cos(P.h);
+  const wx0 = ofx * vf + ofz * vl, wz0 = ofz * vf - ofx * vl; // dünya hızı (eski çerçeve)
+  // yeni çerçevede tekrar ayır ve yanal kısmı tutuşla sönümle (yukarıda yapıldı) → yumuşak takip
+  P.vx = wx0; P.vz = wz0;
+  vf = P.vx * fx + P.vz * fz; vl = P.vx * fz - P.vz * fx;
+  vl *= Math.exp(-grip * .25 * dt);
+  P.vx = fx * vf + fz * vl; P.vz = fz * vf - fx * vl;
   P.x += P.vx * dt; P.z += P.vz * dt;
-  // pist sınırı
+  slipAmt = lerp(slipAmt, clamp(Math.abs(vl) / 6 + (inp.brk && sp > 12 ? .35 : 0), 0, 1), 1 - Math.exp(-dt * 10));
+  // NOS dolumu
+  if (state === 'race' && !NOS.on) NOS.v = Math.min(1, NOS.v + dt * (D * .16 + (draftOn ? .07 : 0) + .012));
+  // pist sınırı (görünür kaldırım/refüj)
   P.idx = rnear(P.x, P.z, P.idx); const fr = rframe(P.idx, P.x, P.z);
   let ns = P.lapBase + fr.s; if (ns - P.s < -LOOP_L / 2) { P.lapBase += LOOP_L; ns += LOOP_L; } else if (ns - P.s > LOOP_L / 2) { P.lapBase -= LOOP_L; ns -= LOOP_L; }
   P.s = ns; P.d = fr.d;
-  const lim = LIM;
-  if (Math.abs(P.d) > lim) {
+  if (Math.abs(P.d) > LIM) {
     const sg = Math.sign(P.d), h = RH[P.idx], wx = -Math.cos(h), wz = Math.sin(h);
-    P.x -= wx * (P.d - sg * lim); P.z -= wz * (P.d - sg * lim); P.d = sg * lim;
-    const vn = P.vx * wx + P.vz * wz; if (vn * sg > 0) { P.vx -= wx * vn * 1.3; P.vz -= wz * vn * 1.3; }
-    P.vx *= 1 - 1.6 * dt; P.vz *= 1 - 1.6 * dt;
-    // burnu pist yönüne çevir
-    let dh = h - P.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); P.h += dh * 2 * dt;
-    if (sp > 8) { scrapeT = .15; if (Math.random() < .5) spark(P.x - wx * sg * .9 * 0, P.z, sg); }
+    P.x -= wx * (P.d - sg * LIM); P.z -= wz * (P.d - sg * LIM); P.d = sg * LIM;
+    const vn = P.vx * wx + P.vz * wz;
+    if (vn * sg > 0) { P.vx -= wx * vn * 1.35; P.vz -= wz * vn * 1.35; const hit = Math.abs(vn); if (hit > 4) { bump = Math.min(1, bump + hit * .05); hitSnd(hit); } P.vx *= 1 - clamp(hit * .015, 0, .25); P.vz *= 1 - clamp(hit * .015, 0, .25); }
+    P.vx *= 1 - .35 * dt; P.vz *= 1 - .35 * dt;
+    let dh = h - P.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); P.h += dh * 1.6 * dt; P.r *= 1 - 3 * dt;
+    if (sp > 8) { scrapeT = .15; if (Math.random() < .6) spark(P.x + wx * sg * .9, P.z + wz * sg * .9); }
   }
   P.top = Math.max(P.top, vf * 3.6);
-  P.vf = vf;
-  // ters yön
+  P.vf = vf; P.vl = vl;
   let rel = P.h - RH[P.idx]; rel = Math.atan2(Math.sin(rel), Math.cos(rel)); P.wrong = Math.abs(rel) > 2 && sp > 4;
 }
 function stepAI(a, dt) {
@@ -965,28 +1036,93 @@ const sparkG = new THREE.BoxGeometry(.06, .06, .3);
 function spark(x, z) { for (let i = 0; i < 2; i++) { const m = sparks.find(s => !s.visible) || (sparks.length < 60 ? (() => { const s = new THREE.Mesh(sparkG, sparkM); scene.add(s); sparks.push(s); return s; })() : null); if (!m) return; m.visible = true; m.position.set(x + (Math.random() - .5), .5, z + (Math.random() - .5)); m.userData = { vx: (Math.random() - .5) * 8, vy: 2 + Math.random() * 4, vz: (Math.random() - .5) * 8, l: .4 }; } }
 function sparkTick(dt) { sparks.forEach(s => { if (!s.visible) return; const u = s.userData; u.vy -= 20 * dt; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; u.l -= dt; if (u.l <= 0 || s.position.y < 0) s.visible = false; }); }
 
+// ---------- lastik izi, duman, NOS alevi ----------
+const SKID_N = 360, skidM = new THREE.MeshBasicMaterial({ color: 0x15120f, transparent: true, opacity: .42, depthWrite: false, ...pOff(7) });
+const skids = new THREE.InstancedMesh(new THREE.PlaneGeometry(.24, 1).rotateX(-Math.PI / 2), skidM, SKID_N);
+skids.frustumCulled = false; skids.count = SKID_N; scene.add(skids);
+{ const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < SKID_N; i++) skids.setMatrixAt(i, z); }
+let skidI = 0; const skidLast = [null, null];
+function skidTick(on) {
+  const P = player, c = Math.cos(P.h), sn = Math.sin(P.h);
+  [-.82, .82].forEach((ox, k) => {
+    const x = P.x + c * ox * -1 - sn * 1.4, z = P.z + sn * ox + -c * 1.4; // arka tekerler
+    const L = skidLast[k];
+    if (on && L) { const dx = x - L.x, dz = z - L.z, d = Math.hypot(dx, dz); if (d > .4) { _m.compose(_v.set((x + L.x) / 2, .06, (z + L.z) / 2), _q.setFromEuler(_e.set(0, Math.atan2(dx, dz), 0)), _s.set(1, 1, d)); skids.setMatrixAt(skidI, _m); skidI = (skidI + 1) % SKID_N; skids.instanceMatrix.needsUpdate = true; skidLast[k] = { x, z }; } }
+    else skidLast[k] = on ? { x, z } : null;
+  });
+}
+const smokeT = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }, false);
+const smokeM = new THREE.SpriteMaterial({ map: smokeT, color: 0xe8ddd2, transparent: true, depthWrite: false, opacity: .5 });
+const puffs = [];
+for (let i = 0; i < 40; i++) { const sp = new THREE.Sprite(smokeM.clone()); sp.visible = false; scene.add(sp); puffs.push(sp); }
+let puffI = 0;
+function puff(x, z, v) { const p = puffs[puffI = (puffI + 1) % puffs.length]; p.visible = true; p.position.set(x + (Math.random() - .5) * .6, .4, z + (Math.random() - .5) * .6); p.userData = { l: 1, vx: (Math.random() - .5) * 1.5 + v.x * .25, vz: (Math.random() - .5) * 1.5 + v.z * .25 }; p.scale.setScalar(1); }
+function puffTick(dt) { puffs.forEach(p => { if (!p.visible) return; const u = p.userData; u.l -= dt * .9; if (u.l <= 0) { p.visible = false; return; } p.position.x += u.vx * dt; p.position.z += u.vz * dt; p.position.y += dt * .9; p.scale.setScalar(1 + (1 - u.l) * 4.5); p.material.opacity = u.l * .45; }); }
+// NOS alevi (egzozlardan)
+const flameM = new THREE.MeshBasicMaterial({ color: 0x7fd8ff, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
+const flames = [-.5, .5].map(x => { const f = new THREE.Mesh(new THREE.ConeGeometry(.12, 1, 6).rotateX(-Math.PI / 2).translate(0, 0, -.5), flameM); f.position.set(x, .38, -2.42); player.car.userData.body.add(f); return f; });
+function carFxTick(dt, inp) {
+  const P = player, on = state === 'race' && slipAmt > .3 && Math.abs(P.vf || 0) > 6;
+  skidTick(on);
+  if (on && Math.random() < slipAmt * 1.2) { const c = Math.cos(P.h), sn = Math.sin(P.h); for (const ox of [-.8, .8]) puff(P.x - c * ox - sn * 1.6, P.z + sn * ox - c * 1.6, { x: P.vx, z: P.vz }); }
+  puffTick(dt);
+  flames.forEach(f => { f.visible = NOS.fx > .05; f.scale.set(1 + NOS.fx * .3, 1 + NOS.fx * .3, (.6 + Math.random() * .7) * NOS.fx * 1.8); });
+  // gövde: yaylı süspansiyon (öne/arkaya yatma, virajda yalpa)
+  const u = P.car.userData, ax = ((P.vf || 0) - (P.pvf ?? P.vf ?? 0)) / Math.max(dt, 1e-3); P.pvf = P.vf || 0;
+  const latA = (P.vf || 0) * (P.r || 0);
+  const tp = clamp(-ax * .0042, -.05, .05), tr = clamp(latA * .0028, -.065, .065);
+  P.sp = P.sp || { p: 0, pv: 0, r: 0, rv: 0 }; const S = P.sp;
+  S.pv += ((tp - S.p) * 120 - S.pv * 14) * dt; S.p += S.pv * dt;
+  S.rv += ((tr - S.r) * 110 - S.rv * 12) * dt; S.r += S.rv * dt;
+  u.body.rotation.x = S.p; u.body.rotation.z = S.r;
+  u.body.position.y = Math.sin(shakeT * .9) * .006 * clamp(Math.abs(P.vf || 0) / 30, 0, 1);
+}
 // ---------- kamera ----------
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
-let camInit = false;
+let camInit = false, camYaw = 0, camRoll = 0, shakeT = 0;
 function chaseCam(dt) {
   const P = player; const v = Math.hypot(P.vx, P.vz);
-  const back = 4.7 + v * .012, up = 1.95 + v * .004;
-  const tgt = _v.set(P.x - Math.sin(P.h) * back, up, P.z - Math.cos(P.h) * back);
+  // kamera yönü: arabanın burnu ile gidiş yönü arasında, gecikmeli (driftte arabayı yandan görürsün)
+  const velH = v > 3 ? Math.atan2(P.vx, P.vz) : P.h;
+  const want = P.h + wrapA(velH - P.h) * .55;
+  if (!camInit) camYaw = want;
+  camYaw += wrapA(want - camYaw) * (1 - Math.exp(-dt * 5.5));
+  const sp = clamp(v / 57, 0, 1.2);
+  const back = 5.1 + sp * 1.3 - NOS.fx * .5, up = 1.85 + sp * .25;
+  const tgt = _v.set(P.x - Math.sin(camYaw) * back, up, P.z - Math.cos(camYaw) * back);
   if (!camInit) { camPos.copy(tgt); camInit = true; }
-  camPos.lerp(tgt, 1 - Math.exp(-dt * 14));
-  const lk = new THREE.Vector3(P.x + Math.sin(P.h) * 7, 1.45, P.z + Math.cos(P.h) * 7);
-  camLook.lerp(lk, 1 - Math.exp(-dt * 12));
+  camPos.x = lerp(camPos.x, tgt.x, 1 - Math.exp(-dt * 16)); camPos.z = lerp(camPos.z, tgt.z, 1 - Math.exp(-dt * 16)); camPos.y = lerp(camPos.y, tgt.y, 1 - Math.exp(-dt * 6));
+  const la = 8 + sp * 6;
+  const lk = _s.set(P.x + Math.sin(camYaw) * la, 1.25, P.z + Math.cos(camYaw) * la);
+  camLook.lerp(lk, 1 - Math.exp(-dt * 14));
   camera.position.copy(camPos);
-  if (bump > 0) { camera.position.x += (Math.random() - .5) * bump * .3; camera.position.y += (Math.random() - .5) * bump * .3; }
+  // sarsıntı: çarpma + yüksek hız titreşimi
+  shakeT += dt * 40;
+  const sh = bump * .25 + Math.max(0, sp - .7) * .025 + NOS.fx * .03;
+  camera.position.x += Math.sin(shakeT * 1.3) * sh; camera.position.y += Math.sin(shakeT * 1.7 + 1) * sh * .7;
   camera.lookAt(camLook);
-  const fov = 62 + clamp(v / 57, 0, 1.1) * 14; camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix();
+  camRoll = lerp(camRoll, -(P.r || 0) * .03 * sp, 1 - Math.exp(-dt * 4));
+  camera.rotateZ(camRoll);
+  const fov = 60 + Math.min(sp, 1.1) * 16 + NOS.fx * 9; camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-dt * 4)); camera.updateProjectionMatrix();
 }
-let orbitA = 0;
+let orbitA = .9, menuT = 0;
+const MOUSE = { x: 0, y: 0, sx: 0, sy: 0 };
+addEventListener('pointermove', e => { MOUSE.x = e.clientX / innerWidth * 2 - 1; MOUSE.y = e.clientY / innerHeight * 2 - 1; });
+const HERO = at(FINISH_S - 150, LANE);
 function menuCam(dt) {
-  orbitA += dt * .04;
-  const p = at(START_S - 30 + Math.sin(orbitA) * 25, 34), q = at(START_S + 40, -6);
-  camera.position.set(p.x, 9 + Math.sin(orbitA * .7) * 2, p.z);
-  camera.lookAt(q.x, 3, q.z); camera.fov = 55; camera.updateProjectionMatrix();
+  menuT += dt; if (!REDUCED) orbitA += dt * .045;
+  MOUSE.sx = lerp(MOUSE.sx, REDUCED ? 0 : MOUSE.x, 1 - Math.exp(-dt * 3)); MOUSE.sy = lerp(MOUSE.sy, REDUCED ? 0 : MOUSE.y, 1 - Math.exp(-dt * 3));
+  const P = { x: HERO.x, z: HERO.z, h: HERO.h }, port = innerHeight > innerWidth;
+  // açılışta yavaşça yaklaşan kamera (reveal): arkadan 3/4, önde gün batımı ve Konak (konsept görseldeki gibi)
+  const rev = document.body.classList.contains('shown') ? clamp(menuT / 4.5, 0, 1) : 0, ease = 1 - Math.pow(1 - rev, 3);
+  const fx = Math.sin(P.h), fz = Math.cos(P.h), wx = -Math.cos(P.h), wz = Math.sin(P.h); // ileri, deniz tarafı
+  const sw = Math.sin(menuT * .11) * .9 + MOUSE.sx * .5, back = lerp(28, port ? 11 : 10.5, ease) + Math.sin(menuT * .07) * .6;
+  const side = (port ? -.6 : -2.9) + sw;
+  const cy = lerp(8, port ? 2.2 : 2.05, ease) - MOUSE.sy * .18;
+  camera.position.set(P.x - fx * back + wx * side, cy, P.z - fz * back + wz * side);
+  const look = port ? 10 : 22, lside = port ? 0 : -3.2;
+  camera.lookAt(P.x + fx * look + wx * lside, port ? -2.6 : .55, P.z + fz * look + wz * lside);
+  camera.fov = port ? 62 : 42; camera.updateProjectionMatrix();
 }
 let endA = 0;
 function endCam(dt) {
@@ -997,7 +1133,8 @@ function endCam(dt) {
 }
 
 // ---------- ses (WebAudio, sentez) ----------
-let AC = null, master, eng, eng2, engF, engG, wind, windG, muted = LS.getItem('ks-mute') === '1';
+let AC = null, master, eng, eng2, engF, engG, wind, windG, muted = LS.getItem('ks-mute') !== '0'; // ses varsayılan kapalı (Lusion kuralı); oyuncu açarsa hatırlanır
+let squealG = null, nosG = null;
 function audioInit() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
@@ -1008,20 +1145,25 @@ function audioInit() {
   const len = AC.sampleRate * 2, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   wind = AC.createBufferSource(); wind.buffer = buf; wind.loop = true; const wf = AC.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 600; windG = AC.createGain(); windG.gain.value = 0;
   wind.connect(wf).connect(windG).connect(master); wind.start();
+  // lastik sesi: dar bantlı gürültü, kaymayla açılır
+  const sq = AC.createBufferSource(); sq.buffer = buf; sq.loop = true; sq.playbackRate.value = .9; const sf = AC.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 1900; sf.Q.value = 9; squealG = AC.createGain(); squealG.gain.value = 0; sq.connect(sf).connect(squealG).connect(master); sq.start();
+  const ns = AC.createBufferSource(); ns.buffer = buf; ns.loop = true; const nf = AC.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = 2400; nosG = AC.createGain(); nosG.gain.value = 0; ns.connect(nf).connect(nosG).connect(master); ns.start();
 }
+function hitSnd(v) { if (!AC || muted) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(120, AC.currentTime); o.frequency.exponentialRampToValueAtTime(40, AC.currentTime + .25); g.gain.setValueAtTime(clamp(v / 20, .05, .4), AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + .3); o.connect(g).connect(master); o.start(); o.stop(AC.currentTime + .3); }
 function beep(f, d = .15, type = 'square', v = .25) { if (!AC || muted) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(master); o.start(); o.stop(AC.currentTime + d); }
 function audioTick(inp) {
   if (!AC) return; const t = AC.currentTime;
   const v = state === 'race' || state === 'count' || state === 'end' ? Math.abs(player.vf || 0) : 0;
-  const [, r] = gearOf(v);
-  const rpm = state === 'count' ? (inp.gas ? .8 : .25) : .2 + r * .8;
-  const f = 48 + rpm * 120;
+  const rpm = state === 'count' ? (inp.gas ? .8 : .25) : gRpm;
+  const f = 42 + rpm * 150 + NOS.fx * 12;
   eng.frequency.setTargetAtTime(f, t, .05); eng2.frequency.setTargetAtTime(f * .5, t, .05);
   engF.frequency.setTargetAtTime(500 + rpm * 1600, t, .05);
   engG.gain.setTargetAtTime(state === 'menu' ? 0 : (.09 + (inp.gas ? .09 : 0)), t, .1);
   windG.gain.setTargetAtTime(state === 'menu' ? 0 : clamp(v / 57, 0, 1) * .12 + scrapeT * .6, t, .05);
+  squealG.gain.setTargetAtTime(state === 'race' ? clamp(slipAmt - .25, 0, .6) * .22 : 0, t, .05);
+  nosG.gain.setTargetAtTime(state === 'race' ? NOS.fx * .07 : 0, t, .08);
 }
-function setMute(m) { muted = m; LS.setItem('ks-mute', m ? '1' : '0'); $('bMute').textContent = m ? '🔇' : '🔊'; if (master) master.gain.value = m ? 0 : .6; }
+function setMute(m) { muted = m; LS.setItem('ks-mute', m ? '1' : '0'); $('bMute').style.opacity = m ? .45 : 1; $('bSnd').querySelector('em').textContent = m ? T('off') : T('on'); if (master) master.gain.value = m ? 0 : .6; if (!m) audioInit(); }
 
 // ---------- HUD ----------
 const mini = $('mini').getContext('2d'), MW = 272, MH = 240;
@@ -1033,11 +1175,10 @@ const miniPath = new Path2D(); for (let i = 0; i <= RN; i += 3) { const k = wrap
 function drawMini() {
   const g = mini; g.clearRect(0, 0, MW, MH);
   g.lineCap = 'round'; g.lineJoin = 'round';
-  g.strokeStyle = '#1b2028'; g.lineWidth = 15; g.stroke(miniPath);
-  g.strokeStyle = '#fff'; g.lineWidth = 9; g.stroke(miniPath);
-  const dot = (s, col, r) => { const p = rat(s, 0); const [X, Y] = MP(p.x, p.z); g.fillStyle = col; g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke(); };
-  dot(START_R, '#2fbf5b', 6);
-  ais.forEach(a => dot(a.s, hex(a.color), 6)); dot(player.s, '#e8332a', 9);
+  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.stroke(miniPath);
+  const dot = (s, col, r, ring) => { const p = rat(s, 0); const [X, Y] = MP(p.x, p.z); g.fillStyle = col; g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill(); if (ring) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, r + 5, 0, 7); g.stroke(); } };
+  { const p = rat(START_R, 0), [X, Y] = MP(p.x, p.z); g.fillStyle = '#fff'; g.fillRect(X - 1.5, Y - 9, 3, 18); }
+  ais.forEach(a => dot(a.s, hex(a.color), 5)); dot(player.s, '#FF5B1F', 7, true);
 }
 // analog gösterge (devir + dijital hız + vites)
 const gauge = $('gauge').getContext('2d');
@@ -1047,25 +1188,26 @@ function drawGauge(dt) {
   const v = Math.abs(player.vf || 0), [gi, r] = gearOf(v);
   const target = state === 'count' ? (keys.KeyW || keys.ArrowUp || touch.G ? .75 : .12) : (v < .5 ? .1 : .15 + r * .82);
   gRpm = lerp(gRpm, target, 1 - Math.exp(-dt * 10));
-  const g = gauge, C = 150, R = 128; g.clearRect(0, 0, 300, 300);
+  const g = gauge, C = 150, R = 124; g.clearRect(0, 0, 300, 300);
   const a0 = Math.PI * .75, a1 = Math.PI * 2.25, A = t => a0 + (a1 - a0) * t;
-  g.fillStyle = '#1c1f25d9'; g.beginPath(); g.arc(C, C, R + 14, 0, 7); g.fill();
-  g.strokeStyle = '#ffffff22'; g.lineWidth = 3; g.beginPath(); g.arc(C, C, R + 10, 0, 7); g.stroke();
-  g.lineCap = 'butt'; g.strokeStyle = '#e8332a'; g.lineWidth = 8; g.beginPath(); g.arc(C, C, R - 4, A(7 / 8), A(1)); g.stroke();
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 italic 22px system-ui,Arial';
-  for (let i = 0; i <= 40; i++) {
-    const t = i / 40, a = A(t), big = i % 5 === 0, c = Math.cos(a), s = Math.sin(a);
-    g.strokeStyle = t > 7 / 8 ? '#ff4b3e' : '#fff'; g.lineWidth = big ? 4 : 2;
-    g.beginPath(); g.moveTo(C + c * (R - (big ? 22 : 12)), C + s * (R - (big ? 22 : 12))); g.lineTo(C + c * (R - 2), C + s * (R - 2)); g.stroke();
-    if (big) { g.fillStyle = t > 7 / 8 ? '#ff4b3e' : '#fff'; g.fillText(i / 5, C + c * (R - 40), C + s * (R - 40)); }
+  g.fillStyle = 'rgba(16,17,22,.42)'; g.beginPath(); g.arc(C, C, R + 18, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.5; g.beginPath(); g.arc(C, C, R + 18, 0, 7); g.stroke();
+  // devir yayı
+  g.lineCap = 'butt'; g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 6; g.beginPath(); g.arc(C, C, R, a0, a1); g.stroke();
+  const rr = clamp(gRpm, 0, 1); g.strokeStyle = rr > 7 / 8 ? '#fff' : '#FF5B1F'; g.beginPath(); g.arc(C, C, R, a0, A(rr)); g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '500 17px "Geist Mono",monospace';
+  for (let i = 0; i <= 32; i++) {
+    const t = i / 32, a = A(t), big = i % 4 === 0, c = Math.cos(a), s = Math.sin(a);
+    g.strokeStyle = t > 7 / 8 ? '#FF5B1F' : 'rgba(255,255,255,' + (big ? .9 : .45) + ')'; g.lineWidth = big ? 2 : 1;
+    g.beginPath(); g.moveTo(C + c * (R - (big ? 20 : 12)), C + s * (R - (big ? 20 : 12))); g.lineTo(C + c * (R - 7), C + s * (R - 7)); g.stroke();
+    if (big) { g.fillStyle = t > 7 / 8 ? '#FF5B1F' : 'rgba(255,255,255,.75)'; g.fillText(i / 4, C + c * (R - 36), C + s * (R - 36)); }
   }
-  const na = A(clamp(gRpm, 0, 1)); g.strokeStyle = '#ff3b2f'; g.lineWidth = 5; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(C + Math.cos(na) * 30, C + Math.sin(na) * 30); g.lineTo(C + Math.cos(na) * (R - 16), C + Math.sin(na) * (R - 16)); g.stroke();
-  g.fillStyle = '#2a2d33'; g.beginPath(); g.arc(C, C, 8, 0, 7); g.fill();
-  g.fillStyle = '#fff'; g.font = '900 italic 64px system-ui,Arial'; g.fillText(Math.round(v * 3.6), C + 4, C + 40);
-  g.font = '800 17px system-ui,Arial'; g.fillText(T('kmh').toUpperCase(), C + 2, C + 80);
-  g.fillStyle = '#111'; g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.roundRect(C + 66, C + 84, 44, 44, 6); g.fill(); g.stroke();
-  g.fillStyle = '#fff'; g.font = '900 30px system-ui,Arial'; g.fillText(state === 'count' ? 'N' : gi, C + 88, C + 107);
+  const na = A(rr); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(C + Math.cos(na) * 58, C + Math.sin(na) * 58); g.lineTo(C + Math.cos(na) * (R - 10), C + Math.sin(na) * (R - 10)); g.stroke();
+  g.fillStyle = '#fff'; g.font = '600 70px Geist,system-ui,sans-serif'; g.fillText(Math.round(v * 3.6), C, C + 8);
+  g.font = '500 15px "Geist Mono",monospace'; g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText(T('kmh').toUpperCase(), C, C + 52);
+  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; g.beginPath(); g.arc(C, C + 98, 21, 0, 7); g.stroke();
+  g.fillStyle = NOS.fx > .1 ? '#7fd8ff' : '#fff'; g.font = '600 24px Geist,system-ui,sans-serif'; g.fillText(state === 'count' ? 'N' : gi, C, C + 99);
 }
 const fmtT = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + s.toFixed(2).padStart(5, '0'); };
 function standings() { return [...cars].sort((a, b) => (b.finished - a.finished) || (a.finished && b.finished ? a.ft - b.ft : b.s - a.s)); }
@@ -1086,6 +1228,7 @@ function hudTick(dt) {
   if (near !== lastLm) { lastLm = near; if (near) { $('place').textContent = '📍 ' + T('lm')[near]; $('place').classList.add('on'); lmT = 3.5; } }
   lmT -= dt; if (lmT <= 0) $('place').classList.remove('on');
   drawMini(); drawGauge(dt);
+  $('nos').querySelector('i').style.width = (NOS.v * 100).toFixed(1) + '%'; $('nos').classList.toggle('full', NOS.v > .98);
 }
 
 // ---------- çark (slot): yarış rastgele verilir ----------
@@ -1093,8 +1236,9 @@ const REELS = [RACES, TIMES, LEVELS];
 const label = (o, k) => `<i>${o.icon || (k === 0 ? '🏁' : '')}</i>${o[LANG]}`;
 let spinning = false;
 function spin() {
-  if (spinning) return; spinning = true; audioInit();
-  show('menu', 0); show('end', 0); show('spin', 1); $('bGo').hidden = true; $('spinRes').innerHTML = '';
+  if (spinning) return; spinning = true; if (!muted) audioInit();
+  show('menu', 0); show('end', 0); show('hud', 0); show('touch', 0); show('top', 0); show('spin', 1); document.body.classList.add('inMenu'); if (state === 'end') { state = 'menu'; menuT = 4; }
+  $('spinN').textContent = '#' + String((+LS.getItem('ks-spins') || 0) + 1).padStart(4, '0'); $('bGo').hidden = true; $('spinRes').innerHTML = '';
   const res = REELS.map(wpick);
   REELS.forEach((L, k) => {
     const el = $('s' + k), reel = el.closest('.reel'); reel.classList.remove('stop', 'rare');
@@ -1120,8 +1264,15 @@ function spin() {
 
 // ---------- akış ----------
 function show(id, v) { $(id).hidden = !v; }
+let curtainBusy = false;
 function startGame() {
-  audioInit(); resetRace(); camInit = false;
+  if (curtainBusy) return;
+  if (REDUCED) return startGameNow();
+  curtainBusy = true; const c = $('curtain'); c.className = ''; void c.offsetWidth; c.className = 'in';
+  setTimeout(() => { startGameNow(); c.className = 'out'; setTimeout(() => { c.className = ''; curtainBusy = false; }, 950); }, 720);
+}
+function startGameNow() {
+  audioInit(); resetRace(); camInit = false; document.body.classList.remove('inMenu'); NOS.v = .35; NOS.on = 0; NOS.fx = 0; slipAmt = 0; player.drift = 0; player.r = 0;
   show('menu', 0); show('end', 0); show('pauseS', 0); show('spin', 0); show('hud', 1); show('top', 1); show('touch', isTouch);
   state = 'count'; countT = 3; lastBeep = 4; paused = false;
 }
@@ -1130,7 +1281,7 @@ function countTick(dt) {
   countT -= dt; const n = Math.ceil(countT);
   if (n !== lastBeep) { lastBeep = n; if (n > 0) beep(440, .18); else beep(880, .4); }
   const c = $('count'); c.hidden = false;
-  if (countT > 0) { c.textContent = n; c.classList.remove('go'); }
+  if (countT > 0) { if (c.textContent !== String(n)) { c.textContent = n; c.classList.remove('go', 'tick'); void c.offsetWidth; c.classList.add('tick'); } }
   else { c.textContent = T('go'); c.classList.add('go'); state = 'race'; setTimeout(() => { if (state !== 'count') c.hidden = true; }, 800); }
 }
 function finishRace() {
@@ -1139,13 +1290,13 @@ function finishRace() {
   const bk = 'ks-best-' + RUN.race.id, best = +LS.getItem(bk) || 0; const rec = !best || player.ft < best; if (rec) LS.setItem(bk, player.ft.toFixed(2));
   setTimeout(() => {
     state = 'end'; show('hud', 0); show('touch', 0); show('top', 0); show('end', 1);
-    $('eTitle').textContent = T('titles')[pos - 1];
+    $('eTitle').textContent = T('titles')[pos - 1]; $('ePos').textContent = pos + (LANG === 'tr' ? '.' : ['st', 'nd', 'rd', 'th'][pos - 1]); $('eRace').textContent = RUN.race[LANG];
     const rows = st.map((c, i) => `<span class="${c === player ? 'me' : ''}">${T('place')[i]} &nbsp;${c === player ? T('you') : c.name}</span><span class="${c === player ? 'me' : ''}">${c.finished ? fmtT(c.ft) : '—'}</span>`).join('');
-    $('eStats').innerHTML = rows + `<span>${T('topS')}</span><span>${Math.round(player.top)} ${T('kmh')}</span>` + (rec ? `<span class="rec">★ ${T('newRec')}</span>` : `<span>${T('best')}</span><span>${fmtT(best)}</span>`);
+    $('eStats').innerHTML = rows + `<span>${T('topS')}</span><span>${Math.round(player.top)} ${T('kmh')}</span>` + (rec ? `<span class="rec">+ ${T('newRec')}</span>` : `<span>${T('best')}</span><span>${fmtT(best)}</span>`);
     showBest();
   }, 2200);
 }
-function showBest() { const b = +LS.getItem('ks-best-' + RUN.race.id) || 0; $('bestM').textContent = b ? T('best') + ' · ' + RUN.race[LANG] + ': ' + fmtT(b) : ''; }
+function showBest() { let b = 0; RACES.forEach(r => { const v = +LS.getItem('ks-best-' + r.id) || 0; if (v && r.id === 'tur') b = v; }); $('bestM').textContent = b ? fmtT(b) : '—'; $('spinsM').textContent = String(+LS.getItem('ks-spins') || 0).padStart(4, '0'); }
 function togglePause(force) {
   if (state !== 'race' && state !== 'count') return;
   paused = force === true ? true : !paused; show('pauseS', paused);
@@ -1158,7 +1309,7 @@ let fpsAcc = 0, fpsN = 0, lowFpsT = 0;
 function tick() {
   requestAnimationFrame(tick);
   let dt = Math.min(clock.getDelta(), .05); const t = clock.elapsedTime;
-  if (paused) { renderer.render(scene, camera); return; }
+  if (paused) { render(0); return; }
   const inp = input();
   if (state === 'count') { countTick(dt); }
   if (state === 'race' || state === 'end') {
@@ -1167,12 +1318,12 @@ function tick() {
     cars.forEach(c => { if (!c.finished && c.s >= FINISH_R) { c.finished = true; c.ft = raceT + (c === player ? 0 : 0); if (c === player) finishRace(); } });
   } else if (state === 'count') { ais.forEach(a => { a.v = 0; }); player.vf = 0; }
   cars.forEach(c => placeCar(c));
+  if (state === 'menu') { player.car.position.set(HERO.x, 0, HERO.z); player.car.rotation.y = HERO.h; }
   // tekerlek & gövde animasyonu
   cars.forEach(c => {
     const v = c === player ? (player.vf || 0) : c.v, u = c.car.userData;
     u.wheels.forEach(w => { w.w.rotation.x += v * dt / .36; if (w.front) w.piv.rotation.y = (c === player ? player.steer * .45 : (c.dd || 0) * 4); });
-    u.body.rotation.z = c === player ? -player.steer * clamp(Math.abs(v) / 50, 0, 1) * .045 : 0;
-    u.body.rotation.x = c === player ? clamp(-(inp.gas - inp.brk * 1.5) * .012, -.03, .03) : 0;
+    if (c !== player) { u.body.rotation.z = clamp((c.dd || 0) * 1.2, -.04, .04); u.body.rotation.x = 0; }
     u.brake.emissiveIntensity = (c === player && inp.brk) || (c !== player && c.finished) ? 3.5 : 1;
   });
   bump = Math.max(0, bump - dt * 2); scrapeT = Math.max(0, scrapeT - dt);
@@ -1187,22 +1338,67 @@ function tick() {
   ferries.forEach((f, i) => { const [cx, cz, r, sp, ph] = ferryPaths[i]; const a = t * sp + ph; f.position.set(cx + Math.cos(a) * r, -1, cz + Math.sin(a) * r * .5); f.rotation.y = Math.atan2(-Math.sin(a) * r, Math.cos(a) * r * .5); });
   boats.forEach(b => { b.position.y = -1 + Math.sin(t + b.userData.ph) * .15; b.rotation.z = Math.sin(t * .8 + b.userData.ph) * .05; });
   gulls.forEach(g => { const u = g.userData; const a = t * u.sp + u.ph; const p = at(u.s, 20); g.position.set(p.x + Math.cos(a) * u.r, u.y + Math.sin(a * 2) * 2, p.z + Math.sin(a) * u.r); g.rotation.y = -a; g.scale.y = .7 + Math.sin(t * 8 + u.ph) * .5; });
-  crowdTick(t); sparkTick(dt); tramTick(dt);
+  crowdTick(t); sparkTick(dt); tramTick(dt); carFxTick(dt, inp);
   if (state === 'race' || state === 'count') hudTick(dt);
   audioTick(inp);
-  renderer.render(scene, camera);
+  render(dt);
   // otomatik kalite düşürme (çok yavaşsa)
   fpsAcc += dt; fpsN++; if (fpsAcc > 2) { const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; if (fps < 24 && state === 'race' && Q > 0) { lowFpsT++; if (lowFpsT >= 2) { Q--; applyQuality(); lowFpsT = 0; } } else lowFpsT = 0; }
 }
 
+// ---------- son işlem: bloom + renk ayarı + hız bulanıklığı + vinyet ----------
+const GRADE = {
+  uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uVig: { value: .32 }, uSat: { value: 1.12 }, uCon: { value: 1.06 }, uWarm: { value: new THREE.Vector3(1.03, 1, .96) }, uT: { value: 0 }, uTaps: { value: 6 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uSpeed, uVig, uSat, uCon, uT; uniform int uTaps; uniform vec3 uWarm; varying vec2 vUv;
+  void main(){
+    vec2 c = vUv - .5; float r = length(c * vec2(1.6, 1.));
+    float bl = uSpeed * smoothstep(.25, .9, r);
+    vec3 col = vec3(0.); float wsum = 0.;
+    for (int i = 0; i < 8; i++) { if (i >= uTaps) break; float k = float(i) / 7.; vec2 uv = vUv - c * k * bl * .09; float w = 1. - k * .5; col += texture2D(tDiffuse, uv).rgb * w; wsum += w; }
+    col /= wsum;
+    // hafif renk sapması kenarlarda (hızla artar)
+    float ca = (.0012 + uSpeed * .004) * r;
+    col.r = mix(col.r, texture2D(tDiffuse, vUv + c * ca).r, .6); col.b = mix(col.b, texture2D(tDiffuse, vUv - c * ca).b, .6);
+    float l = dot(col, vec3(.2126, .7152, .0722));
+    col = mix(vec3(l), col, uSat);
+    col = (col - .5) * uCon + .5;
+    col *= mix(vec3(1.), uWarm, smoothstep(.35, 1., l));
+    col *= 1. - uVig * smoothstep(.45, 1.15, r);
+    float n = fract(sin(dot(vUv * 1000. + uT, vec2(12.9898, 78.233))) * 43758.5453);
+    col += (n - .5) * .018;
+    gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
+  }`
+};
+let composer = null, bloom = null, gradeP = null;
+function buildPost() {
+  if (composer) { composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); }
+  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Q === 0 ? 0 : (Q === 2 ? 4 : 2) });
+  composer = new EffectComposer(renderer, rt);
+  composer.addPass(new RenderPass(scene, camera));
+  bloom = null;
+  if (Q > 0) { bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .5, .55, .85); composer.addPass(bloom); }
+  composer.addPass(new OutputPass());
+  gradeP = new ShaderPass(GRADE); gradeP.uniforms.uTaps.value = Q === 0 ? 3 : 6; composer.addPass(gradeP);
+  applyBloomTime();
+}
+function applyBloomTime() { if (!bloom) return; const n = RUN.time.id === 'night'; bloom.strength = n ? .85 : RUN.time.id === 'day' ? .32 : .55; bloom.threshold = n ? .72 : .82; bloom.radius = n ? .7 : .55; }
+let speedFx = 0;
+function render(dt = 0) {
+  if (!composer) { renderer.render(scene, camera); return; }
+  const v = (state === 'race' || state === 'end') ? Math.hypot(player.vx, player.vz) : 0;
+  speedFx = lerp(speedFx, clamp((v - 25) / 35, 0, 1) * .8 + NOS.fx * .6, 1 - Math.exp(-dt * 4));
+  gradeP.uniforms.uSpeed.value = REDUCED ? 0 : speedFx; gradeP.uniforms.uT.value = (gradeP.uniforms.uT.value + 1.37) % 100;
+  composer.render(dt);
+}
 // ---------- boyut ----------
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); } }
 addEventListener('resize', resize);
 
 // ---------- butonlar ----------
 $('bStart').onclick = spin; $('bAgain').onclick = spin; $('bGo').onclick = startGame; $('bSame').onclick = startGame; $('bRestart2').onclick = () => { paused = false; if (AC) AC.resume(); startGame(); };
 $('bResume').onclick = () => togglePause(); $('bPause').onclick = () => togglePause();
-$('bMute').onclick = () => setMute(!muted);
+$('bMute').onclick = () => setMute(!muted); $('bSnd').onclick = () => setMute(!muted);
 $('bFs').onclick = () => { const d = document; if (!d.fullscreenElement) (d.documentElement.requestFullscreen?.() || d.documentElement.webkitRequestFullscreen?.()); else d.exitFullscreen?.(); };
 if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) $('bFs').hidden = true;
 document.querySelectorAll('#qSeg button').forEach(b => b.onclick = () => { Q = +b.dataset.q; LS.setItem('ks-q', Q); applyQuality(); });
@@ -1213,6 +1409,12 @@ $('bFull').addEventListener('click', e => { if (!CFG.fullGameUrl) e.preventDefau
 setMute(muted); applyLang(); setRace(RACES[0]); applyTime(TIMES[0]); resetRace(); applyQuality();
 try { renderer.compile(scene, camera); } catch (e) { }
 // geliştirici ekran görüntüsü yardımcısı (?dbg)
-if (/[?&]dbg/.test(location.search)) window.__dbg = { go(s, d = 0) { startGame(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
+if (/[?&]dbg/.test(location.search)) window.__dbg = { p: () => ({ s: +(player.s - START_R).toFixed(1), d: +player.d.toFixed(2), v: +((player.vf || 0) * 3.6).toFixed(0), vl: +(player.vl || 0).toFixed(2), drift: +(player.drift || 0).toFixed(2), r: +(player.r || 0).toFixed(2), nos: +NOS.v.toFixed(2), slip: +slipAmt.toFixed(2), st: state, wrong: player.wrong, rel: +wrapA(player.h - RH[player.idx]).toFixed(3), cv: +curvAt(player.s + 25).toFixed(4), cv2: +curvAt(player.s + 50).toFixed(4), lap: Math.floor((player.s - START_R) / LOOP_L) + 1, t: +raceT.toFixed(1) }), fps: () => renderer.info.render.frame, menu(t = 5, o) { menuT = t; if (o !== undefined) orbitA = o; }, spin() { spin(); }, end() { player.finished = true; player.ft = 83.4; ais.forEach((a, i) => { a.finished = true; a.ft = 85 + i; }); finishRace(); }, set(k, v) { ({ nos: () => NOS.v = v, q: () => { Q = v; applyQuality(); } })[k](); }, go(s, d = 0) { startGameNow(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
 tick();
-setTimeout(() => { $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 700); }, 300);
+// Lusion tarzı giriş: sayaç 100 olunca siyah perde eğik açılır, başlık kelime kelime yükselir
+window.__loaded = () => { const l = $('load'); setTimeout(() => { l.classList.add('out'); document.body.classList.add('shown'); menuT = 0; setTimeout(() => l.remove(), 1200); }, 220); };
+requestAnimationFrame(() => requestAnimationFrame(() => { window.__ready = true; }));
+// mıknatıs butonlar: imleç yaklaşınca butona doğru çekilir (yumuşak takip)
+const MAG = [...document.querySelectorAll('.magnet')].map(el => ({ el, x: 0, y: 0, tx: 0, ty: 0 }));
+addEventListener('pointermove', e => { if (isTouch || REDUCED) return; MAG.forEach(m => { const r = m.el.getBoundingClientRect(); if (!r.width) return; const cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy; const near = Math.abs(dx) < r.width / 2 + 60 && Math.abs(dy) < r.height / 2 + 50; m.tx = near ? dx * .22 : 0; m.ty = near ? dy * .3 : 0; }); });
+(function magLoop() { MAG.forEach(m => { m.x += (m.tx - m.x) * .15; m.y += (m.ty - m.y) * .15; if (Math.abs(m.x) + Math.abs(m.y) > .05 || m.el.style.transform) m.el.style.transform = `translate3d(${m.x.toFixed(2)}px,${m.y.toFixed(2)}px,0)`; }); requestAnimationFrame(magLoop); })();

@@ -15,14 +15,17 @@ No install, no download. Runs in the browser on phones and computers.
 - 🔁 Alsancak ⇄ Konak Saat Kulesi arası 3 turluk tur yarışı ve sprintler
 - 🌅 Gün batımı, öğle ve gece (yanan pencereler, yıldızlar, sokak lambaları)
 - 🌴 Palmiyeler, zincirli babalar, kırmızı tramvay, vapurlar, yelkenliler, Kordon apartmanları
+- 💨 Drift, NOS, yaylı kamera, hız bulanıklığı, bloom ışıltısı
 - 📱 Dokunmatik kontroller, Düşük / Orta / Yüksek grafik, TR / EN
 
 ## Kontroller / Controls
-W/↑ gaz · S/↓ fren · A D / ← → direksiyon · Boşluk el freni · R piste dön · P duraklat
-Telefonda: ekrandaki ◀ ▶ ve FREN tuşları (gaz otomatik).
+W/↑ gaz · S/↓ fren · A D / ← → direksiyon · Boşluk drift · Shift NOS · R piste dön · P duraklat
+Telefonda: ◀ ▶, FREN ve NOS tuşları (gaz otomatik). Fren + direksiyon = drift.
+Drift ve rüzgar arkası NOS doldurur.
 
 ## Teknik / Tech
 - [three.js](https://threejs.org) r170 (MIT), `js/` klasöründe paketli, CDN yok
+- Yazı tipi: [Geist](https://vercel.com/font) (SIL OFL, `fonts/`)
 - Tüm modeller, dokular ve sesler kod ile üretilir (prosedürel). Harici asset yok
 - Statik site: `index.html` + `style.css` + `js/`. GitHub Pages veya Vercel'de derleme gerekmeden çalışır
 
