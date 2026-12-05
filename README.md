@@ -28,6 +28,7 @@ Drift ve rüzgar arkası NOS doldurur.
 ## Teknik / Tech
 - [three.js](https://threejs.org) r170 (MIT), `js/` klasöründe paketli, CDN yok
 - Yazı tipi: [Geist](https://vercel.com/font) (SIL OFL, `fonts/`)
+- Fotoğraf dokular (`tex/`): [ambientCG](https://ambientcg.com) ve [Poly Haven](https://polyhaven.com), CC0
 - Tüm modeller, dokular ve sesler kod ile üretilir (prosedürel). Harici asset yok
 - Statik site: `index.html` + `style.css` + `js/`. GitHub Pages veya Vercel'de derleme gerekmeden çalışır
 

@@ -50,6 +50,11 @@ function applyLang() {
 
 // ---------- kalite ----------
 let Q = +(LS.getItem('ks-q') ?? (isTouch ? 0 : 1));
+// gerçek fotoğraf PBR dokuları (CC0: ambientCG + Poly Haven), dünya kurulmadan önce yüklenir
+const IMG = {};
+await Promise.all(['asphalt', 'grass', 'plaster', 'tactile', 'bark', 'concrete', 'granite', 'glass'].flatMap(n => ['c', 'n', 'r'].map(t => new Promise(res => {
+  const im = new Image(); im.onload = () => { IMG[n + '_' + t] = im; res(); }; im.onerror = () => res(); im.src = `tex/${n}_${t}${Q === 0 ? '_s' : ''}.webp`;
+}))));
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !isTouch, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -159,6 +164,13 @@ function canvasTex(w, h, draw, rep = true) {
 }
 function noise(g, w, h, n, a, cols) { for (let i = 0; i < n; i++) { g.fillStyle = pick(cols); g.globalAlpha = a * rnd(); g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); } g.globalAlpha = 1; }
 const hex = c => '#' + c.toString(16).padStart(6, '0');
+// fotoğraf doku: renk + normal + pürüzlülük; m = bir tekrarın metre karşılığı (şeritlerde metrik UV)
+function photoTex(n, m = 3, ns = 1) {
+  if (!IMG[n + '_c']) return null;
+  const mk = (im, srgb) => { const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = [4, 8, 16][Q]; t.needsUpdate = true; return t; };
+  const t = mk(IMG[n + '_c'], true); if (IMG[n + '_n']) t.userData.n = mk(IMG[n + '_n']); if (IMG[n + '_r']) t.userData.r = mk(IMG[n + '_r']);
+  t.userData.ns = ns; t.userData.photo = 1; t.userData.m = m; return t;
+}
 
 // low-poly "faset" doku: üçgen ızgara, her üçgen hafif farklı ton
 function facets(g, w, h, cell, cols, jit = .06) {
@@ -200,7 +212,7 @@ function pbrTex(W, H, fn, nStr = 2, rep = true) {
 const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const rgb = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 // asfalt: ince agrega, lastik izleri, aşınmış şerit çizgileri. u: yol enine (0..1, 16 m), v: boyuna (24 m)
-const roadTex = pbrTex(TEXQ, TEXQ, (u, v, x, y) => {
+const roadTexP = pbrTex(TEXQ, TEXQ, (u, v, x, y) => {
   const grain = hash2(x, y, 3), n1 = fbm(u * 16, v * 24, 16, 4, 5), patch = fbm(u * 3, v * 4, 3, 3, 9);
   const st = hash2(x, y, 13), stone = st > .9 ? (st - .9) * 1.3 : 0, pit = st < .05 ? .05 : 0; // agrega taşları ve küçük boşluklar
   let c = .285 + grain * .05 + n1 * .05 - patch * .05 + stone - pit;
@@ -212,8 +224,16 @@ const roadTex = pbrTex(TEXQ, TEXQ, (u, v, x, y) => {
   paint(.035, .0045); paint(.965, .0045); paint(.25, .0035, true); paint(.75, .0035, true);
   return [...col, h];
 }, 3);
-roadTex.userData.ns = Q === 2 ? .45 : .3;
-const paveTex = pbrTex(TEXQ, TEXQ, (u, v, x, y) => { // granit plaka (Kordon taşları), 4x4 plaka
+roadTexP.userData.ns = Q === 2 ? .45 : .3;
+const roadTex = photoTex('asphalt', 3.4, .9) || roadTexP;
+// şerit çizgileri + lastik izleri: asfaltın üstüne ayrı saydam katman
+const markTex = canvasTex(128, 1024, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  for (const lc of [.155, .345, .655, .845]) for (const o of [-.045, .045]) { const gr = g.createLinearGradient((lc + o - .03) * w, 0, (lc + o + .03) * w, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, 'rgba(10,10,10,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect((lc + o - .03) * w, 0, .06 * w, h); }
+  const line = (u0, ww, dash) => { for (let y = 0; y < h; y += 2) { if (dash && (y / h * 4) % 1 > .45) continue; g.fillStyle = `rgba(238,236,228,${.75 + Math.random() * .2 - (Math.random() < .08 ? .4 : 0)})`; g.fillRect((u0 - ww) * w, y, ww * 2 * w, 2); } };
+  line(.035, .0055); line(.965, .0055); line(.25, .0045, true); line(.75, .0045, true);
+}); markTex.colorSpace = THREE.SRGBColorSpace;
+const paveTexP = pbrTex(TEXQ, TEXQ, (u, v, x, y) => { // granit plaka (Kordon taşları), 4x4 plaka
   const su = u * 4, sv = v * 4, fu = su % 1, fv = sv % 1, id = hash2(Math.floor(su), Math.floor(sv), 4);
   const grout = Math.min(fu, 1 - fu, fv, 1 - fv) < .018;
   const sp = hash2(x, y, 8), n = fbm(u * 8, v * 8, 8, 4, id * 99 | 0);
@@ -221,7 +241,7 @@ const paveTex = pbrTex(TEXQ, TEXQ, (u, v, x, y) => { // granit plaka (Kordon ta�
   const c = grout ? [.42, .4, .38] : mix3(base, sp > .5 ? [.86, .84, .8] : [.35, .33, .32], Math.abs(sp - .5) * .5);
   return [...c, grout ? 0 : .6 + n * .3 + sp * .1];
 }, 4);
-const grassTex = pbrTex(TEXQ, TEXQ, (u, v, x, y) => {
+const grassTexP = pbrTex(TEXQ, TEXQ, (u, v, x, y) => {
   const n = fbm(u * 6, v * 6, 6, 5, 2), b = hash2(x, y, 6);
   const c = mix3(rgb(0x4f7a2a), rgb(0x86a646), n * .8 + b * .25);
   return [...mix3(c, [.35, .32, .2], Math.max(0, .35 - n) * 1.2), b * .7 + n * .3];
@@ -231,7 +251,9 @@ const stoneTex = pbrTex(TEXQ, TEXQ / 4, (u, v, x, y) => { // sahil kenarı kesme
   const j = Math.min(fu, 1 - fu) < .03 || Math.min(fv, 1 - fv) < .05; const n = fbm(u * 24, v * 6, 24, 4, 12);
   return [...(j ? [.38, .36, .33] : mix3(rgb(0xc8bba3), rgb(0xa8987f), id * .6 + n * .4)), j ? 0 : .5 + n * .5];
 }, 3);
-const curbTex = pbrTex(128, 32, (u, v, x, y) => { const n = fbm(u * 8, v * 2, 8, 3, 7); const j = (u * 4) % 1 < .02; return [...(j ? [.5, .5, .48] : mix3([.86, .85, .82], [.74, .73, .7], n)), j ? 0 : .5 + n * .5]; }, 2);
+const curbTexP = pbrTex(128, 32, (u, v, x, y) => { const n = fbm(u * 8, v * 2, 8, 3, 7); const j = (u * 4) % 1 < .02; return [...(j ? [.5, .5, .48] : mix3([.86, .85, .82], [.74, .73, .7], n)), j ? 0 : .5 + n * .5]; }, 2);
+const paveTex = photoTex('granite', 2.4, .9) || paveTexP, grassTex = photoTex('grass', 2.2, .7) || grassTexP, curbTex = photoTex('concrete', 1.6, .7) || curbTexP;
+const tactTexP = photoTex('tactile', .4, 1), plasterTex = photoTex('plaster', 2, .6), barkTex = photoTex('bark', 1.2, 1), glassTex = photoTex('glass', 30, .4);
 const groundTex = pbrTex(TEXQ, TEXQ, (u, v, x, y) => { const n = fbm(u * 5, v * 5, 5, 5, 31), b = hash2(x, y, 1); return [...mix3(rgb(0xb4a48d), rgb(0x8f8270), n * .8 + b * .2), n * .7 + b * .3]; }, 2);
 
 // ---------- kara + deniz ----------
@@ -281,7 +303,8 @@ function ribbon(d0, d1, y, mat, vScale, s0 = 0, s1 = TOTAL, step = 4, wall = 0) 
   const pos = [], uv = [], idx = []; let k = 0; const o0 = {}, o1 = {};
   for (let s = s0; s <= s1 + .01; s += step) {
     at(s, d0, o0); at(s, d1, o1);
-    pos.push(o0.x, y, o0.z, o1.x, y, o1.z); uv.push(0, s / vScale, 1, s / vScale);
+    const pm = mat.map && mat.map.userData && mat.map.userData.photo ? mat.map.userData.m : 0;
+    pos.push(o0.x, y, o0.z, o1.x, y, o1.z); if (pm) uv.push(d0 / pm, s / pm, (wall ? d0 + wall : d1) / pm, s / pm); else uv.push(0, s / vScale, 1, s / vScale);
     if (k) { const a = (k - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } k++;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
@@ -293,16 +316,17 @@ function ribbon(d0, d1, y, mat, vScale, s0 = 0, s1 = TOTAL, step = 4, wall = 0) 
 }
 const pOff = n => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n });
 ribbon(-ROAD, ROAD, .02, new THREE.MeshStandardMaterial({ map: roadTex, roughness: .85, ...pOff(2) }), 24);
+ribbon(-ROAD, ROAD, .025, new THREE.MeshStandardMaterial({ map: markTex, transparent: true, depthWrite: false, roughness: .7, ...pOff(3) }), 24);
 ribbon(ROAD, ROAD + .6, .14, new THREE.MeshStandardMaterial({ map: curbTex, ...pOff(3) }), 4);
 ribbon(-ROAD - .6, -ROAD, .14, new THREE.MeshStandardMaterial({ map: curbTex, ...pOff(3) }), 4);
 // Kordon kesiti (yoldan denize): granit kaldırım · mavi bisiklet yolu · geniş çim · granit yürüyüş yolu (sarı hissedilebilir şerit) · alçak beton kenar
-const bikeTex = pbrTex(128, 256, (u, v, x, y) => { const n = fbm(u * 6, v * 12, 6, 4, 41), b = hash2(x, y, 3); const edge = u < .05 || u > .95, dash = Math.abs(u - .5) < .02 && (v * 4) % 1 < .5; return [...(edge || dash ? [.92, .92, .9] : mix3(rgb(0x2f64a8), rgb(0x3b78bf), n * .7 + b * .3)), .4 + n * .4 + b * .2]; }, 1.5);
+const bikeTex = pbrTex(128, 256, (u, v, x, y) => { const n = fbm(u * 6, v * 12, 6, 4, 41), b = hash2(x, y, 3); const edge = u < .05 || u > .95, dash = Math.abs(u - .5) < .02 && (v * 4) % 1 < .5; return [...(edge || dash ? [.92, .92, .9] : mix3(rgb(0x4a6a92), rgb(0x56789e), n * .7 + b * .3)), .4 + n * .4 + b * .2]; }, 1.5);
 const tactTex = pbrTex(64, 64, (u, v) => { const r = Math.abs(((v * 4) % 1) - .5) < .22; return [...(r ? [.95, .78, .12] : [.82, .64, .08]), r ? 1 : .2]; }, 3);
 ribbon(ROAD + .6, 11.6, .12, new THREE.MeshStandardMaterial({ map: paveTex, roughness: .9, ...pOff(2) }), 5);
 ribbon(11.6, 13.8, .125, new THREE.MeshStandardMaterial({ map: bikeTex, roughness: .8, ...pOff(3) }), 6);
 ribbon(13.8, 24.2, .1, new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, ...pOff(1) }), 10);
 ribbon(24.2, COAST, .12, new THREE.MeshStandardMaterial({ map: paveTex, roughness: .9, ...pOff(2) }), 5);
-ribbon(25.6, 26.0, .13, new THREE.MeshStandardMaterial({ map: tactTex, roughness: .6, ...pOff(4) }), 1.2);
+ribbon(25.6, 26.0, .13, new THREE.MeshStandardMaterial({ map: tactTexP || tactTex, roughness: .6, ...pOff(4) }), 1.2);
 ribbon(COAST - .5, COAST, .42, new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: .85 }), 8); // alçak beton deniz kenarı
 ribbon(COAST, COAST, .12, new THREE.MeshStandardMaterial({ map: stoneTex, roughness: .9 }), 8, 0, TOTAL, 4, 1.6);
 ribbon(-19, -ROAD - .6, .12, new THREE.MeshStandardMaterial({ map: paveTex, roughness: .9, ...pOff(2) }), 5);
@@ -327,6 +351,27 @@ function inst(geo, mat, list, shadow = true) {
 }
 
 // organik yaprak kütlesi: yumuşak, gürültüyle bozulmuş küre
+// yapraklı taç: içte koyu gövde küresi + dışta rastgele yönlü saydam yaprak kartları (gerçek ağaç silueti)
+const LEAF_TEX = canvasTex(256, 256, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) {
+    const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * w * .42, x = w / 2 + Math.cos(a) * r, y = h / 2 + Math.sin(a) * r, s = 7 + Math.random() * 7, rot = Math.random() * 6.28;
+    const l = 40 + Math.random() * 45 | 0; g.fillStyle = `rgb(${l - 8},${l + 40 + (Math.random() * 25 | 0)},${l - 22})`;
+    g.save(); g.translate(x, y); g.rotate(rot); g.beginPath(); g.ellipse(0, 0, s, s * .45, 0, 0, 6.28); g.fill(); g.restore();
+  }
+}, false);
+const LEAF_M = new THREE.MeshStandardMaterial({ map: LEAF_TEX, alphaTest: .45, side: THREE.DoubleSide, roughness: .8 });
+function leafCrown(r = 1, n = 22, seed = 1) {
+  const parts = []; let k = seed * 7.3;
+  const core = new THREE.IcosahedronGeometry(r * .72, 1); core.deleteAttribute('normal'); core.deleteAttribute('uv');
+  const cg = core.toNonIndexed(); cg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(cg.attributes.position.count * 2).fill(.5), 2)); cg.computeVertexNormals(); parts.push(cg);
+  for (let i = 0; i < n; i++) {
+    const u = Math.sin(k += 1.7) * .5 + .5, v = Math.sin(k * 1.3) * .5 + .5, th = u * 6.28, ph = Math.acos(2 * v - 1);
+    const q = new THREE.PlaneGeometry(r * 1.3, r * 1.3); q.lookAt(new THREE.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th))); q.rotateZ(k);
+    q.translate(Math.sin(ph) * Math.cos(th) * r * .7, Math.cos(ph) * r * .62, Math.sin(ph) * Math.sin(th) * r * .7); parts.push(q.toNonIndexed());
+  }
+  return mergeGeometries(parts);
+}
 function blob(r = 1, seedN = 1, amp = .22) {
   let g = new THREE.IcosahedronGeometry(r, 3); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g);
   const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const n = 1 + (Math.sin(x * 3.1 + seedN) * Math.sin(y * 2.7 + seedN * 2) * Math.sin(z * 3.3 + seedN * 3)) * amp + (Math.sin(x * 7 + y * 5) * .5) * amp * .4; p.setXYZ(i, x * n, y * n, z * n); }
@@ -362,34 +407,39 @@ LANDMARK_GAPS.push([1320, 1400, 1]);                  // Pasaport (deniz)
 LANDMARK_GAPS.push([FINISH_S - 120, FINISH_S + 10, 1]); // Konak Pier
 LANDMARK_GAPS.push([FINISH_S - 40, TOTAL + 10, -1]);   // Konak meydanı
 {
-  // low-poly gövde: halka halka şişkin, 6 köşe
-  const trunkG = new THREE.CylinderGeometry(.17, .3, 1, 5, 5, true).translate(0, .5, 0);
-  { const p = trunkG.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), r = 1 + (Math.round(y * 5) % 2 ? .18 : 0); p.setX(i, p.getX(i) * r); p.setZ(i, p.getZ(i) * r); } }
-  // low-poly taç: ortası katlanmış (V) sarkık yapraklar
-  const leaf = (L, W, droop, up) => {
-    const sp = []; for (let k = 0; k <= 3; k++) { const t = k / 3; sp.push([0, up * t * 2.2 - droop * t * t * 2.4, t * L, Math.sin(t * Math.PI) * W * (1 - t * .35)]); }
-    const v = [];
-    for (let k = 0; k < 3; k++) {
-      const [, y0, z0, w0] = sp[k], [, y1, z1, w1] = sp[k + 1];
-      for (const s of [-1, 1]) {
-        const a0 = [0, y0 + .12, z0], a1 = [0, y1 + .12, z1], e0 = [s * w0, y0 - .18 * w0, z0 + .15], e1 = [s * w1, y1 - .18 * w1, z1 + .15];
-        const tri = s > 0 ? [a0, e0, e1, a0, e1, a1] : [a0, e1, e0, a0, a1, e1]; tri.forEach(q => v.push(...q));
+  // gövde: kabuklu (fotoğraf doku), hafif şişkin, tepede kuru yaprak yakası
+  const trunkG = new THREE.CylinderGeometry(.2, .3, 1, 10, 12, true).translate(0, .5, 0);
+  { const p = trunkG.attributes.position, uv = trunkG.attributes.uv; for (let i = 0; i < p.count; i++) { const y = p.getY(i), r = 1 + Math.sin(y * 60) * .04 + (y > .93 ? (y - .93) * 4 : 0); p.setX(i, p.getX(i) * r); p.setZ(i, p.getZ(i) * r); uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 9); } trunkG.computeVertexNormals(); }
+  // gerçekçi yaprak: kodla çizilen tüylü (pinnate) palmiye yaprağı, saydam kenarlı
+  const frondTex = canvasTex(256, 512, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) {
+      const t = i / 70, y = h * (.04 + t * .94), L = w * .5 * Math.sin(Math.PI * Math.min(1, .15 + t * .95)) * (.85 + Math.random() * .2);
+      for (const sd of [-1, 1]) {
+        const ang = (.55 + t * .5) * sd, ex = w / 2 + Math.sin(ang) * L, ey = y + Math.cos(ang) * L * .55 + L * .25;
+        const c = 45 + Math.random() * 35 | 0; g.strokeStyle = `rgb(${c + 20},${c + 70 + (Math.random() * 30 | 0)},${c})`; g.lineWidth = 3 + (1 - t) * 3; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(w / 2, y); g.quadraticCurveTo(w / 2 + Math.sin(ang) * L * .5, y + L * .05, ex, ey); g.stroke();
       }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return g;
+    g.strokeStyle = '#8a8a4a'; g.lineWidth = 5; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke();
+  }, false);
+  const frond = (L, droop, lift, rot) => {
+    const g = new THREE.PlaneGeometry(1.9, L, 1, 10).translate(0, -L / 2, 0); const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), t = -p.getY(i) / L; const z = t * L; p.setXYZ(i, x * (1 - t * .25), lift * t * 2.2 - droop * t * t * 3 - Math.abs(x) * .35, z); }
+    g.rotateY(rot); g.computeVertexNormals(); return g;
   };
   const fr = [];
-  for (let i = 0; i < 8; i++) { const g = leaf(4.6 + (i % 3) * .5, .62, 1.1 + (i % 2) * .5, .5); g.rotateY(i / 8 * Math.PI * 2 + (i % 2) * .2); fr.push(g); }
-  for (let i = 0; i < 3; i++) { const g = leaf(2.6, .45, .2, 1.2); g.rotateY(i / 3 * Math.PI * 2 + .4); fr.push(g); }
-  const crownG = mergeGeometries(fr); crownG.computeVertexNormals();
+  for (let i = 0; i < 14; i++) fr.push(frond(4.2 + (i % 3) * .6, 1.2 + (i % 2) * .6, .6, i / 14 * Math.PI * 2 + (i % 2) * .2));
+  for (let i = 0; i < 5; i++) fr.push(frond(2.6, .1, 1.3, i / 5 * Math.PI * 2 + .4));
+  const crownG = mergeGeometries(fr);
   const T = [], C = [], PL = [];
-  const add = (x, z, h) => { const ry = rnd() * 6.3, lean = (rnd() - .5) * .12; T.push({ x, z, sy: h, ry, rz: lean, c: pick([0x8a7a66, 0x7e6e5c, 0x948470]) }); C.push({ x: x - Math.sin(lean) * h * Math.cos(ry), y: h * Math.cos(lean), z: z + Math.sin(lean) * h * Math.sin(ry), ry, sc: .95 + rnd() * .35, c: pick([0x4f8a2c, 0x5d9a33, 0x467d27, 0x6aa53a]) }); };
+  const add = (x, z, h) => { const ry = rnd() * 6.3, lean = (rnd() - .5) * .12; T.push({ x, z, sy: h, ry, rz: lean, c: pick(barkTex ? [0xc8bca8, 0xb8ac98, 0xd0c4b0] : [0x8a7a66, 0x7e6e5c, 0x948470]) }); C.push({ x: x - Math.sin(lean) * h * Math.cos(ry), y: h * Math.cos(lean), z: z + Math.sin(lean) * h * Math.sin(ry), ry, sc: .95 + rnd() * .35, c: pick([0xe8f0d8, 0xd8e8c4, 0xf0f4e0, 0xc8dcb4]) }); };
   for (let s = 0; s < TOTAL; s += 13 + rnd() * 4) {
     if (!inGap(s, 1)) { const p = at(s, 15.4 + rnd() * .8); add(p.x, p.z, 9 + rnd() * 6); }
     if (!inGap(s, 1) && rnd() < .5) { const p = at(s + 6, 20 + rnd() * 3); add(p.x, p.z, 8 + rnd() * 5); }
   }
-  inst(trunkG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 }), T);
-  inst(crownG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8, side: THREE.DoubleSide }), C);
+  inst(trunkG, new THREE.MeshStandardMaterial({ color: 0xffffff, map: barkTex || null, roughness: .9 }), T);
+  inst(crownG, new THREE.MeshStandardMaterial({ color: 0xffffff, map: frondTex, alphaTest: .4, roughness: .75, side: THREE.DoubleSide }), C);
 }
 // ---------- sokak lambaları + çöp/bank ----------
 {
@@ -407,10 +457,10 @@ LANDMARK_GAPS.push([FINISH_S - 40, TOTAL + 10, -1]);   // Konak meydanı
   { const lm = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, emissive: 0xe4eeff, emissiveIntensity: .55 }); lm.userData.tag = 'lamp'; inst(head, lm, H, false); }
   // şehir tarafı: saksıda yuvarlak low-poly ağaçlar
   const Tr = [], Tc = [], Tp = [];
-  for (let s = 12; s < FINISH_S - 30; s += 24) { if (inGap(s, -1)) continue; const p = at(s, -ROAD - 4.6); const h = 2.2 + rnd() * .8; Tp.push({ x: p.x, z: p.z, ry: p.h }); Tr.push({ x: p.x, z: p.z, sy: h }); Tc.push({ x: p.x, y: h + 1.2, z: p.z, ry: rnd() * 6, sx: 1.5, sy: 1.9 + rnd() * .4, sz: 1.5, c: pick([0x5b8f34, 0x4e8030, 0x679c3c]) }); }
+  for (let s = 12; s < FINISH_S - 30; s += 24) { if (inGap(s, -1)) continue; const p = at(s, -ROAD - 4.6); const h = 2.2 + rnd() * .8; Tp.push({ x: p.x, z: p.z, ry: p.h }); Tr.push({ x: p.x, z: p.z, sy: h }); Tc.push({ x: p.x, y: h + 1.2, z: p.z, ry: rnd() * 6, sx: 1.5, sy: 1.9 + rnd() * .4, sz: 1.5, c: pick([0xffffff, 0xe4eed6, 0xf2f6e8]) }); }
   inst(new THREE.BoxGeometry(1.6, .5, 1.6).translate(0, .25, 0), new THREE.MeshStandardMaterial({ color: 0xcdbfae }), Tp, false);
   inst(new THREE.CylinderGeometry(.1, .14, 1, 5).translate(0, .5, 0), new THREE.MeshStandardMaterial({ color: 0x7a5a3e }), Tr, false);
-  inst(blob(1, 3), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 }), Tc);
+  inst(leafCrown(1, 26, 3), LEAF_M, Tc);
   inst(new THREE.BoxGeometry(.6, .45, 2), new THREE.MeshStandardMaterial({ color: 0x7a5a3a, roughness: .8 }), B);
 }
 
@@ -640,7 +690,7 @@ const landmarks = [];
 // Saat Kulesi (Konak) — sekizgen, 4 katlı, saatli
 {
   const G = place(FINISH_S + 40, -40); landmarks.push(['saat', FINISH_S + 40]);
-  const plaza = new THREE.Mesh(new THREE.CircleGeometry(70, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: paveTex, roughness: .9, ...pOff(1) })); plaza.material.map = paveTex.clone(); plaza.material.map.repeat.set(14, 14); plaza.position.y = .06; plaza.receiveShadow = true; G.add(plaza);
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(70, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: paveTex, roughness: .9, ...pOff(1) })); plaza.material.map = photoTex('granite') || paveTexP.clone(); plaza.material.map.repeat.set(30, 30); plaza.position.y = .06; plaza.receiveShadow = true; G.add(plaza);
   for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; mesh(new THREE.CylinderGeometry(.18, .3, 9, 7), new THREE.MeshStandardMaterial({ color: 0x8a7258 }), Math.cos(a) * 30, 4.5, Math.sin(a) * 30, 0, G); const cr = mesh(new THREE.SphereGeometry(2.6, 8, 5), new THREE.MeshStandardMaterial({ color: 0x3f7a2a }), Math.cos(a) * 30, 9.4, Math.sin(a) * 30, 0, G); cr.scale.y = .45; }
   mesh(new THREE.CylinderGeometry(9, 9.5, .6, 8), stoneD, 0, .3, 0, 0, G);
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; mesh(new THREE.CylinderGeometry(1.4, 1.6, 1, 10), stoneM, Math.cos(a) * 6, 1.1, Math.sin(a) * 6, 0, G); }
@@ -855,7 +905,8 @@ function realMat(m) {
     emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, fog: m.fog };
   const nm = m.map && m.map.userData && m.map.userData.n && m.map.userData.n.isTexture ? m.map.userData.n : null;
   let n;
-  if (PBR) { n = new THREE.MeshStandardMaterial({ ...o, roughness: m.roughness ?? .85, metalness: m.metalness ?? 0, normalMap: nm || null }); if (nm) { nm.repeat.copy(m.map.repeat); n.normalScale.setScalar(m.map.userData.ns ?? .8); } }
+  const rm = m.map && m.map.userData && m.map.userData.r ? m.map.userData.r : null;
+  if (PBR) { n = new THREE.MeshStandardMaterial({ ...o, roughness: rm ? 1 : (m.roughness ?? .85), metalness: m.metalness ?? 0, normalMap: nm || null, roughnessMap: rm }); if (nm) { nm.repeat.copy(m.map.repeat); n.normalScale.setScalar(m.map.userData.ns ?? .8); } if (rm) rm.repeat.copy(m.map.repeat); }
   else n = new THREE.MeshLambertMaterial(o);
   n.userData = { ...m.userData, rz: 1 }; RZ_CACHE.set(m, n); return n;
 }
@@ -938,7 +989,7 @@ function applyTime(tm) {
 }
 // dönüş göbekleri: asfalt daire + ortada palmiyeli ada
 {
-  const asph = new THREE.MeshLambertMaterial({ map: roadTex.clone(), flatShading: true, ...pOff(3) }); asph.map.repeat.set(3, 3); asph.map.needsUpdate = true;
+  const asph = new THREE.MeshLambertMaterial({ map: photoTex('asphalt') || roadTexP.clone(), ...pOff(3) }); asph.map.repeat.set(asph.map.userData.photo ? 7 : 3, asph.map.userData.photo ? 7 : 3); asph.map.needsUpdate = true;
   const edge = new THREE.MeshLambertMaterial({ color: 0xece8de, ...pOff(4) });
   const isl = new THREE.MeshLambertMaterial({ color: 0xd8d2c4, flatShading: true }), gr = new THREE.MeshLambertMaterial({ map: grassTex, flatShading: true });
   for (const s of [TURN_A, TURN_K]) {
@@ -952,12 +1003,12 @@ function applyTime(tm) {
 // orta refüj: alçak beton + çim + bodur çalılar (pist sınırı artık görünür)
 {
   const a = TURN_A + 15, b = TURN_K - 15;
-  const top = new THREE.MeshLambertMaterial({ map: grassTex, flatShading: true, ...pOff(4) });
+  const top = new THREE.MeshLambertMaterial({ map: grassTex, color: 0xb4c4a0, ...pOff(4) });
   const side = new THREE.MeshLambertMaterial({ map: curbTex, flatShading: true });
   ribbon(-.55, .55, .2, top, 10, a, b, 4);
   ribbon(-.55, -.55, .2, side, 4, a, b, 4, .2); ribbon(.55, .55, .2, side, 4, a, b, 4, .2);
   const L = []; for (let s0 = a + 4; s0 < b - 4; s0 += 7.5) { const p = at(s0, 0); L.push({ x: p.x, y: .45, z: p.z, ry: rnd() * 6, sc: .55 + rnd() * .25 }); }
-  inst(blob(.6, 5).scale(1, .7, 1), new THREE.MeshLambertMaterial({ color: 0x5f8f3a }), L, true);
+  inst(leafCrown(.6, 14, 5).scale(1, .7, 1), LEAF_M, L.map(o => ({ ...o, c: pick([0xffffff, 0xe0ecd0, 0xf0f4e4]) })), true);
   // refüj uçlarında beyaz-kırmızı burun
   const nose = new THREE.MeshLambertMaterial({ color: 0xf2efe8, flatShading: true });
   for (const s0 of [a, b]) { const p = at(s0, 0); mesh(new THREE.CylinderGeometry(.55, .55, .22, 10), nose, p.x, .11, p.z); }
