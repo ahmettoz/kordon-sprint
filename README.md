@@ -19,7 +19,9 @@ No install, no download. Runs in the browser on phones and computers.
 - 📱 Dokunmatik kontroller, Düşük / Orta / Yüksek grafik, TR / EN
 
 ## Kontroller / Controls
-W/↑ gaz · S/↓ fren · A D / ← → direksiyon · Boşluk drift · Shift NOS · R piste dön · P duraklat
+W/↑ gaz · S/↓ fren · A D / ← → direksiyon · Boşluk (ya da fren + direksiyon) drift · Shift nitro · C kamera · R piste dön · P duraklat
+
+Nitro; drift, yakın geçiş (trafiğin yanından sıyırarak geçmek), rampadan uçuş ve takedown (rakibi duvara itmek) ile dolar.
 Telefonda: ◀ ▶, FREN ve NOS tuşları (gaz otomatik). Fren + direksiyon = drift.
 Drift ve rüzgar arkası NOS doldurur.
 

@@ -197,6 +197,7 @@ body:not(.inMenu) #credit{display:none}
 .pop.nos b{color:#7fd8ff;font-size:clamp(20px,3vw,34px)}
 @keyframes pop{0%{opacity:0;transform:scale(1.6) skewX(-8deg)}12%{opacity:1;transform:scale(1) skewX(-8deg)}75%{opacity:1;transform:translateY(-10px) skewX(-8deg)}100%{opacity:0;transform:translateY(-26px) skewX(-8deg)}}
 #touch .tr{position:absolute}
-#touch #tO{position:absolute;right:0;bottom:calc(100% + 12px);width:96px;height:96px;border-color:#7fd8ff;color:#7fd8ff;font-size:13px;background:rgba(0,120,190,.25)}
+#touch #tO{position:absolute;right:calc(100% + 12px);bottom:0;width:84px;height:84px;border-color:#7fd8ff;color:#7fd8ff;font-size:12px;background:rgba(0,120,190,.25)}
+@media (orientation:portrait){#touch #tO{right:0;bottom:calc(100% + 12px)}}
 #touch #tN{border-color:#ffc61a;color:#ffc61a}
 @media (prefers-reduced-motion:reduce){.pop{animation:none}}
