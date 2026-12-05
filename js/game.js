@@ -967,7 +967,6 @@ const RACES = [
 const TIMES = [
   { id: 'sunset', w: 45, tr: 'Gün batımı', en: 'Sunset', icon: '🌅' },
   { id: 'day', w: 35, tr: 'Öğle', en: 'Midday', icon: '☀️' },
-  { id: 'night', w: 20, tr: 'Gece', en: 'Night', icon: '🌙', rare: true },
 ];
 const LEVELS = [
   { id: 'easy', w: 30, k: .955, tr: 'Kolay', en: 'Easy', icon: '🙂' },
