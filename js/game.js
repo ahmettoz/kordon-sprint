@@ -840,9 +840,10 @@ function crowdTick(t) {
   crowd.forEach((c, i) => {
     const jump = c.wave ? Math.max(0, Math.sin(t * c.sp * .5 + c.ph)) * .12 * ex : 0, y0 = .12 + jump;
     _q.setFromAxisAngle(_v.set(0, 1, 0), c.ry);
-    _m.compose(_v.set(c.x, y0, c.z), _q, _s.set(1, c.h, 1)); crowdBody.setMatrixAt(i, _m); crowdLegs.setMatrixAt(i, _m);
-    _m.compose(_v.set(c.x, y0 + c.h * 1.62, c.z), _q, _s.set(1, 1, 1)); crowdHead.setMatrixAt(i, _m); crowdHair.setMatrixAt(i, _m);
-    const sh = c.h * 1.36 + y0, ox = -Math.cos(c.ry) * .27, oz = Math.sin(c.ry) * .27;
+    const CW = STYLE_FLAT ? 1.3 : 1, CH = STYLE_FLAT ? .78 : 1, HS = STYLE_FLAT ? 1.6 : 1, h = c.h * CH; // Bruno tarzı: tıknaz gövde, iri kafa
+    _m.compose(_v.set(c.x, y0, c.z), _q, _s.set(CW, h, CW)); crowdBody.setMatrixAt(i, _m); crowdLegs.setMatrixAt(i, _m);
+    _m.compose(_v.set(c.x, y0 + h * 1.62 + (HS - 1) * .14, c.z), _q, _s.set(HS, HS, HS)); crowdHead.setMatrixAt(i, _m); crowdHair.setMatrixAt(i, _m);
+    const sh = h * 1.36 + y0, ox = -Math.cos(c.ry) * .27 * CW, oz = Math.sin(c.ry) * .27 * CW;
     _e.set(0, c.ry, c.wave ? -(Math.PI * .85 + Math.sin(t * c.sp + c.ph) * .45 * ex) : -.12, 'YXZ'); _q.setFromEuler(_e);
     _m.compose(_v.set(c.x + ox, sh, c.z + oz), _q, _s.set(1, c.wave ? 1 : -1, 1)); crowdArm.setMatrixAt(i, _m);
   });
@@ -1644,7 +1645,7 @@ function buildProps() {
   for (const ts of [TURN_A, TURN_K]) { const c = at(ts, 0); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; addProp(new THREE.Mesh(CONE_G, CONE_M), c.x + Math.cos(a) * 6.1, c.z + Math.sin(a) * 6.1, a, [.28, .39, .28], 4); } }
   // kasa piramitleri (yol kenarında, istersen dal)
   const spots = []; for (let s = START_R + 260; s < START_R + LOOP_L - 100; s += 330) spots.push(s);
-  spots.forEach((s, n) => { if (RAMPS.some(R => Math.abs(((s - R.s) % LOOP_L + LOOP_L) % LOOP_L) < 40)) return; const d = n % 2 ? -2.9 : 2.9; const base = rat(s, d), grp = {};
+  spots.forEach((s, n) => { if (RAMPS.some(R => Math.abs(((s - R.s) % LOOP_L + LOOP_L) % LOOP_L) < 40)) return; for (let k = -60; k <= 60; k += 10) if (Math.abs(curvAt(s + k)) > .004) return; const d = n % 2 ? -2.9 : 2.9; const base = rat(s, d), grp = {};
     [[-1, 0], [0, 0], [1, 0], [-.5, 1], [.5, 1], [0, 2]].forEach(([i, j]) => { const x = base.x - Math.cos(base.h) * i * .95, z = base.z + Math.sin(base.h) * i * .95; addProp(new THREE.Mesh(CRATE_G, CRATE_M), x, z, base.h + (Math.random() - .5) * .1, [.45, .45, .45], 15, { y0: j * .9, grp }); }); });
   // dev İZMİR harfleri: start düzlüğünde, deniz tarafı kaldırım kenarı
   const LM = [0xff5b1f, 0xffffff, 0x1f8bff, 0xffffff, 0xff5b1f].map(c => realMat(new THREE.MeshStandardMaterial({ color: c, roughness: .35, metalness: .05 })));
@@ -1752,7 +1753,7 @@ function chaseCam(dt) {
   if (camMode === 3) { // maket kamerası: yukarıdan çapraz, yavaş dönen, dar açı (minyatür şehir hissi)
     const want = P.h + wrapA(velH - P.h) * .6;
     if (!camInit) camYaw = want;
-    camYaw += wrapA(want - camYaw) * (1 - Math.exp(-dt * 1.6));
+    camYaw += wrapA(want - camYaw) * (1 - Math.exp(-dt * 2.8));
     const back = 15 + sp * 2.5, up = 11.5 + sp * 1.5;
     const tgt = _v.set(P.x - Math.sin(camYaw) * back, up + (P.y || 0) * .6, P.z - Math.cos(camYaw) * back);
     if (!camInit) { camPos.copy(tgt); camInit = true; }
