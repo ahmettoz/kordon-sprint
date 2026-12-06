@@ -1644,9 +1644,9 @@ function buildProps() {
   { const tri = [], col = [], C = [0xff5b1f, 0xffffff, 0x1f8bff, 0xffc21f, 0xe63946, 0x2ec4b6].map(c => new THREE.Color(c));
     const lines = [START_S - 10, START_S + 18, START_S + 46, TURN_K - 60, TURN_A + 40];
     for (const s0 of lines) { const A = at(s0, -ROAD - 1.5), B = at(s0 + 3, ROAD + 1.5); const n = 26;
-      for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = lerp(A.x, B.x, t), z = lerp(A.z, B.z, t), y = 6.4 - Math.sin(t * Math.PI) * 1.2, dx = (B.x - A.x) / n * .42, dz = (B.z - A.z) / n * .42, c = C[k % C.length];
+      for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = lerp(A.x, B.x, t), z = lerp(A.z, B.z, t), y = 8.6 - Math.sin(t * Math.PI) * 1.0, dx = (B.x - A.x) / n * .42, dz = (B.z - A.z) / n * .42, c = C[k % C.length];
         tri.push(x - dx, y, z - dz, x + dx, y, z + dz, x, y - .62, z); for (let q = 0; q < 3; q++) col.push(c.r, c.g, c.b); }
-      for (const P of [A, B]) mesh(new THREE.CylinderGeometry(.07, .09, 6.6, 8), new THREE.MeshLambertMaterial({ color: 0xf2efe8 }), P.x, 3.3, P.z); }
+      for (const P of [A, B]) mesh(new THREE.CylinderGeometry(.07, .09, 8.8, 8), new THREE.MeshLambertMaterial({ color: 0xf2efe8 }), P.x, 4.4, P.z); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
     const fm = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); fm.castShadow = Q > 0; scene.add(fm); }
   // rampaların iki yanına duba dizisi
