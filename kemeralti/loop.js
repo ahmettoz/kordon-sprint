@@ -1,6 +1,6 @@
 // Kemeraltı teslimat döngüsü: dükkândan al → müşteriye götür → ₺ kazan → kıyafet aç
 import * as THREE from '../js/three.module.min.js';
-import { CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart } from './k.js';
+import { CTRL, CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart } from './k.js';
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 const ACC = 0xff5b1f;
@@ -260,9 +260,13 @@ function pickDrop(lv, min = 18, max = 70 + lv * 15) {
 }
 const ABI_LEG = { ...PICK, kind: 'abi' };
 const ORDER = ['normal', 'sicak', 'cay', 'bul', 'malzeme'];
+let FORCE = null;
 function newJob() {
   const lv = lvOf(S.xp).lv, n = S.n;
-  const mode = n < ORDER.length ? ORDER[n] : pick(['normal', 'sicak', 'sicak', 'cay', 'bul', 'malzeme', 'normal']);
+  let mode = n < ORDER.length ? ORDER[n] : pick(['normal', 'sicak', 'sicak', 'cay', 'bul', 'malzeme', 'normal']);
+  if (lv >= 6 && n % 3 === 0) mode = 'tezgah';
+  if (FORCE) { mode = FORCE; FORCE = null; }
+  if (mode === 'tezgah') return { mode, item: 'boyoz', who: { ad: 'Rıza Abi' }, legs: [ABI_LEG] };
   const who = PEOPLE[n % PEOPLE.length];
   if (mode === 'malzeme') {
     const ak = spots(lv).filter(s => s.name === 'AKTAR' || s.name === 'BAHARAT'); const src = ak.length ? pick(ak) : pickDrop(lv, 15, 60);
@@ -296,6 +300,7 @@ function showCust(p, w) { CUST.G.position.set(p.x, 0, p.z); CUST.G.visible = tru
 function arrive() {
   const j = S.job, L = leg(), it = ITEMS[j.item];
   if (L.kind === 'abi') { // iş alındı
+    if (j.mode === 'tezgah') { const lines = (pendingLines || []).concat(['Kalfam geldi! Ben fırına bakıyorum, tezgâh sende.', 'Müşteri ne isterse ona ver, bekletme!']); pendingLines = null; talk('Rıza Abi', lines); startShift(); return; }
     S.leg = 1; S.t0 = performance.now(); SFX.pick(); burst(H.x, 1.2, H.z, 18); abiWave = 1.2;
     const lines = (pendingLines || []).concat(assignLines(j)); pendingLines = null; talk('Rıza Abi', lines);
     const nx = leg();
@@ -363,8 +368,86 @@ function levelUp(lv) {
   if (g.length) { openGates(lv, true); pendingLines = [`Aferin evlat, seviye ${lv}! ${g[0].ad} artık açık, oraya da iş var.`]; }
   else pendingLines = [`Seviye ${lv}! Az kaldı, yakında tezgâhı sana emanet edeceğim.`];
   if (lv === 2) pendingLines.push('Bundan sonra kumru ve paket işleri de gelecek.');
+  if (lv === 6) pendingLines = ['Maşallah evlat, artık çırak değil KALFASIN!', 'Bundan sonra tezgâha da sen bakacaksın.'];
 }
 let cheer = 0, abiWave = 0;
+
+
+// ---------- KALFA: tezgâh vardiyası (mini oyun) ----------
+const POOL = [makePerson(), makePerson(), makePerson(), makePerson()];
+const SLOTS = [[27, -24.7], [27.6, -22.9], [26.4, -21.2], [27.3, -19.5]];
+const SH = { on: false, t: 0, served: 0, earned: 0, lost: 0, q: [], spawn: 0 };
+const bar = document.createElement('div'); bar.id = 'tbar'; bar.hidden = true;
+const TITEMS = ['boyoz', 'kumru', 'cay'];
+bar.innerHTML = TITEMS.map((k, i) => `<button data-k="${k}"><span>${ITEMS[k].svg}</span><small>${i + 1}</small></button>`).join('');
+document.body.appendChild(bar);
+bar.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) { e.stopPropagation(); serve(b.dataset.k, b); } });
+addEventListener('keydown', e => { if (!SH.on) return; const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (i >= 0) serve(TITEMS[i], bar.children[i]); });
+function newCust() {
+  const p = POOL.find(o => !o.busy); if (!p) return; p.busy = true;
+  const w = PEOPLE[Math.floor(rnd() * PEOPLE.length)], n = 1 + Math.floor(rnd() * (SH.served > 3 ? 3 : 2));
+  const want = Array.from({ length: n }, () => TITEMS[Math.floor(rnd() * (SH.served > 1 ? 3 : 2))]);
+  p.shirt.forEach(m => m.material = tm(w.c)); p.hair.material = tm(w.hair);
+  const c = { p, w, want, got: 0, pat: 1, st: 'walk', x: 27 + (rnd() - .5) * 14, z: -11 };
+  p.G.position.set(c.x, 0, c.z); p.G.visible = true;
+  c.el = document.createElement('div'); c.el.className = 'order'; c.el.hidden = true; document.body.appendChild(c.el); drawOrder(c);
+  SH.q.push(c);
+}
+function drawOrder(c) { c.el.innerHTML = `<i style="--p:${c.pat}"></i>` + c.want.map((k, i) => `<span class="${i < c.got ? 'ok' : ''}">${ITEMS[k].svg}</span>`).join(''); }
+function serve(k, btn) {
+  if (!SH.on) return; audio(); btn && btn.animate([{ transform: 'scale(.9)' }, { transform: 'scale(1)' }], { duration: 250, easing: 'cubic-bezier(.16,1,.3,1)' });
+  const c = SH.q[0]; if (!c || c.st !== 'wait') return;
+  if (c.want[c.got] === k) {
+    c.got++; tone(880 + c.got * 160, 0, .09, 'triangle', .1); drawOrder(c);
+    hero.armR.rotation.x = -1.4;
+    if (c.got >= c.want.length) {
+      const pay = c.want.reduce((s, q) => s + Math.round(ITEMS[q].pay * .5), 0), tip = c.pat > .6 ? 10 : 0, g = pay + tip;
+      SH.earned += g; SH.served++; S.tl += g; localStorage.setItem(LS.tl, S.tl); SFX.coin();
+      const pp = c.p.G.position; burst(pp.x, 1.8, pp.z, 22); floatText(`+₺${g}`, pp.x, 2.3, pp.z, 'big'); coinsToWallet(pp.x, 1.8, pp.z, 4);
+      leave(c, true);
+    }
+  } else { c.pat = Math.max(0, c.pat - .15); tone(160, 0, .18, 'square', .05); c.el.animate([{ transform: 'translate(-50%,-100%) translateX(-6px)' }, { transform: 'translate(-50%,-100%) translateX(6px)' }, { transform: 'translate(-50%,-100%)' }], { duration: 220 }); drawOrder(c); }
+}
+function leave(c, happy) {
+  c.st = 'leave'; c.happy = happy; c.el.remove(); SH.q.splice(SH.q.indexOf(c), 1); SH.q.forEach((o, i) => o.slot = i);
+  c.tx = 27 + (rnd() - .5) * 20; c.tz = -8;
+  if (!happy) { SH.lost++; const pp = c.p.G.position; floatText('Bekledi, gitti…', pp.x, 2.2, pp.z, 'small'); tone(220, 0, .3, 'sawtooth', .05, 140); }
+  SH.leaving = SH.leaving || []; SH.leaving.push(c);
+}
+function startShift() {
+  Object.assign(SH, { on: true, t: 45, served: 0, earned: 0, lost: 0, q: [], spawn: .3, leaving: [] });
+  document.body.classList.add('shift'); CTRL.lock = true; CTRL.cam = { pos: new THREE.Vector3(32.2, 3.6, -17.8), look: new THREE.Vector3(27.4, 1.3, -24.6) };
+  H.x = 29.6; H.z = -26.1; H.vx = H.vz = 0; H.h = 0; MK.G.visible = false; ARROW.visible = false;
+  bar.hidden = false; bar.animate([{ transform: 'translate(-50%,40px)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.16,1,.3,1)' });
+  setObj('<svg viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="10" rx="2" fill="#2a2420"/><path d="M3 10l2-5h14l2 5" fill="#FF5B1F"/></svg>', 'Tezgâh vardiyası'); $('oMeta').textContent = '';
+  S.stage = 3;
+}
+function endShift() {
+  SH.on = false; bar.hidden = true; document.body.classList.remove('shift'); CTRL.lock = false; CTRL.cam = null; meter.hidden = true;
+  SH.q.concat(SH.leaving || []).forEach(c => { c.p.G.visible = false; c.p.busy = false; c.el && c.el.remove(); }); SH.q = []; SH.leaving = [];
+  const L0 = lvOf(S.xp); S.n++; S.xp += 6 * SH.served + 5; localStorage.setItem(LS.n, S.n); localStorage.setItem(LS.xp, S.xp); lvHud(); walletSub();
+  talk('Rıza Abi', [SH.served >= 6 ? `Helal olsun! ${SH.served} müşteri, ₺${SH.earned} kasaya girdi.` : `${SH.served} müşteri, ₺${SH.earned}. Fena değil, daha hızlı olacağız!`]);
+  fovKick = 1; burst(H.x, 2, H.z, 40);
+  const L1 = lvOf(S.xp); let wait = 2600; if (L1.lv > L0.lv) { wait = 4200; setTimeout(() => levelUp(L1.lv), 1400); }
+  S.stage = 2; setTimeout(() => { if (S.stage === 2) begin(); }, wait);
+}
+function shiftTick(dt, t) {
+  if (!SH.on) return;
+  SH.t -= dt; meterSet(`VARDİYA ${Math.max(0, Math.ceil(SH.t))}`, SH.t / 45);
+  SH.spawn -= dt; if (SH.spawn <= 0 && SH.q.length < 4 && SH.t > 4) { newCust(); SH.spawn = 2.2 + rnd() * 2.5; }
+  hero.armR.rotation.x = lerp(hero.armR.rotation.x, 0, 1 - Math.exp(-dt * 6)); H.h = 0;
+  SH.q.forEach((c, i) => { c.slot = i; const [sx, sz] = SLOTS[i];
+    const g = c.p.G, dx = sx - g.position.x, dz = sz - g.position.z, d = Math.hypot(dx, dz);
+    if (d > .08) { const s = Math.min(d, dt * 2.8); g.position.x += dx / d * s; g.position.z += dz / d * s; g.rotation.y = Math.atan2(dx, dz); c.p.b.position.y = Math.abs(Math.sin(t * 9)) * .06; }
+    else { c.p.b.position.y = 0; g.rotation.y = Math.PI; if (i === 0 && c.st === 'walk') { c.st = 'wait'; c.el.hidden = false; } }
+    if (i === 0 && c.st === 'wait') { c.pat -= dt / (7 + c.want.length * 2.2); drawOrderP(c); if (c.pat <= 0) leave(c, false); }
+    if (c.el && !c.el.hidden) { const [px, py] = toScreen(g.position.x, 2.35, g.position.z); c.el.style.left = px + 'px'; c.el.style.top = py + 'px'; } });
+  (SH.leaving || []).forEach(c => { const g = c.p.G, dx = c.tx - g.position.x, dz = c.tz - g.position.z, d = Math.hypot(dx, dz); if (c.happy) c.p.armR.rotation.z = 2.5 + Math.sin(t * 8) * .3; if (d < .3) { g.visible = false; c.p.busy = false; c.p.armR.rotation.z = 0; c.done = true; } else { const s = dt * 3; g.position.x += dx / d * s; g.position.z += dz / d * s; g.rotation.y = Math.atan2(dx, dz); c.p.b.position.y = Math.abs(Math.sin(t * 9)) * .06; } });
+  SH.leaving = (SH.leaving || []).filter(c => !c.done);
+  if (SH.t <= 0 && !SH.q.some(c => c.st === 'wait' && c.got > 0)) endShift();
+  else if (SH.t <= 0) { SH.q.filter(c => c.got === 0).forEach(c => leave(c, true)); }
+}
+function drawOrderP(c) { const i = c.el.firstChild; if (i) i.style.setProperty('--p', c.pat.toFixed(3)); }
 
 // ---------- her kare ----------
 let lastTick = 0;
@@ -373,7 +456,8 @@ TICKS.push((dt, t) => {
   if (Math.abs(S.shown - S.tl) > .5) { const prev = Math.round(S.shown); S.shown = lerp(S.shown, S.tl, 1 - Math.exp(-dt * 3.2)); if (Math.abs(S.shown - S.tl) < .6) S.shown = S.tl; money(); if (Math.round(S.shown) !== prev && t - lastTick > .05) { SFX.tick(); lastTick = t; } }
   fovKick = Math.max(0, fovKick - dt * 2.2); const baseF = camera.aspect < 1 ? 68 : 55; camera.fov = baseF - Math.sin(fovKick * Math.PI) * 3; camera.updateProjectionMatrix();
   { const dx = H.x - ABI_P.x, dz = H.z - ABI_P.z; ABI.G.rotation.y = lerp(ABI.G.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-dt * 4)); ABI.b.scale.y = 1 + Math.sin(t * 2) * .015; abiWave = Math.max(0, abiWave - dt); const callMe = S.job && S.stage !== 2 && (leg().kind === 'abi' || leg().kind === 'abiEnd') && Math.hypot(dx, dz) < 14; ABI.aR.rotation.z = abiWave > 0 || callMe ? 2.4 + Math.sin(t * 8) * .35 : lerp(ABI.aR.rotation.z, .1, .1); }
-  if (!S.job) return;
+  shiftTick(dt, t);
+  if (!S.job || S.stage === 3) return;
   jobTick(dt, t);
   const pulse = (t * .9) % 1; MK.pulse.scale.setScalar(1 + pulse * .9); MK.pulse.material.opacity = .6 * (1 - pulse);
   MK.sp.position.y = 3 + Math.sin(t * 3) * .18; MK.ring.rotation.y = t * .6;
@@ -393,4 +477,4 @@ setOnStart(() => {
   setTimeout(() => { begin(); if (S.n === 0) talk('Rıza Abi', ['Hoş geldin evlat! Ben Rıza, Kemeraltı\'nın boyozcusu.', 'Bugünden itibaren benim çırağımsın. Gel bakalım tezgâha!']); else talk('Rıza Abi', ['Geldin mi evlat? Hadi iş başına!']); }, 500);
 });
 document.addEventListener('pointerdown', audio, { once: true });
-if (/[?&]dbg/.test(location.search)) window.__L = { S, begin, target: () => S.job && (S.job.mode === 'bul' && S.leg === 1 && !MK.G.visible ? { x: S.job.cx, z: S.job.cz } : leg()), areaLv, GATES, lvOf, leg: () => S.job && leg() };
+if (/[?&]dbg/.test(location.search)) window.__L = { S, SH, serve, force: m => { FORCE = m; }, begin, target: () => S.job && (S.job.mode === 'bul' && S.leg === 1 && !MK.G.visible ? { x: S.job.cx, z: S.job.cz } : leg()), areaLv, GATES, lvOf, leg: () => S.job && leg() };

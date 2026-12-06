@@ -55,8 +55,18 @@ body.intro #hud{opacity:0}
 .lvup span{font:500 15px "Geist Mono",monospace;letter-spacing:.3em;background:var(--acc);border-radius:999px;padding:6px 16px}
 @media (pointer:coarse){#obj{top:max(70px,calc(env(safe-area-inset-top) + 64px))}}
 #meter{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 62px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(27,29,33,.82);backdrop-filter:blur(8px);border-radius:999px;padding:7px 14px}
-#meter span{font:500 11px "Geist Mono",monospace;letter-spacing:.12em;min-width:62px}
+#meter span{font:500 11px "Geist Mono",monospace;letter-spacing:.12em;min-width:62px;white-space:nowrap}
 #meter i{display:block;width:120px;height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
 #meter b{display:block;height:100%;background:#fff;transform-origin:left;transition:transform .2s var(--e-io)}
 #meter.low b{background:var(--acc)}
 @media (pointer:coarse){#meter{top:max(122px,calc(env(safe-area-inset-top) + 116px))}}
+#tbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-b) + 92px);z-index:7;display:flex;gap:12px}
+#tbar button{width:76px;height:76px;border-radius:50%;border:0;background:#fbf7f0;box-shadow:0 6px 20px rgba(0,0,0,.2);display:grid;place-items:center;position:relative;cursor:pointer}
+#tbar button span{width:42px;height:42px;display:block}#tbar button svg{width:100%;height:100%}
+#tbar small{position:absolute;right:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#1b1d21;color:#fff;font:500 11px "Geist Mono",monospace;display:grid;place-items:center}
+@media (pointer:coarse){#tbar small{display:none}#tbar button{width:84px;height:84px}}
+.order{position:fixed;z-index:6;transform:translate(-50%,-100%);display:flex;gap:6px;align-items:center;background:#fbf7f0;border-radius:999px;padding:6px 10px 6px 6px;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none}
+.order i{width:26px;height:26px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*360deg),rgba(0,0,0,.1) 0);-webkit-mask:radial-gradient(circle,transparent 7px,#000 8px);mask:radial-gradient(circle,transparent 7px,#000 8px)}
+.order span{width:30px;height:30px;display:block}.order span svg{width:100%;height:100%}
+.order span.ok{opacity:.28}
+body.shift #say{bottom:calc(var(--safe-b) + 186px)}

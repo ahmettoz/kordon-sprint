@@ -323,9 +323,11 @@ function collide(nx, nz) {
   for (const [sx, sz, r] of SOLIDS) { const dx = nx - sx, dz = nz - sz, L = Math.hypot(dx, dz), R = r + .35; if (L < R && L > 1e-4) { nx = sx + dx / L * R; nz = sz + dz / L * R; } }
   return [nx, nz];
 }
+const CTRL = { lock: false, cam: null }; // sahne modları (tezgâh vb.) için
 function heroTick(dt, t) {
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), iy = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
   if (joy.on) { ix = joy.x; iy = -joy.y; }
+  if (CTRL.lock) { ix = iy = 0; }
   const mag = Math.min(1, Math.hypot(ix, iy)), run = keys.ShiftLeft || keys.ShiftRight || (joy.on && mag > .92);
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = -fz, rz = fx; // kameranın baktığı yön
   let mx = (fx * iy + rx * ix), mz = (fz * iy + rz * ix); const ml = Math.hypot(mx, mz); if (ml > 1e-3) { mx /= ml; mz /= ml; }
@@ -346,6 +348,7 @@ function heroTick(dt, t) {
 // kamera: arkadan yumuşak takip, sürüklenince serbest
 const camP = new THREE.Vector3(), camL = new THREE.Vector3(); let camInit = false;
 function camTick(dt) {
+  if (CTRL.cam) { camP.lerp(CTRL.cam.pos, 1 - Math.exp(-dt * 4)); camL.lerp(CTRL.cam.look, 1 - Math.exp(-dt * 5)); camera.position.copy(camP); camera.lookAt(camL); camYaw = Math.atan2(camP.x - CTRL.cam.look.x, camP.z - CTRL.cam.look.z); return; }
   if (H.v > .8 && performance.now() - lastDrag > 1400) camYaw += wrapA(H.h + Math.PI - camYaw) * (1 - Math.exp(-dt * .9)); // yürürken yavaşça arkaya döner
   const dist = 6.4, ch = Math.sin(camPitch) * dist, cr = Math.cos(camPitch) * dist;
   const tx = H.x + Math.sin(camYaw) * cr, tz = H.z + Math.cos(camYaw) * cr;
@@ -410,6 +413,6 @@ function loop() {
 { let n = 0; const el = $('lpct'); const iv = setInterval(() => { n = Math.min(100, n + 7 + Math.floor(Math.random() * 9)); el.textContent = String(n).padStart(3, '0'); if (n >= 100) { clearInterval(iv); setTimeout(() => $('load').classList.add('out'), 200); } }, 40); }
 loop();
 
-export { CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
+export { CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
 if (DBG) window.__k = { H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render };
 export function setOnStart(f) { onStart = f; }
