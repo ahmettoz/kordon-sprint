@@ -488,45 +488,82 @@ CONNS.forEach(c => LANDMARK_GAPS.push([c - ST_HW - 4, c + ST_HW + 4, -1, 1])); /
 }
 
 // ---------- Kordon apartmanları ----------
-const WALLS = [0xf1e9d8, 0xf6f3ec, 0xeadbb0, 0xe3b08a, 0xd9dad3, 0xcfdde2, 0xf0d9c7];
-const SHOPS = [['KAFE', '#1f6f5c'], ['BOYOZ', '#b5432b'], ['ÇAY EVİ', '#7a2e2e'], ['KUMRU', '#c27b12'], ['PASTANE', '#7a4f9e'], ['BALIKÇI', '#1e5f9a'], ['ECZANE', '#c0392b'], ['BÜFE', '#2c3e50'], ['MİDYE', '#0f7a8a'], ['DONDURMA', '#d35f8d']];
-function facadeTex(wall) {
-  const lit = [];
+const WALLS = [0xf1e9d8, 0xe2b98a, 0xe3a582, 0xd9dad3, 0xb9cfd9, 0xf0d0b8, 0xc4d3b0, 0xe6cf7a, 0xd98c6a, 0xbfc6cc, 0xa9b8a0, 0xf2e2b6, 0xe8b4a8, 0xf6f3ec];
+const SHOPS = [['KAFE', '#1f6f5c'], ['BOYOZ', '#b5432b'], ['ÇAY EVİ', '#7a2e2e'], ['KUMRU', '#c27b12'], ['PASTANE', '#7a4f9e'], ['BALIKÇI', '#1e5f9a'], ['ECZANE', '#c0392b'], ['BÜFE', '#2c3e50'], ['MİDYE', '#0f7a8a'], ['DONDURMA', '#d35f8d'],
+  ['BAKKAL', '#2e7d32'], ['BERBER', '#263238'], ['KUAFÖR', '#ad1457'], ['SİMİTÇİ', '#a1662f'], ['LOKANTA', '#8e2b1f'], ['ÇİÇEKÇİ', '#558b2f'], ['OPTİK', '#1a237e'], ['MANAV', '#689f38'], ['KIRTASİYE', '#0277bd'], ['TERZİ', '#5d4037'], ['KASAP', '#b71c1c'], ['TEKEL', '#37474f'], ['FIRIN', '#bf6c1f'], ['KUYUMCU', '#9e7d1a']];
+// apartman cephesi: her doku farklı pencere düzeni (klasik panjurlu, Fransız balkon, bant pencere, kemerli Levanten, karışık)
+function facadeTex(wall, kind) {
+  const lit = [], wc = new THREE.Color(wall), dk = (k) => '#' + wc.clone().offsetHSL(0, 0, -k).getHexString();
+  const trim = pick(['#fbf8f0', '#f3ecdc', dk(.12), '#e6dccb']), shutter = pick(['#4f7a55', '#8a5a3a', '#e8e2d4', '#55789a', '#b0734a', '#6d7f8c', '#9b3d2e']);
+  const glass = (g, x, y, w, h) => { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#8fa9b8'); gr.addColorStop(.5, '#3d5a6e'); gr.addColorStop(1, '#2a3944'); g.fillStyle = gr; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(x + 6, y); g.lineTo(x + w * .45, y); g.lineTo(x + 6, y + h * .6); g.fill(); };
+  const shut = (g, x, y, w, h) => { g.fillStyle = shutter; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(0,0,0,.16)'; for (let yy = y + 5; yy < y + h; yy += 9) g.fillRect(x, yy, w, 3); };
   const t = canvasTex(512, 256, (g, w, h) => {
-    const wc = new THREE.Color(wall);
     g.fillStyle = hex(wall); g.fillRect(0, 0, w, h);
-    g.fillStyle = '#' + wc.clone().offsetHSL(0, 0, -.06).getHexString(); g.beginPath(); g.moveTo(0, h); g.lineTo(w, 0); g.lineTo(w, h); g.fill(); // hafif faset
-    g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(0, 0, w, 10);
-    const shutter = pick(['#4f7a55', '#8a5a3a', '#e8e2d4', '#55789a', '#b0734a']);
-    for (let i = 0; i < 4; i++) {
-      const x = 22 + i * 128, ww = 84;
-      g.fillStyle = '#fbf8f0'; g.fillRect(x - 7, 30, ww + 14, 168);
-      g.fillStyle = '#3d5a6e'; g.fillRect(x, 38, ww, 152); g.fillStyle = '#56788c'; g.beginPath(); g.moveTo(x, 38); g.lineTo(x + ww, 38); g.lineTo(x, 150); g.fill();
-      g.fillStyle = '#fbf8f0'; g.fillRect(x + ww / 2 - 3, 38, 6, 152);
-      if (rnd() >= .45) { if (rnd() < .6) lit.push(x); } else { g.fillStyle = shutter; g.fillRect(x - 2, 38, ww / 2, 152); g.fillRect(x + ww / 2 + 2, 38, ww / 2, 152); g.fillStyle = 'rgba(0,0,0,.15)'; for (let y = 44; y < 186; y += 10) { g.fillRect(x - 2, y, ww + 4, 3); } }
+    for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${.015 + rnd() * .03})`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 5, 2 + rnd() * 5); }
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(60,40,20,.10)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); // yağmur lekesi
+    g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 0, w, 8);
+    if (kind === 0) { // klasik: n pencere, panjur
+      const n = 3 + Math.floor(rnd() * 3), sp = w / n, ww = sp * (.5 + rnd() * .15);
+      for (let i = 0; i < n; i++) { const x = i * sp + (sp - ww) / 2; g.fillStyle = trim; g.fillRect(x - 7, 34, ww + 14, 164); glass(g, x, 42, ww, 148); g.fillStyle = trim; g.fillRect(x + ww / 2 - 3, 42, 6, 148);
+        if (rnd() < .5) { shut(g, x, 42, ww, 148 * (.3 + rnd() * .7)); } else if (rnd() < .6) lit.push([x, 42, ww, 148]); }
+    } else if (kind === 1) { // Fransız balkon: boydan pencere + ferforje
+      const n = 3 + Math.floor(rnd() * 2), sp = w / n, ww = sp * .46;
+      for (let i = 0; i < n; i++) { const x = i * sp + (sp - ww) / 2; g.fillStyle = trim; g.fillRect(x - 9, 22, ww + 18, 226); glass(g, x, 30, ww, 210);
+        if (rnd() < .45) { g.fillStyle = shutter; g.fillRect(x - 2, 30, ww / 2, 210); g.fillRect(x + ww / 2 + 2, 30, ww / 2, 210); } else lit.push([x, 30, ww, 210]);
+        g.fillStyle = '#26262a'; g.fillRect(x - 12, 168, ww + 24, 5); for (let k = x - 10; k < x + ww + 10; k += 7) g.fillRect(k, 168, 2, 74); g.fillRect(x - 12, 238, ww + 24, 4);
+        g.fillStyle = trim; g.fillRect(x - 14, 242, ww + 28, 8); }
+    } else if (kind === 2) { // 70'ler bant pencere + renkli parapet bandı
+      const band = pick(['#c45b3b', '#3f6e8a', '#5f8a5a', '#d9a441', '#8a8f96', dk(.18)]);
+      g.fillStyle = band; g.fillRect(0, 170, w, 60); g.fillStyle = 'rgba(255,255,255,.12)'; for (let x = 0; x < w; x += 32) g.fillRect(x, 170, 2, 60);
+      g.fillStyle = '#c9ccd0'; g.fillRect(0, 44, w, 120); for (let x = 6; x < w; x += 85) { glass(g, x, 50, 79, 108); if (rnd() < .5) lit.push([x, 50, 79, 108]); else if (rnd() < .5) { g.fillStyle = pick(['#d9ccb0', '#cfc3a8', '#e2d9c6']); g.fillRect(x, 50, 79, 30 + rnd() * 70); } }
+    } else if (kind === 3) { // kemerli Levanten (eski Alsancak evi): taş çerçeve, kemer, cumba izi
+      const n = 3, sp = w / n, ww = sp * .42, stone = pick(['#d8ccb4', '#cbbd9e', '#e2d6bf']);
+      g.fillStyle = stone; g.fillRect(0, 0, 14, h); g.fillRect(w - 14, 0, 14, h); g.fillRect(0, 214, w, 14); // köşe taşları + kat silmesi
+      for (let i = 0; i < n; i++) { const x = i * sp + (sp - ww) / 2, top = 70; g.fillStyle = stone; g.beginPath(); g.moveTo(x - 10, 206); g.lineTo(x - 10, top); g.arc(x + ww / 2, top, ww / 2 + 10, Math.PI, 0); g.lineTo(x + ww + 10, 206); g.fill();
+        g.save(); g.beginPath(); g.moveTo(x, 200); g.lineTo(x, top); g.arc(x + ww / 2, top, ww / 2, Math.PI, 0); g.lineTo(x + ww, 200); g.clip(); glass(g, x, top - ww / 2, ww, 200 - top + ww / 2); if (rnd() < .45) shut(g, x, top - ww / 2, ww, 200 - top + ww / 2); else lit.push([x, top, ww, 130]); g.restore();
+        g.fillStyle = stone; g.fillRect(x - 14, 200, ww + 28, 10); }
+    } else { // karışık: balkon kapısı + çift pencere
+      const sp = w / 2;
+      for (let i = 0; i < 2; i++) { const x0 = i * sp; g.fillStyle = trim; g.fillRect(x0 + 24, 26, 92, 222); glass(g, x0 + 30, 32, 80, 212); lit.push([x0 + 30, 32, 80, 212]);
+        g.fillStyle = trim; g.fillRect(x0 + 140, 56, 96, 128); glass(g, x0 + 146, 62, 84, 116); if (rnd() < .6) shut(g, x0 + 146, 62, 84, 116 * (.4 + rnd() * .6));
+        if (rnd() < .5) { g.fillStyle = '#f4f4f2'; g.fillRect(x0 + 160, 194, 34, 26); g.fillStyle = '#9aa0a4'; g.beginPath(); g.arc(x0 + 177, 207, 8, 0, 7); g.fill(); } }
     }
-    g.fillStyle = '#e4ddd0'; g.fillRect(0, 198, w, 14); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 212, w, 8);
-    g.fillStyle = '#2b2b2e'; g.fillRect(0, 148, w, 5); for (let x = 0; x < w; x += 12) g.fillRect(x, 148, 3, 50); // korkuluk
   });
-  // gece: yanan pencereler (emissive harita)
-  t.userData.em = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); lit.forEach(x => { g.fillStyle = pick(['#ffc870', '#ffd890', '#ffb860', '#fff0c0']); g.fillRect(x, 38, 84, 152); g.fillStyle = '#000'; g.fillRect(x + 39, 38, 6, 152); g.fillRect(x, 148, 84, 5); }); });
+  t.userData.em = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); lit.forEach(([x, y, ww, hh]) => { g.fillStyle = pick(['#ffc870', '#ffd890', '#ffb860', '#fff0c0']); g.fillRect(x, y, ww, hh); }); });
   return t;
 }
+// zemin kat dükkânları: farklı tabela, tente, vitrin, kepenk (grafitili) karışımı
 function shopTex() {
-  return canvasTex(512, 256, (g, w, h) => {
-    g.fillStyle = '#efe6d6'; g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 2; k++) {
-      const [name, col] = pick(SHOPS), x0 = k * 256;
-      g.fillStyle = col; g.fillRect(x0 + 10, 10, 236, 44); g.fillStyle = '#fff'; g.font = '900 30px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, x0 + 128, 33);
-      for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f5f2ea' : col; g.beginPath(); g.moveTo(x0 + 10 + i * 29.5, 60); g.lineTo(x0 + 39.5 + i * 29.5, 60); g.lineTo(x0 + 43 + i * 29.5, 92); g.lineTo(x0 + 6 + i * 29.5, 92); g.fill(); }
-      g.fillStyle = '#6a5238'; g.fillRect(x0 + 16, 98, 224, 150); g.fillStyle = '#e8b267'; g.beginPath(); g.moveTo(x0 + 16, 248); g.lineTo(x0 + 240, 140); g.lineTo(x0 + 240, 248); g.fill();
-      g.fillStyle = '#2e2620'; g.fillRect(x0 + 126, 98, 5, 150);
+  return canvasTex(1024, 256, (g, w, h) => {
+    g.fillStyle = pick(['#efe6d6', '#e4ddd2', '#d8d2c6', '#ece3cf', '#cfc8bc']); g.fillRect(0, 0, w, h);
+    const n = rnd() < .4 ? 5 : 4, sw = w / n;
+    for (let k = 0; k < n; k++) {
+      const [name, col] = pick(SHOPS), x0 = k * sw, cx = x0 + sw / 2, style = Math.floor(rnd() * 4);
+      if (style === 3) { // kapalı kepenk + grafiti
+        g.fillStyle = '#9aa0a6'; g.fillRect(x0 + 10, 40, sw - 20, 208); g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 44; y < 248; y += 8) g.fillRect(x0 + 10, y, sw - 20, 2);
+        g.fillStyle = pick(['#e53935', '#43a047', '#1e88e5', '#fdd835', '#8e24aa']); g.font = 'italic 900 ' + Math.round(sw / 5) + 'px Arial'; g.textAlign = 'center'; g.fillText(pick(['35', 'İZMİR', 'GÖZTEPE', 'KSK', 'ALSANCAK', 'KORDON']), cx, 160);
+        g.fillStyle = '#5b5f63'; g.fillRect(x0 + 10, 26, sw - 20, 16); continue;
+      }
+      g.fillStyle = col; const sy = style === 1 ? 14 : 10; g.fillRect(x0 + 8, sy, sw - 16, 40);
+      g.fillStyle = '#fff'; g.font = (style === 2 ? 'italic ' : '') + '900 ' + Math.min(30, Math.round((sw - 30) / Math.max(4, name.length) * 1.6)) + 'px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, cx, sy + 21);
+      if (style === 0) { const nn = Math.max(5, Math.round(sw / 30)); for (let i = 0; i < nn; i++) { g.fillStyle = i % 2 ? '#f5f2ea' : col; const a = x0 + 8 + i * (sw - 16) / nn, b = a + (sw - 16) / nn; g.beginPath(); g.moveTo(a, 56); g.lineTo(b, 56); g.lineTo(b + 3, 90); g.lineTo(a - 3, 90); g.fill(); } }
+      else if (style === 1) { g.fillStyle = col; g.globalAlpha = .85; g.fillRect(x0 + 4, 56, sw - 8, 22); g.globalAlpha = 1; }
+      // vitrin: aydınlık iç, raflar
+      const vy = style === 0 ? 96 : 84; g.fillStyle = '#3b3128'; g.fillRect(x0 + 14, vy, sw - 28, 248 - vy);
+      const [c0, c1] = pick([['#f6d9a0', '#b98a52'], ['#eef3f6', '#9fb0bb'], ['#3a4650', '#1c242b'], ['#f3e6d0', '#c9b493'], ['#dff0e6', '#8fb39d'], ['#f8e1d8', '#c49a8a']]); const gr = g.createLinearGradient(0, vy, 0, 248); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.fillRect(x0 + 18, vy + 4, sw - 36, 240 - vy);
+      g.fillStyle = 'rgba(80,50,30,.55)'; for (let y = vy + 30; y < 236; y += 34) g.fillRect(x0 + 22, y, sw - 44, 4);
+      for (let i = 0; i < 14; i++) { g.fillStyle = pick(['#c0392b', '#f1c40f', '#27ae60', '#ecf0f1', '#8e44ad', '#e67e22']); g.fillRect(x0 + 24 + rnd() * (sw - 56), vy + 10 + Math.floor(rnd() * 4) * 34, 6 + rnd() * 8, 14); }
+      g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(x0 + 18, 248); g.lineTo(x0 + sw * .6, vy + 4); g.lineTo(x0 + sw * .75, vy + 4); g.lineTo(x0 + 40, 248); g.fill();
+      g.fillStyle = '#2e2620'; g.fillRect(cx - 2, vy, 4, 248 - vy);
     }
   });
 }
-const facMats = WALLS.map(c => { const t = facadeTex(c); const m = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t.userData.em, emissiveIntensity: 0 }); m.userData.tag = 'win'; return m; });
-const shopMats = [0, 1, 2, 3, 4].map(() => { const t = shopTex(); const m = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0 }); m.userData.tag = 'win'; return m; });
+const FAC_N = Q === 0 ? 8 : 16;
+const facMats = Array.from({ length: FAC_N }, (_, i) => { const t = facadeTex(WALLS[i % WALLS.length], i % 5); const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: t, emissive: 0xffffff, emissiveMap: t.userData.em, emissiveIntensity: 0, roughness: .85 }); m.userData.tag = 'win'; return m; });
+const shopMats = Array.from({ length: Q === 0 ? 5 : 10 }, () => { const t = shopTex(); const m = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0, roughness: .8 }); m.userData.tag = 'win'; return m; });
 const facGeos = facMats.map(() => []), shopGeos = shopMats.map(() => []);
+const tint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+const rTint = (k = .1) => { const b = 1 - rnd() * k; return new THREE.Color(b * (1 - rnd() * k * .5), b * (1 - rnd() * k * .5), b * (1 - rnd() * k * .5)); };
 function boxUV(w, h, d, fx, fy) { // fx: metre/tekrar yatay, fy: kat
   const g = new THREE.BoxGeometry(w, h, d); const uv = g.attributes.uv;
   for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) {
@@ -544,8 +581,9 @@ function kordonTex(wall) {
     // sıva dokusu
     for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '255,255,255'},${.02 + rnd() * .03})`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 4, 2 + rnd() * 4); }
     g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(0, 0, w, 16); // döşeme altı gölgesi
-    for (let i = 0; i < 3; i++) {
-      const x = 18 + i * 168, ww = 140, top = 40, bot = 236;
+    const n = pick([2, 3, 3, 4]), sp = w / n;
+    for (let i = 0; i < n; i++) {
+      const ww = sp - 28, x = i * sp + 14, top = 40, bot = 236;
       // alüminyum doğrama + cam (gökyüzü yansıması)
       g.fillStyle = '#c9ccd0'; g.fillRect(x - 5, top - 5, ww + 10, bot - top + 5);
       const gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, '#9fb7c6'); gr.addColorStop(.45, '#46606f'); gr.addColorStop(1, '#2b3a44'); g.fillStyle = gr; g.fillRect(x, top, ww, bot - top);
@@ -560,12 +598,12 @@ function kordonTex(wall) {
       if (rnd() < .25) { const c = pick(['#e8e2d4', '#c45b3b', '#3f7a6e', '#e0b44c']); g.fillStyle = c; g.fillRect(x - 8, 18, ww + 16, 22); g.fillStyle = 'rgba(0,0,0,.15)'; for (let k = 0; k < 8; k++) g.fillRect(x - 8 + k * (ww + 16) / 8, 18, 4, 22); }
     }
     // klima dış üniteleri
-    for (let i = 0; i < 2; i++) if (rnd() < .55) { const x = 160 + i * 168 + rnd() * 6; g.fillStyle = '#f4f4f2'; g.fillRect(x, 186, 26, 22); g.fillStyle = '#9aa0a4'; g.beginPath(); g.arc(x + 13, 197, 7, 0, 7); g.fill(); }
+    for (let i = 0; i < n - 1; i++) if (rnd() < .55) { const x = (i + 1) * sp - 13 + rnd() * 6; g.fillStyle = '#f4f4f2'; g.fillRect(x, 186, 26, 22); g.fillStyle = '#9aa0a4'; g.beginPath(); g.arc(x + 13, 197, 7, 0, 7); g.fill(); }
   });
   t.userData.em = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); lit.forEach(([x, y, ww, hh]) => { g.fillStyle = pick(['#ffc870', '#ffd890', '#fff0c8', '#ffe0a8']); g.fillRect(x, y, ww, hh); g.fillStyle = '#000'; g.fillRect(x + ww / 2 - 3, y, 6, hh); }); });
   return t;
 }
-const kMats = KWALLS.map(c => { const t = kordonTex(c); const m = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t.userData.em, emissiveIntensity: 0, roughness: .8 }); m.userData.tag = 'win'; return m; });
+const kMats = [...KWALLS, ...(Q > 0 ? [0xe6e2da, 0xdfe3e6, 0xeee4cf, 0xe9ddd0] : [])].map(c => { const t = kordonTex(c); const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: t, emissive: 0xffffff, emissiveMap: t.userData.em, emissiveIntensity: 0, roughness: .8 }); m.userData.tag = 'win'; return m; });
 const kGeos = kMats.map(() => []), kSlab = [], kGlass = [], kWhiteRail = [], kTank = [], kSolar = [], kAnt = [], kPent = [];
 // Kordon apartmanı: 6-8 kat, düz çatı, kat boyu balkon döşemeleri (cam ya da beyaz korkuluk), çatıda su deposu + güneş paneli + anten
 function kblock(s, dNear, w, depth, floors) {
@@ -573,8 +611,8 @@ function kblock(s, dNear, w, depth, floors) {
   const ry = Math.atan2(-side * p.wx, -side * p.wz);
   const m = new THREE.Matrix4().compose(new THREE.Vector3(p.x, 0, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(1, 1, 1));
   const G0 = 4.4, FH = 3.05, H = floors * FH;
-  shopGeos[Math.floor(rnd() * shopGeos.length)].push(boxUV(w, G0, depth, 12, 1).translate(0, G0 / 2, 0).applyMatrix4(m));
-  kGeos[Math.floor(rnd() * kGeos.length)].push(boxUV(w, H, depth, 12, floors).translate(0, G0 + H / 2, 0).applyMatrix4(m));
+  shopGeos[Math.floor(rnd() * shopGeos.length)].push(boxUV(w, G0, depth, 24, 1).translate(0, G0 / 2, 0).applyMatrix4(m));
+  kGeos[Math.floor(rnd() * kGeos.length)].push(tint(boxUV(w, H, depth, 12, floors).translate(0, G0 + H / 2, 0).applyMatrix4(m), rTint(.08)));
   const glass = Q > 0 && rnd() < .55, bw = w - .2 - (rnd() < .3 ? w * .35 : 0), bx = (w - .2 - bw) / 2 * (rnd() < .5 ? 1 : -1), fz = depth / 2 + .65;
   for (let k = 0; k < floors; k++) {
     const y = G0 + k * FH;
@@ -599,8 +637,10 @@ function building(s, dNear, side, w, depth, floors, balc = false) {
   const dc = side * (Math.abs(dNear) + depth / 2), p = at(s, dc);
   const ry = Math.atan2(-side * p.wx, -side * p.wz); // ön yüz yola baksın
   const m = new THREE.Matrix4().compose(new THREE.Vector3(p.x, 0, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(1, 1, 1));
-  const gs = boxUV(w, 4.6, depth, 12, 1).translate(0, 2.3, 0).applyMatrix4(m); shopGeos[Math.floor(rnd() * shopGeos.length)].push(gs);
-  const H = floors * 3.2; const gu = boxUV(w, H, depth, 12, floors).translate(0, 4.6 + H / 2, 0).applyMatrix4(m); facGeos[Math.floor(rnd() * facGeos.length)].push(gu);
+  const gs = boxUV(w, 4.6, depth, 24, 1).translate(0, 2.3, 0).applyMatrix4(m); shopGeos[Math.floor(rnd() * shopGeos.length)].push(gs);
+  const H = floors * 3.2, fi = Math.floor(rnd() * facGeos.length), tc = rTint(.16); const gu = tint(boxUV(w, H, depth, 12, floors).translate(0, 4.6 + H / 2, 0).applyMatrix4(m), tc); facGeos[fi].push(gu);
+  if (floors >= 3 && rnd() < .38) { const cw = Math.min(w * (.3 + rnd() * .2), 8), cf = floors - 1 - (rnd() < .5 ? 1 : 0), cx = (rnd() - .5) * (w - cw) * .8; // cumba (İzmir'in çıkma balkonlu evleri)
+    facGeos[fi].push(tint(boxUV(cw, cf * 3.2, 1.2, 12, cf).translate(cx, 4.6 + 3.2 + cf * 1.6, depth / 2 + .6).applyMatrix4(m), tc)); roofBits.push(new THREE.BoxGeometry(cw + .3, .25, 1.5).translate(cx, 4.6 + 3.2 + cf * 3.2 + .12, depth / 2 + .6).applyMatrix4(m)); }
   // kiremit kırma çatı (İzmir apartmanı) ya da düz çatı + çatı katı
   if (rnd() < .22) { const rh = 2.4 + rnd() * 1.6; roofTiles.push(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).scale(w + .8, rh, depth + .8).translate(0, 4.6 + H + rh / 2, 0).applyMatrix4(m)); }
   else { roofBits.push(new THREE.BoxGeometry(w * .45, 2.6, depth * .5).translate((rnd() - .5) * w * .3, 4.6 + H + 1.3, 0).applyMatrix4(m)); roofBits.push(new THREE.BoxGeometry(w + .4, .5, depth + .4).translate(0, 4.6 + H + .25, 0).applyMatrix4(m)); }
@@ -616,7 +656,7 @@ const roofBits = [], roofTiles = [], balcBits = [], railBits = [];
     if (!LANDMARK_GAPS.some(g => !g[3] && s + w / 2 > g[0] && s + w / 2 < g[1] && (g[2] === 0 || g[2] === -1))) { if (s < 260 && rnd() < .5) building(s + w / 2, 19, -1, w - .6, 16 + rnd() * 6, 2 + Math.floor(rnd() * 2), true); else kblock(s + w / 2, 19, w - .5, 16 + rnd() * 5, 5 + Math.floor(rnd() * 4)); } s += w + (rnd() < .3 ? 8 + rnd() * 5 : .4); // ara sokaklar (Alsancak başında eski Levanten evleri)
   }
   for (let s = 0; s < TOTAL;) { // 2. sıra (daha yüksek)
-    const w = 18 + rnd() * 16; if (!(s > FINISH_S - 120)) building(s + w / 2, 50 + rnd() * 3, -1, w - 2, 18, 4 + Math.floor(rnd() * 3)); s += w + rnd() * 6;
+    const w = 18 + rnd() * 16; if (!(s > FINISH_S - 120)) building(s + w / 2, 50 + rnd() * 3, -1, w - 2, 18, 3 + Math.floor(rnd() * 5), rnd() < .4); s += w + rnd() * 6;
   }
   for (let s = 0; s < TOTAL; s += 26 + rnd() * 20) building(s, 90 + rnd() * 70, -1, 20 + rnd() * 14, 20, 4 + Math.floor(rnd() * 5));
   const add = (geos, mat) => { if (!geos.length) return; const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = m.receiveShadow = true; scene.add(m); };
