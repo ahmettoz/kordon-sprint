@@ -104,6 +104,7 @@ function walkable(x, z, m = .35) {
   for (const s of STREETS) for (let i = 0; i < s.p.length - 1; i++) if (segDist(x, z, ...s.p[i], ...s.p[i + 1]) < s.w / 2 - m) return true;
   return false;
 }
+function streetCenter(x, z) { let best = null, bd = 1e9; for (const s of STREETS) for (let i = 0; i < s.p.length - 1; i++) { const [ax, az] = s.p[i], [bx, bz] = s.p[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz); if (d < bd) { bd = d; best = [px, pz, d]; } } return best; }
 const SOLIDS = []; // daire engeller (kule, ağaç, tezgâh): [x, z, r]
 
 // ---------- zemin ----------
@@ -190,9 +191,9 @@ function building(x, z, ry, w, d, h, shopI) {
   box(w * .86, .18, .14, parM, 0, 2.7, fz + .05, 0, G);
   const si = shopI ?? Math.floor(rnd() * SHOPS.length);
   addMesh(signGeo(Math.min(w * .78, 4.6), .58, si), signM, 0, 3.15, fz + .08, 0, G);
-  const aw = AW_M[Math.floor(rnd() * AW_M.length)], awG = new THREE.PlaneGeometry(w * .9, 1.7).rotateX(-Math.PI / 2 + .42);
-  addMesh(awG, aw, 0, 2.62, fz + .78, 0, G);
-  addMesh(new THREE.PlaneGeometry(w * .9, .3), aw, 0, 2.18, fz + 1.55, 0, G);
+  const aw = AW_M[Math.floor(rnd() * AW_M.length)], awG = new THREE.PlaneGeometry(w * .9, 1.25).rotateX(-Math.PI / 2 + .45);
+  addMesh(awG, aw, 0, 2.66, fz + .57, 0, G);
+  addMesh(new THREE.PlaneGeometry(w * .9, .28), aw, 0, 2.27, fz + 1.12, 0, G);
   // mallar: kasalar + renkli toplar (meyve/baharat)
   if (rnd() < .75) for (let k = -1; k <= 1; k += 2) { if (rnd() < .3) continue; const cx = k * w * .25; box(1.1, .5, .6, tm(0xb98a5e), cx, .25, fz + .55, 0, G); const gc = tm(pick(GOODS)); for (let q = 0; q < 4; q++) addMesh(new THREE.SphereGeometry(.16, 8, 6), gc, cx - .36 + q * .24, .58, fz + .55 + (q % 2) * .12 - .06, 0, G); }
   // asılı kumaş/halı
@@ -347,7 +348,9 @@ function camTick(dt) {
   const tx = H.x + Math.sin(camYaw) * cr, tz = H.z + Math.cos(camYaw) * cr;
   // duvar arkasında kalmasın: yürünebilir alanda değilse yaklaş
   let k = 1; for (let i = 0; i < 6; i++) { const px = lerp(H.x, tx, k), pz = lerp(H.z, tz, k); if (walkable(px, pz, -.6) || ch * k > 9) break; k *= .78; }
-  const want = new THREE.Vector3(lerp(H.x, tx, k), 1.2 + ch * Math.max(k, .7), lerp(H.z, tz, k));
+  const wx = lerp(H.x, tx, k), wz = lerp(H.z, tz, k);
+  const want = new THREE.Vector3(wx, 1.2 + ch * Math.max(k, .7), wz);
+  if (!walkable(wx, wz, 1.5)) { want.y = Math.max(want.y, 4.4); const c = streetCenter(wx, wz); if (c && c[2] < 6) { want.x = lerp(wx, c[0], .7); want.z = lerp(wz, c[1], .7); } } // tentelerin üstünden, sokak ortasından bak
   const look = new THREE.Vector3(H.x, 1.35, H.z);
   if (!camInit) { camP.copy(want); camL.copy(look); camInit = true; }
   camP.lerp(want, 1 - Math.exp(-dt * 8)); camL.lerp(look, 1 - Math.exp(-dt * 12));
@@ -401,6 +404,6 @@ function loop() {
 { let n = 0; const el = $('lpct'); const iv = setInterval(() => { n = Math.min(100, n + 7 + Math.floor(Math.random() * 9)); el.textContent = String(n).padStart(3, '0'); if (n >= 100) { clearInterval(iv); setTimeout(() => $('load').classList.add('out'), 200); } }, 40); }
 loop();
 
-export { scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
+export { streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
 if (DBG) window.__k = { H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render };
 export function setOnStart(f) { onStart = f; }

@@ -21,10 +21,10 @@ body:not(.intro) #intro{opacity:0;transform:translateY(20px);pointer-events:none
 body.intro #hud{opacity:0}
 #obj{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(27,29,33,.82);border-radius:999px;padding:9px 18px 9px 10px;font-size:15px;white-space:nowrap;backdrop-filter:blur(8px);transition:transform .5s var(--e-out)}
 #obj.pop{transform:translateX(-50%) scale(1.07)}
-#oIc{width:28px;height:28px;border-radius:50%;background:var(--acc);display:grid;place-items:center}
+#oIc{width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center}
 #oIc svg{width:16px;height:16px}
 #oMeta{font-family:"Geist Mono",monospace;font-size:13px;opacity:.75}
-#wallet{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:calc(var(--safe-b) + 20px);display:grid;grid-template-columns:auto auto;align-items:center;column-gap:10px;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+#wallet{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:calc(var(--safe-b) + 16px);display:grid;grid-template-columns:auto auto;align-items:center;column-gap:10px;background:rgba(27,29,33,.82);backdrop-filter:blur(8px);border-radius:999px;padding:8px 20px 8px 8px}
 #wIc{width:34px;height:34px;border-radius:50%;background:var(--acc);display:grid;place-items:center;grid-row:span 2}
 #wIc svg{width:20px;height:20px}
 #wMoney{font-size:30px;font-weight:500;letter-spacing:-.01em;line-height:1}
@@ -36,3 +36,8 @@ body.intro #hud{opacity:0}
 @media (pointer:coarse),(max-height:500px){#wallet{bottom:calc(var(--safe-b) + 16px)}#intro{bottom:max(5vh,20px)}.sub{font-size:15px}.keys{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 [hidden]{display:none!important}
+.fx.big{font-size:34px;font-weight:600;color:#fff;-webkit-text-stroke:0}
+.fx.small{font:500 15px "Geist Mono",monospace;letter-spacing:.04em}
+.coin{position:fixed;left:0;top:0;z-index:9;width:26px;height:26px;border-radius:50%;background:var(--acc);display:grid;place-items:center;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.coin svg{width:17px;height:17px}
+#oIc svg{width:18px;height:18px}
