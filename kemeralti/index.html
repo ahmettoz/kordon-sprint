@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b1d21">
+<title>Kemeraltı · İzmir çarşı oyunu</title>
+<meta name="description" content="Kemeraltı: Saat Kulesi'nden çarşıya yürü, boyoz ve kumru dağıt. Tarayıcıda ücretsiz İzmir oyunu.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22%23FF5B1F%22/%3E%3C/svg%3E">
+<link rel="preload" href="../fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="k.css">
+</head>
+<body class="intro">
+<canvas id="c"></canvas>
+
+<div id="load"><div class="lw"><b>KEMERALTI</b><span id="lpct">000</span></div></div>
+
+<div id="intro">
+  <p class="kick">İZMİR · KONAK · ÜCRETSİZ OYUN</p>
+  <h1>Kemeraltı</h1>
+  <p class="sub">Saat Kulesi'nden çarşıya yürü. Boyoz, kumru ve paketleri sahiplerine ulaştır.</p>
+  <button id="bGo" class="pill">Yürümeye başla</button>
+  <p class="keys">W A S D / OKLAR · YÜRÜ &nbsp;·&nbsp; SHIFT · KOŞ &nbsp;·&nbsp; SÜRÜKLE · KAMERA</p>
+</div>
+
+<div id="hud">
+  <div id="obj" hidden><span id="oIc"></span><span id="oTxt"></span><span id="oMeta"></span></div>
+  <div id="wallet" hidden><span id="wIc"></span><b id="wMoney">₺0</b><small id="wSub"></small></div>
+  <div id="stick" aria-hidden="true"><i></i></div>
+</div>
+<script type="module" src="k.js"></script>
+</body>
+</html>
