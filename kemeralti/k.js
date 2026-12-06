@@ -104,7 +104,7 @@ function walkable(x, z, m = .35) {
   for (const s of STREETS) for (let i = 0; i < s.p.length - 1; i++) if (segDist(x, z, ...s.p[i], ...s.p[i + 1]) < s.w / 2 - m) return true;
   return false;
 }
-function streetCenter(x, z) { let best = null, bd = 1e9; for (const s of STREETS) for (let i = 0; i < s.p.length - 1; i++) { const [ax, az] = s.p[i], [bx, bz] = s.p[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz); if (d < bd) { bd = d; best = [px, pz, d]; } } return best; }
+function streetCenter(x, z) { let best = null, bd = 1e9; for (const s of STREETS) for (let i = 0; i < s.p.length - 1; i++) { const [ax, az] = s.p[i], [bx, bz] = s.p[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz); if (d < bd) { bd = d; best = [px, pz, d, s.n, i]; } } return best; }
 const SOLIDS = []; // daire engeller (kule, ağaç, tezgâh): [x, z, r]
 
 // ---------- zemin ----------
