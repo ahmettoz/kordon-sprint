@@ -86,3 +86,7 @@ body.shift #say{bottom:calc(var(--safe-b) + 186px)}
 
 #muteBtn{background:rgba(27,29,33,.82);backdrop-filter:blur(8px);position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));pointer-events:auto;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%}
 #shopBtn{right:calc(max(14px,env(safe-area-inset-right)) + 54px)}
+#actBtn{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:calc(var(--safe-b) + 24px);pointer-events:auto;display:flex;align-items:center;gap:10px;padding:14px 22px 14px 18px;font:500 15px "Geist Mono",monospace;letter-spacing:.1em;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+#actBtn kbd{font:500 11px "Geist Mono",monospace;background:rgba(255,255,255,.25);border-radius:6px;padding:3px 7px;margin-left:2px}
+@media (pointer:coarse){#actBtn{right:max(16px,env(safe-area-inset-right));bottom:calc(var(--safe-b) + 90px);padding:18px 26px}}
+body.shift #actBtn{display:none}

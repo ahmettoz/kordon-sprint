@@ -4,6 +4,7 @@ import { initCrowd, crowdGatesChanged } from './crowd.js';
 import { startAmbient } from './ambient.js';
 import './seaside.js';
 import './plaza.js';
+import { MINI, initMini } from './minigames.js';
 import { CTRL, CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart } from './k.js';
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -418,7 +419,7 @@ function failCay() {
   tone(300, 0, .3, 'sawtooth', .06, 150); talk('Rıza Abi', ['Eyvah, tepsi bomboş kaldı! Gel yenisini doldurayım.']); setObj(ABI_SVG, 'Yeni tepsi al');
 }
 function jobTick(dt, t) {
-  const j = S.job; if (!j || S.stage === 2 || S.leg !== 1) return;
+  const j = S.job; if (!j || S.stage === 2 || S.leg !== 1 || MINI.on) return;
   if (j.mode === 'sicak') { j.heat = Math.max(0, j.heat - dt / j.T); meterSet(j.heat > 0 ? 'SICAK' : 'SOĞUDU', j.heat); HAND.material = tm(j.heat > .5 ? 0xe9c46a : j.heat > 0 ? 0xd9c08a : 0xc9c3b0); if (j.heat > 0 && rnd() < dt * 8) steam(); }
   if (j.mode === 'cay') {
     const turn = Math.abs(wrapA(H.h - j.lh)) / Math.max(dt, .001); j.lh = H.h;
@@ -603,6 +604,7 @@ TICKS.push((dt, t) => {
   fovKick = Math.max(0, fovKick - dt * 2.2); const baseF = camera.aspect < 1 ? 68 : 55; camera.fov = baseF - Math.sin(fovKick * Math.PI) * 3; camera.updateProjectionMatrix();
   { const dx = H.x - ABI_P.x, dz = H.z - ABI_P.z; ABI.G.rotation.y = lerp(ABI.G.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-dt * 4)); ABI.b.scale.y = 1 + Math.sin(t * 2) * .015; abiWave = Math.max(0, abiWave - dt); const callMe = S.job && S.stage < 2 && (leg().kind === 'abi' || leg().kind === 'abiEnd' || leg().abi) && Math.hypot(dx, dz) < 14; ABI.aR.rotation.z = abiWave > 0 || callMe ? 2.4 + Math.sin(t * 8) * .35 : lerp(ABI.aR.rotation.z, .1, .1); }
   shiftTick(dt, t); ustaTick(dt, t);
+  if (MINI.on) return;
   if (!S.job || S.stage === 3) return;
   jobTick(dt, t);
   const pulse = (t * .9) % 1; MK.pulse.scale.setScalar(1 + pulse * .9); MK.pulse.material.opacity = .6 * (1 - pulse);
@@ -617,6 +619,18 @@ TICKS.push((dt, t) => {
   if (dl < (L.kind === 'cust' || (L.kind === 'sleg' && L.who) ? 2.1 : 1.8)) arrive();
 });
 
+
+// ---------- mini oyunlar için araç kutusu ----------
+function gainMoney(tl, xp, x, y, z) { const L0 = lvOf(S.xp), before = S.tl; S.tl += tl; S.xp += xp; localStorage.setItem(LS.tl, S.tl); localStorage.setItem(LS.xp, S.xp); coinsToWallet(x, y, z, Math.min(9, 3 + Math.round(tl / 8))); lvHud(); walletSub(); const L1 = lvOf(S.xp); if (L1.lv > L0.lv) setTimeout(() => levelUp(L1.lv), 1400); const un = CAPS.find(c => c.at > before && c.at <= S.tl); if (un) setTimeout(() => { applyCap(); SFX.unlock(); }, 1200); }
+initMini({
+  audio, tone, coin: () => SFX.coin(), tick: () => SFX.tick(), unlock: () => SFX.unlock(), talk, setObj,
+  float: floatText, burstAt: burst, kick: () => { fovKick = 1; }, gain: gainMoney, meterHide: () => { meter.hidden = true; },
+  whoosh: () => tone(900, 0, .25, 'sine', .06, 300), plop: () => { tone(500, 0, .09, 'sine', .12, 160); tone(1200, .04, .05, 'triangle', .04, 700); },
+  splash: () => { for (let i = 0; i < 10; i++) tone(300 + Math.random() * 900, i * .02, .08, 'triangle', .045, 120); tone(180, 0, .3, 'sine', .1, 70); },
+  alert: () => { tone(1320, 0, .09, 'square', .05); tone(1760, .09, .12, 'square', .05); },
+  restoreObj: () => { if (S.job && S.stage < 2) legShow(leg()); else $('obj').hidden = true; },
+  free: () => S.stage !== 3 && !SH.on, moving: () => CTRL.input > .3,
+});
 openGates(lvOf(S.xp).lv, false); initCrowd(GATES);
 setOnStart(() => {
   const off = offlineIncome(); S.shown = S.tl - off;

@@ -344,7 +344,7 @@ const CTRL = { lock: false, cam: null }; // sahne modları (tezgâh vb.) için
 function heroTick(dt, t) {
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), iy = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
   if (joy.on) { ix = joy.x; iy = -joy.y; }
-  if (CTRL.lock) { ix = iy = 0; }
+  CTRL.input = Math.hypot(ix, iy); if (CTRL.lock) { ix = iy = 0; }
   const mag = Math.min(1, Math.hypot(ix, iy)), run = keys.ShiftLeft || keys.ShiftRight || (joy.on && mag > .92);
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = -fz, rz = fx; // kameranın baktığı yön
   let mx = (fx * iy + rx * ix), mz = (fz * iy + rz * ix); const ml = Math.hypot(mx, mz); if (ml > 1e-3) { mx /= ml; mz /= ml; }
