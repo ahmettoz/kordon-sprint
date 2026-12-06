@@ -1,0 +1,84 @@
+// Kemeraltı kalabalığı: InstancedMesh ile ucuz, çok sayıda yürüyen insan (7 çizim çağrısı)
+import * as THREE from '../js/three.module.min.js';
+import { walkable, scene, H, STREETS, TOWER, tm, rnd, lerp, isTouch, TICKS } from './k.js';
+
+const N = isTouch ? 40 : 72;
+const SHIRTS = [0x6f9fb3, 0xd96c9a, 0x9baa6b, 0xe9c46a, 0xa8d5e2, 0xd08a6a, 0xf6efe2, 0x7b8fa0, 0xc96f6f, 0x8fb39a, 0xb79ac4, 0xe8a87c];
+const PANTS = [0x3e5566, 0x4a4a55, 0x5a4a3e, 0x2f3b45, 0x7a6a58, 0x3b3632];
+const HAIR = [0x2a2420, 0x3a2c25, 0x5a4a3e, 0xbdbdbd, 0x8a6a4f, 0x1b1d21, 0xd9cfc0];
+const SKIN = [0xf0c9a5, 0xe3b48c, 0xd2a27a, 0xb98462, 0xf3d5b8];
+
+function part(geo, colorFrom) { const m = new THREE.InstancedMesh(geo, new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: tm(0xffffff).gradientMap }), N); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; for (let i = 0; i < N; i++) m.setColorAt(i, new THREE.Color(colorFrom(i))); scene.add(m); return m; }
+const P = []; // insan verisi
+for (let i = 0; i < N; i++) P.push({ shirt: SHIRTS[Math.floor(rnd() * SHIRTS.length)], pants: PANTS[Math.floor(rnd() * PANTS.length)], hair: HAIR[Math.floor(rnd() * HAIR.length)], skin: SKIN[Math.floor(rnd() * SKIN.length)], s: rnd() < .12 ? .72 : .9 + rnd() * .18, ph: rnd() * 6.28 });
+const torso = part(new THREE.CapsuleGeometry(.3, .45, 4, 10), i => P[i].shirt);
+const head = part(new THREE.SphereGeometry(.27, 12, 10), i => P[i].skin);
+const hair = part(new THREE.SphereGeometry(.28, 12, 8, 0, 6.3, 0, 1.35), i => P[i].hair);
+const leg = part(new THREE.CapsuleGeometry(.1, .42, 3, 8).translate(0, -.31, 0), i => P[i % N].pants);
+const legR = part(new THREE.CapsuleGeometry(.1, .42, 3, 8).translate(0, -.31, 0), i => P[i].pants);
+const arm = part(new THREE.CapsuleGeometry(.08, .38, 3, 8).translate(0, -.27, 0), i => P[i].shirt);
+const armR = part(new THREE.CapsuleGeometry(.08, .38, 3, 8).translate(0, -.27, 0), i => P[i].shirt);
+// bazıları alışveriş poşeti taşır
+const bag = part(new THREE.BoxGeometry(.24, .3, .1).translate(0, -.62, 0), () => [0xf6efe2, 0xd96c9a, 0xe9c46a][Math.floor(rnd() * 3)]);
+
+// ---------- yollar: meydanda serbest dolaşma, sokaklarda segment boyunca git-gel ----------
+const segs = []; // {ax,az,ux,uz,L,w,t0,t1}
+let GATES = [];
+function buildSegs() {
+  segs.length = 0;
+  for (const s of STREETS) for (let i = 0; i < s.p.length - 1; i++) {
+    const [ax, az] = s.p[i], [bx, bz] = s.p[i + 1], L = Math.hypot(bx - ax, bz - az);
+    let t0 = .5, t1 = L - .5;
+    for (const g of GATES) if (g.st === s.n && g.seg === i && !g.open) { if (g.at >= 0) t0 = Math.max(t0, g.at + 1.6); else t1 = Math.min(t1, L + g.at - 1.6); }
+    if (t1 - t0 > 4) segs.push({ ax, az, ux: (bx - ax) / L, uz: (bz - az) / L, L, w: s.w, t0, t1 });
+  }
+}
+function pickSeg() { let tot = 0; for (const g of segs) tot += g.t1 - g.t0; let r = rnd() * tot; for (const g of segs) { r -= g.t1 - g.t0; if (r <= 0) return g; } return segs[0]; }
+function plazaPt() { for (let k = 0; k < 20; k++) { const x = -40 + rnd() * 76, z = -28 + rnd() * 56; if (Math.hypot(x - TOWER.x, z - TOWER.z) > 10 && Math.hypot(x + 26, z - 16) > 7 && !(x > 21 && x < 34 && z < -20)) return [x, z]; } return [20, 10]; }
+function clearOfTower(ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((TOWER.x - ax) * dx + (TOWER.z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - TOWER.x, az + dz * t - TOWER.z) > 9.5; }
+function assign(p, first) {
+  if (rnd() < .35 || !segs.length) { // meydan
+    p.mode = 'plaza'; if (first) [p.x, p.z] = plazaPt();
+    let tx, tz, k = 0; do { [tx, tz] = plazaPt(); k++; } while (k < 12 && !clearOfTower(p.x, p.z, tx, tz)); p.tx = tx; p.tz = tz;
+  } else {
+    p.mode = 'seg'; p.sg = pickSeg(); const g = p.sg; p.lane = (rnd() - .5) * (g.w - 1.6);
+    p.t = g.t0 + rnd() * (g.t1 - g.t0); p.dir = rnd() < .5 ? 1 : -1; p.x = g.ax + g.ux * p.t - g.uz * p.lane; p.z = g.az + g.uz * p.t + g.ux * p.lane;
+  }
+}
+const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S1 = new THREE.Vector3();
+function setPart(mesh, i, root, px, py, pz, rx, rz = 0) { E.set(rx, 0, rz); Q.setFromEuler(E); M2.compose(V.set(px, py, pz), Q, S1.set(1, 1, 1)); M.multiplyMatrices(root, M2); mesh.setMatrixAt(i, M); }
+const ROOT = new THREE.Matrix4(), RQ = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+let inited = false;
+export function initCrowd(gates) { GATES = gates; buildSegs(); P.forEach((p, i) => { p.v = 1.05 + rnd() * .5; p.h = rnd() * 6.28; p.wait = 0; p.hasBag = rnd() < .3; assign(p, true); }); inited = true; }
+export function crowdGatesChanged() { buildSegs(); }
+TICKS.push((dt, t) => {
+  if (!inited) return;
+  for (let i = 0; i < N; i++) {
+    const p = P[i]; let moving = true;
+    if (p.wait > 0) { p.wait -= dt; moving = false; }
+    else if (p.mode === 'plaza') {
+      const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
+      if (d < .5) { if (rnd() < .35) p.wait = 1.5 + rnd() * 3; assign(p); }
+      else { p.x += dx / d * p.v * dt; p.z += dz / d * p.v * dt; p.th = Math.atan2(dx, dz); }
+    } else {
+      const g = p.sg; p.t += p.dir * p.v * dt;
+      if (p.t > g.t1 || p.t < g.t0) { p.dir *= -1; p.t = Math.max(g.t0, Math.min(g.t1, p.t)); if (rnd() < .4) { p.wait = 1.2 + rnd() * 3; p.look = Math.atan2(-g.uz * Math.sign(p.lane || 1), g.ux * Math.sign(p.lane || 1)); } }
+      else if (rnd() < dt * .04) { p.wait = 2 + rnd() * 3; p.look = Math.atan2(-g.uz * Math.sign(p.lane || 1) * -1, g.ux * Math.sign(p.lane || 1)) ; }
+      const nx = g.ax + g.ux * p.t - g.uz * p.lane, nz = g.az + g.uz * p.t + g.ux * p.lane; p.x = nx; p.z = nz; p.th = Math.atan2(g.ux * p.dir, g.uz * p.dir);
+    }
+    if (!moving && p.look !== undefined && p.mode === 'seg') p.th = p.look;
+    // oyuncuya çarpma: kenara çekil, oyuncuyu da hafif it
+    const hx = p.x - H.x, hz = p.z - H.z, hd = Math.hypot(hx, hz);
+    if (hd < .85 && hd > 1e-3) { const push = (.85 - hd); p.x += hx / hd * push * .6; p.z += hz / hd * push * .6; { const nx = H.x - hx / hd * push * .4, nz = H.z - hz / hd * push * .4; if (walkable(nx, nz)) { H.x = nx; H.z = nz; } } if (p.mode === 'seg') p.lane = Math.max(-(p.sg.w - 1.6) / 2, Math.min((p.sg.w - 1.6) / 2, p.lane + (p.lane >= 0 ? 1 : -1) * push)); }
+    p.h += Math.atan2(Math.sin(p.th - p.h), Math.cos(p.th - p.h)) * Math.min(1, dt * 8);
+    p.ph += dt * (moving ? p.v * 2.9 : 0);
+    const sw = moving ? Math.sin(p.ph) * .6 : 0, bob = moving ? Math.abs(Math.cos(p.ph)) * .05 : Math.sin(t * 1.6 + i) * .006;
+    RQ.setFromAxisAngle(UP, p.h); ROOT.compose(V.set(p.x, bob, p.z), RQ, S1.set(p.s, p.s, p.s));
+    const R = ROOT.clone();
+    setPart(torso, i, R, 0, 1.0, 0, moving ? .06 : 0); setPart(head, i, R, 0, 1.6, 0, 0); setPart(hair, i, R, 0, 1.64, -.02, 0);
+    setPart(leg, i, R, -.13, .72, 0, sw); setPart(legR, i, R, .13, .72, 0, -sw);
+    setPart(arm, i, R, -.38, 1.3, 0, -sw * .8, -.08); setPart(armR, i, R, .38, 1.3, 0, sw * .8, .08);
+    if (p.hasBag) setPart(bag, i, R, .4, 1.3, 0, sw * .8, .08); else { M.makeScale(0, 0, 0); bag.setMatrixAt(i, M); }
+  }
+  for (const m of [torso, head, hair, leg, legR, arm, armR, bag]) m.instanceMatrix.needsUpdate = true;
+});

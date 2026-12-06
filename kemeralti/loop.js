@@ -1,5 +1,6 @@
 // Kemeraltı teslimat döngüsü: dükkândan al → müşteriye götür → ₺ kazan → kıyafet aç
 import * as THREE from '../js/three.module.min.js';
+import { initCrowd, crowdGatesChanged } from './crowd.js';
 import { CTRL, CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart } from './k.js';
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -219,7 +220,7 @@ function openGates(lv, fx) {
   for (const gt of GATES) if (!gt.open && gt.lv <= lv) {
     gt.open = true; gt.solids.forEach(c => { const i = SOLIDS.indexOf(c); if (i >= 0) SOLIDS.splice(i, 1); });
     if (!fx) { gt.G.visible = false; continue; }
-    const p = gt.G.position; burst(p.x, 1.2, p.z, 40); let t = 0;
+    crowdGatesChanged(); const p = gt.G.position; burst(p.x, 1.2, p.z, 40); let t = 0;
     const iv = setInterval(() => { t += .05; gt.G.scale.y = Math.max(.01, 1 - t * 1.8); gt.G.position.y = -t * .4; if (t > .6) { gt.G.visible = false; clearInterval(iv); } }, 30);
   }
 }
@@ -608,7 +609,7 @@ TICKS.push((dt, t) => {
   if (dl < (L.kind === 'cust' || (L.kind === 'sleg' && L.who) ? 2.1 : 1.8)) arrive();
 });
 
-openGates(lvOf(S.xp).lv, false);
+openGates(lvOf(S.xp).lv, false); initCrowd(GATES);
 setOnStart(() => {
   const off = offlineIncome(); S.shown = S.tl - off;
   audio(); $('wallet').hidden = false; lvEl.hidden = false; money(); walletSub(); lvHud();
