@@ -20,7 +20,7 @@ const TXT = {
   tr: { kick: 'İzmir · Kordon · Ücretsiz yarış', sub: 'Gün batımında Kordon boyunca yarış. Pisti, saati ve rakipleri sen seçmiyorsun: çark seçiyor.',
     snd: 'Ses', on: 'Açık', off: 'Kapalı', hint: 'veya Enter', iRace: 'Pist', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Yarış', iModeV: 'Çark seçer', iSpins: 'Çevirme', rank: 'Sıra', nosK: 'Shift', time: 'Süre',
     start: 'Çarkı çevir', go2: 'Yarışa başla', spinK: 'Şansına ne çıkarsa', spinT: 'Bugünkü yarışın…', rRace: 'Pist', rTime: 'Saat', rLvl: 'Rakipler', rareL: '★ NADİR ★', same: 'Aynı yarışı tekrarla', quality: 'Grafik', q0: 'Düşük', q1: 'Orta', q2: 'Yüksek', lang: 'Dil', loading: 'Kordon yükleniyor…',
-    keys: 'W/↑ gaz · S/↓ fren · A D/← → direksiyon · Boşluk drift · Shift nitro · C kamera · R piste dön · P duraklat', nosFull: 'NİTRO HAZIR', drift: 'DRİFT', near: 'YAKIN GEÇİŞ', air: 'UÇUŞ', td: 'TAKEDOWN!', crash: 'ÇARPIŞMA', act: 'Takedown · yakın geçiş',
+    keys: 'W/↑ gaz · S/↓ fren · A D/← → direksiyon · Boşluk drift · Shift nitro · C kamera · R piste dön · P duraklat', nosFull: 'NİTRO HAZIR', drift: 'DRİFT', near: 'YAKIN GEÇİŞ', air: 'UÇUŞ', td: 'TAKEDOWN!', crash: 'ÇARPIŞMA', act: 'Takedown · yakın geçiş', smash: 'Devrilen obje',
     paused: 'Duraklatıldı', resume: 'Devam', restart: 'Yeniden başla', finish: 'Yarış bitti', again: 'Yeniden çevir',
     full: 'TAM OYUN · YAKINDA', fullGo: 'TAM OYUNU GÖR', demoNote: 'Bu bir tarayıcı demosu. Tam oyun Unreal Engine 5 ile, tüm İzmir merkezinde yarışlarla geliyor.',
     you: 'Sen', top: 'Top speed', best: 'En iyi süre', newRec: 'Yeni rekor!', place: ['1.', '2.', '3.', '4.'],
@@ -29,7 +29,7 @@ const TXT = {
   en: { kick: 'İzmir · Kordon · Free racing', sub: 'Race the Kordon seafront at sunset. You don\'t pick the track, the time or your rivals: the wheel does.',
     snd: 'Sound', on: 'On', off: 'Off', hint: 'or Enter', iRace: 'Track', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Race', iModeV: 'The wheel picks', iSpins: 'Spins', rank: 'Pos', nosK: 'Shift', time: 'Time',
     start: 'Spin the wheel', go2: 'Start race', spinK: 'Luck decides', spinT: 'Your race is…', rRace: 'Track', rTime: 'Time', rLvl: 'Rivals', rareL: '★ RARE ★', same: 'Retry same race', quality: 'Graphics', q0: 'Low', q1: 'Medium', q2: 'High', lang: 'Language', loading: 'Loading Kordon…',
-    keys: 'W/↑ throttle · S/↓ brake · A D/← → steer · Space drift · Shift nitro · C camera · R reset · P pause', nosFull: 'NITRO READY', drift: 'DRIFT', near: 'NEAR MISS', air: 'BIG AIR', td: 'TAKEDOWN!', crash: 'CRASH', act: 'Takedowns · near misses',
+    keys: 'W/↑ throttle · S/↓ brake · A D/← → steer · Space drift · Shift nitro · C camera · R reset · P pause', nosFull: 'NITRO READY', drift: 'DRIFT', near: 'NEAR MISS', air: 'BIG AIR', td: 'TAKEDOWN!', crash: 'CRASH', act: 'Takedowns · near misses', smash: 'Objects smashed',
     paused: 'Paused', resume: 'Resume', restart: 'Restart', finish: 'Race finished', again: 'Spin again',
     full: 'FULL GAME · COMING SOON', fullGo: 'SEE THE FULL GAME', demoNote: 'This is a browser demo. The full game is being built in Unreal Engine 5 with races across central İzmir.',
     you: 'You', top: 'Top speed', best: 'Best time', newRec: 'New record!', place: ['1st', '2nd', '3rd', '4th'],
@@ -1194,7 +1194,7 @@ function resetRace() {
   ais.forEach(a => { a.vmaxR = a.vmax * RUN.lvl.k * (0.97 + Math.random() * .05); });
   raceT = 0; endShown = false; crowdExcite = 0; lastLap = 1; player.widx = 0;
   cars.forEach(c => { c.y = 0; c.vy = 0; c.air = 0; c.pitch = 0; c.wreck = 0; c.spin = 0; c.spinV = 0; });
-  player.dm = 0; NOS.v = .35; NOS.on = 0; NOS.fx = 0; Object.assign(ACT, { td: 0, nm: 0, air: 0, drift: 0 }); $('pops').innerHTML = '';
+  player.dm = 0; NOS.v = .35; NOS.on = 0; NOS.fx = 0; Object.assign(ACT, { td: 0, nm: 0, air: 0, drift: 0, smash: 0 }); $('pops').innerHTML = '';
   cars.forEach(placeCar); trafficReset(); propsReset();
 }
 function placeCar(c) {
@@ -1624,7 +1624,7 @@ const PROPS = [];
 const _pq = new THREE.Quaternion(), _pw = new THREE.Quaternion(), _pv = new THREE.Vector3(), _pax = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 function addProp(obj, x, z, ry, he, m, opt = {}) {
   obj.position.set(x, (opt.y0 || 0) + he[1], z); obj.rotation.y = ry; obj.traverse(o => { if (o.isMesh) { o.castShadow = Q > 0; o.receiveShadow = true; } }); scene.add(obj);
-  const p = { obj, he, m, r: opt.r || Math.max(he[0], he[2]) + .15, v: new THREE.Vector3(), w: new THREE.Vector3(), awake: 0, grp: opt.grp, home: [obj.position.clone(), obj.quaternion.clone()], big: opt.big };
+  const p = { obj, he, m, ball: opt.ball, r: opt.r || Math.max(he[0], he[2]) + .15, v: new THREE.Vector3(), w: new THREE.Vector3(), awake: 0, grp: opt.grp, home: [obj.position.clone(), obj.quaternion.clone()], big: opt.big };
   PROPS.push(p); return p;
 }
 // duba
@@ -1656,6 +1656,10 @@ function buildProps() {
   const spots = []; for (let s = START_R + 260; s < START_R + LOOP_L - 100; s += 330) spots.push(s);
   spots.forEach((s, n) => { if (RAMPS.some(R => Math.abs(((s - R.s) % LOOP_L + LOOP_L) % LOOP_L) < 40)) return; for (let k = -60; k <= 60; k += 10) if (Math.abs(curvAt(s + k)) > .004) return; const d = n % 2 ? -2.9 : 2.9; const base = rat(s, d), grp = {};
     [[-1, 0], [0, 0], [1, 0], [-.5, 1], [.5, 1], [0, 2]].forEach(([i, j]) => { const x = base.x - Math.cos(base.h) * i * .95, z = base.z + Math.sin(base.h) * i * .95; addProp(new THREE.Mesh(CRATE_G, CRATE_M), x, z, base.h + (Math.random() - .5) * .1, [.45, .45, .45], 15, { y0: j * .9, grp }); }); });
+  // dev plaj topları: yol kenarında, çarpınca zıplayıp yuvarlanır
+  { const BT = canvasTex(256, 128, g => { const C = ['#ff5b1f', '#ffffff', '#1f8bff', '#ffc21f', '#ffffff', '#2ec4b6']; C.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 256 / 6, 0, 256 / 6 + 1, 128); }); }, false);
+    const BG = new THREE.SphereGeometry(.6, 20, 14), BM = realMat(new THREE.MeshStandardMaterial({ map: BT, roughness: .35 }));
+    for (let s = START_S + 140, n = 0; s < TURN_K - 80; s += 260, n++) { const p = at(s, (n % 2 ? -1 : 1) * (ROAD - 1.3)); addProp(new THREE.Mesh(BG, BM), p.x, p.z, Math.random() * 6, [.6, .6, .6], 3, { ball: 1, r: .65 }); } }
   // dev İZMİR harfleri: start düzlüğünde, deniz tarafı kaldırım kenarı
   const LM = [0xff5b1f, 0xffffff, 0x1f8bff, 0xffffff, 0xff5b1f].map(c => realMat(new THREE.MeshStandardMaterial({ color: c, roughness: .35, metalness: .05 })));
   [['I', 1], ['Z'], ['M'], ['I', 1], ['R']].forEach(([ch, dot], i) => { const g = letterGeo(ch, dot); const bb = g.boundingBox, he = [(bb.max.x - bb.min.x) / 2, (bb.max.y - bb.min.y) / 2, .23];
@@ -1681,7 +1685,8 @@ function propsTick(dt) {
     // zemin: kutunun yukarı izdüşümü
     _pax[0].set(1, 0, 0).applyQuaternion(p.obj.quaternion); _pax[1].set(0, 1, 0).applyQuaternion(p.obj.quaternion); _pax[2].set(0, 0, 1).applyQuaternion(p.obj.quaternion);
     const hUp = Math.abs(_pax[0].y) * p.he[0] + Math.abs(_pax[1].y) * p.he[1] + Math.abs(_pax[2].y) * p.he[2];
-    if (o.y < hUp) { o.y = hUp; if (p.v.y < 0) p.v.y *= -.28; const fr = 1 - Math.min(1, 3.2 * dt); p.v.x *= fr; p.v.z *= fr;
+    if (p.ball) { const hb = p.he[1]; if (o.y < hb) { o.y = hb; if (p.v.y < 0) p.v.y *= -.62; const fr = 1 - Math.min(1, .6 * dt); p.v.x *= fr; p.v.z *= fr; p.w.set(p.v.z / hb, 0, -p.v.x / hb); if (p.v.lengthSq() < .02 && Math.abs(p.v.y) < .2) { p.still = (p.still || 0) + dt; if (p.still > 1) p.awake = 0; } else p.still = 0; } }
+    else if (o.y < hUp) { o.y = hUp; if (p.v.y < 0) p.v.y *= -.28; const fr = 1 - Math.min(1, 3.2 * dt); p.v.x *= fr; p.v.z *= fr;
       // en dik ekseni dünyanın yukarısına hizala (yere yatsın)
       let bi = 0, bv = 0; for (let i = 0; i < 3; i++) if (Math.abs(_pax[i].y) / p.he[i] > bv) { bv = Math.abs(_pax[i].y) / p.he[i]; bi = i; }
       const a = _pax[bi].multiplyScalar(Math.sign(_pax[bi].y) || 1); _pv.set(0, 1, 0).cross(a).multiplyScalar(-1); p.w.addScaledVector(_pv, 14 * dt); p.w.multiplyScalar(1 - Math.min(1, 4 * dt));
@@ -1699,7 +1704,7 @@ const sparks = []; const sparkM = new THREE.MeshBasicMaterial({ color: 0xffc04a 
 const sparkG = new THREE.BoxGeometry(.06, .06, .3);
 function spark(x, z) { for (let i = 0; i < 2; i++) { const m = sparks.find(s => !s.visible) || (sparks.length < 60 ? (() => { const s = new THREE.Mesh(sparkG, sparkM); scene.add(s); sparks.push(s); return s; })() : null); if (!m) return; m.visible = true; m.position.set(x + (Math.random() - .5), .5, z + (Math.random() - .5)); m.userData = { vx: (Math.random() - .5) * 8, vy: 2 + Math.random() * 4, vz: (Math.random() - .5) * 8, l: .4 }; } }
 // toz bulutu (Bruno tarzı yumuşak puf)
-const dusts = [], dustG = new THREE.IcosahedronGeometry(.5, 0), dustM = new THREE.MeshLambertMaterial({ color: 0xf4efe6, transparent: true, opacity: .8, depthWrite: false, flatShading: true });
+const dusts = [], dustG = new THREE.IcosahedronGeometry(.5, 2), dustM = new THREE.MeshBasicMaterial({ color: 0xfaf4ea, transparent: true, opacity: .8, depthWrite: false });
 function dust(x, y, z, n = 5, sz = 1) { for (let i = 0; i < n; i++) { const m = dusts.find(p => !p.visible) || (dusts.length < 50 ? (() => { const p = new THREE.Mesh(dustG, dustM.clone()); scene.add(p); dusts.push(p); return p; })() : null); if (!m) return; m.visible = true; m.position.set(x + (Math.random() - .5) * sz, y + Math.random() * .4, z + (Math.random() - .5) * sz); m.scale.setScalar(.3 * sz); m.userData = { vx: (Math.random() - .5) * 3, vy: 1 + Math.random() * 1.5, vz: (Math.random() - .5) * 3, l: .7 + Math.random() * .3, l0: 1, s: sz }; } }
 function dustTick(dt) { for (const p of dusts) { if (!p.visible) continue; const u = p.userData; u.l -= dt; if (u.l <= 0) { p.visible = false; continue; } p.position.x += u.vx * dt; p.position.y += u.vy * dt; p.position.z += u.vz * dt; u.vx *= 1 - 2 * dt; u.vz *= 1 - 2 * dt; u.vy *= 1 - 2 * dt; const k = 1 - u.l; p.scale.setScalar((.3 + k * 1.4) * u.s); p.material.opacity = .8 * u.l; p.rotation.y += dt; } }
 function sparkTick(dt) { dustTick(dt); sparks.forEach(s => { if (!s.visible) return; const u = s.userData; u.vy -= 20 * dt; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; u.l -= dt; if (u.l <= 0 || s.position.y < 0) s.visible = false; }); }
@@ -1982,7 +1987,7 @@ function finishRace() {
     state = 'end'; show('hud', 0); show('touch', 0); show('top', 0); show('end', 1);
     $('eTitle').textContent = T('titles')[pos - 1]; $('ePos').textContent = pos + (LANG === 'tr' ? '.' : ['st', 'nd', 'rd', 'th'][pos - 1]); $('eRace').textContent = RUN.race[LANG];
     const rows = st.map((c, i) => `<span class="${c === player ? 'me' : ''}">${T('place')[i]} &nbsp;${c === player ? T('you') : c.name}</span><span class="${c === player ? 'me' : ''}">${c.finished ? fmtT(c.ft) : '—'}</span>`).join('');
-    $('eStats').innerHTML = rows + `<span>${T('topS')}</span><span>${Math.round(player.top)} ${T('kmh')}</span>` + `<span>${T('act')}</span><span>${ACT.td} · ${ACT.nm}</span>` + (rec ? `<span class="rec">+ ${T('newRec')}</span>` : `<span>${T('best')}</span><span>${fmtT(best)}</span>`);
+    $('eStats').innerHTML = rows + `<span>${T('topS')}</span><span>${Math.round(player.top)} ${T('kmh')}</span>` + `<span>${T('act')}</span><span>${ACT.td} · ${ACT.nm}</span>` + `<span>${T('smash')}</span><span>${ACT.smash || 0}</span>` + (rec ? `<span class="rec">+ ${T('newRec')}</span>` : `<span>${T('best')}</span><span>${fmtT(best)}</span>`);
     showBest();
   }, 2200);
 }
