@@ -1639,6 +1639,15 @@ const CRATE_G = new THREE.BoxGeometry(.9, .9, .9), CRATE_M = realMat(new THREE.M
 const FONT = { I: ['.###.', '..#..', '..#..', '..#..', '..#..', '..#..', '.###.'], Z: ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'], M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'], R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'] };
 function letterGeo(ch, dot) { const px = .3, L = []; const rows = FONT[ch]; rows.forEach((row, j) => [...row].forEach((c, i) => { if (c === '#') L.push(new THREE.BoxGeometry(px, px, .45).translate((i - 2) * px, (6 - j) * px, 0)); })); if (dot) L.push(new THREE.BoxGeometry(px, px, .45).translate(0, 8 * px, 0)); const g = mergeGeometries(L); g.computeBoundingBox(); g.center(); return g; }
 function buildProps() {
+  // start ve dönüş öncesi: yolun üstünden geçen renkli bayrak dizileri (şenlik havası)
+  { const tri = [], col = [], C = [0xff5b1f, 0xffffff, 0x1f8bff, 0xffc21f, 0xe63946, 0x2ec4b6].map(c => new THREE.Color(c));
+    const lines = [START_S - 10, START_S + 18, START_S + 46, TURN_K - 60, TURN_A + 40];
+    for (const s0 of lines) { const A = at(s0, -ROAD - 1.5), B = at(s0 + 3, ROAD + 1.5); const n = 26;
+      for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = lerp(A.x, B.x, t), z = lerp(A.z, B.z, t), y = 6.4 - Math.sin(t * Math.PI) * 1.2, dx = (B.x - A.x) / n * .42, dz = (B.z - A.z) / n * .42, c = C[k % C.length];
+        tri.push(x - dx, y, z - dz, x + dx, y, z + dz, x, y - .62, z); for (let q = 0; q < 3; q++) col.push(c.r, c.g, c.b); }
+      for (const P of [A, B]) mesh(new THREE.CylinderGeometry(.07, .09, 6.6, 8), new THREE.MeshLambertMaterial({ color: 0xf2efe8 }), P.x, 3.3, P.z); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+    const fm = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); fm.castShadow = Q > 0; scene.add(fm); }
   // rampaların iki yanına duba dizisi
   for (const R of RAMPS) for (const dd of [R.d0 - .9, R.d1 + .9]) for (let k = 0; k < 4; k++) { const p = rat(R.s - 4 + k * 4.5, dd); addProp(new THREE.Mesh(CONE_G, CONE_M), p.x, p.z, p.h, [.28, .39, .28], 4); }
   // dönüş göbeklerinin etrafında duba halkası
@@ -1662,7 +1671,7 @@ function propsTick(dt) {
       const vn = (cvx - p.v.x) * nx + (cvz - p.v.z) * nz; o.x += nx * (rr - dist); o.z += nz * (rr - dist); if (vn <= 0) continue;
       const k = p.big ? 1.15 : 1.55; wakeProp(p); p.v.x += nx * vn * k + cvx * .25; p.v.z += nz * vn * k + cvz * .25; p.v.y = Math.min(p.v.y + (p.big ? 1.5 : 2.2) + vn * (p.big ? .14 : .3), p.big ? 7 : 11);
       p.w.set((Math.random() - .5) * vn * .9, (Math.random() - .5) * vn * .6, (Math.random() - .5) * vn * .9);
-      if (c === player) { const f = 1 - clamp(p.m / CAR.m * 1.2, 0, .12); c.vx *= f; c.vz *= f; if (vn > 4) { dust(o.x, .2, o.z, p.big ? 7 : 4, p.big ? 1.6 : .9); bump = Math.min(1, bump + (p.big ? .5 : .15)); hitSnd(p.big ? 14 : 5); ACT.smash = (ACT.smash || 0) + 1; if (p.big) pop('İZMİR!', '+NITRO', 'td'); gainNos(p.big ? .08 : .02); } }
+      if (c === player) { const f = 1 - clamp(p.m / CAR.m * 1.2, 0, .12); c.vx *= f; c.vz *= f; if (vn > 4) { dust(o.x, .2, o.z, p.big ? 7 : 4, p.big ? 1.6 : .9); bump = Math.min(1, bump + (p.big ? .5 : .15)); bonk(p.big ? 1 : .5); ACT.smash = (ACT.smash || 0) + 1; if (p.big) pop('İZMİR!', '+NITRO', 'td'); gainNos(p.big ? .08 : .02); } }
     } }
   // hareket
   for (const p of PROPS) { if (!p.awake) continue; const o = p.obj.position;
@@ -1829,6 +1838,7 @@ function audioInit() {
   const sq = AC.createBufferSource(); sq.buffer = buf; sq.loop = true; sq.playbackRate.value = .9; const sf = AC.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 1900; sf.Q.value = 9; squealG = AC.createGain(); squealG.gain.value = 0; sq.connect(sf).connect(squealG).connect(master); sq.start();
   const ns = AC.createBufferSource(); ns.buffer = buf; ns.loop = true; const nf = AC.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = 2400; nosG = AC.createGain(); nosG.gain.value = 0; ns.connect(nf).connect(nosG).connect(master); ns.start();
 }
+function bonk(k) { if (!AC || muted) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(320 - k * 140 + Math.random() * 60, t); o.frequency.exponentialRampToValueAtTime(110 - k * 40, t + .18); g.gain.setValueAtTime(.18 * k + .06, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g).connect(master); o.start(t); o.stop(t + .24); }
 function hitSnd(v) { if (!AC || muted) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(120, AC.currentTime); o.frequency.exponentialRampToValueAtTime(40, AC.currentTime + .25); g.gain.setValueAtTime(clamp(v / 20, .05, .4), AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + .3); o.connect(g).connect(master); o.start(); o.stop(AC.currentTime + .3); }
 function beep(f, d = .15, type = 'square', v = .25) { if (!AC || muted) return; const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + d); o.connect(g).connect(master); o.start(); o.stop(AC.currentTime + d); }
 function audioTick(inp) {
