@@ -181,6 +181,19 @@ const AW_M = AWN.map(([a, b]) => tm(0xffffff, { map: canvasTex(64, 64, (g, w, h)
 const GOODS = [0xe9c46a, 0xd96c9a, 0xd08a6a, 0x9baa6b, 0xc0392b, 0xf2e6d0, 0x6f9fb3];
 const SHOP_SPOTS = [];
 const BG_PINK = tm(0xd96c9a), BG_LEAF = tm(0x7f9a5a), BG_GEO = [new THREE.IcosahedronGeometry(.42, 0), new THREE.IcosahedronGeometry(.32, 0), new THREE.IcosahedronGeometry(.26, 0)]; // dükkân kapıları: teslimat/alış noktaları için
+// dükkânın önüne taşan mallar: dükkân türüne göre (Kemeraltı hissi)
+const SPICE = [0xc0392b, 0xe9a23b, 0x8a4a2a, 0x7f9a5a, 0xd9762b, 0xf2d16b], COPPER = tm(0xc8743a), COPPER2 = tm(0xa85a2a), WOOD = tm(0xb98a5e), WOOD2 = tm(0x8a6a4f), NAZAR = [tm(0x2f6fb3), tm(0xf7f4ee), tm(0x7fb3d9)];
+const CLOTH_D = [0xd96c9a, 0x6f9fb3, 0xe9c46a, 0x9baa6b].map(c => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, side: THREE.DoubleSide }));
+const G_SPH = new THREE.SphereGeometry(.16, 8, 6), G_DISC = new THREE.CylinderGeometry(.11, .11, .04, 10).rotateX(Math.PI / 2), G_SACK = new THREE.CylinderGeometry(.27, .32, .5, 10), G_MOUND = new THREE.ConeGeometry(.27, .26, 10), G_SHIRT = new THREE.BoxGeometry(.46, .62, .06);
+function nazarString(G, x, fz, n) { for (let q = 0; q < n; q++) { const d = addMesh(G_DISC, NAZAR[q % 3], x, 2.25 - q * .26, fz + 1.05, 0, G); d.scale.setScalar(q % 3 === 0 ? 1 : .7); } }
+function crates(G, w, fz) { for (let k = -1; k <= 1; k += 2) { if (rnd() < .25) continue; const cx = k * w * .25; box(1.1, .5, .6, WOOD, cx, .25, fz + .55, 0, G); const gc = tm(pick(GOODS)); for (let q = 0; q < 6; q++) addMesh(G_SPH, gc, cx - .38 + (q % 4) * .25, .6 + Math.floor(q / 4) * .12, fz + .55 + (q % 2) * .14 - .07, 0, G); } }
+function goods(G, kind, w, fz) {
+  if (kind === 'BAHARAT' || kind === 'AKTAR') { const n = Math.max(3, Math.floor(w / .75)); for (let q = 0; q < n; q++) { const x = -w * .4 + q * (w * .8 / (n - 1)); addMesh(G_SACK, tm(0xd8c3a0), x, .25, fz + .6 + (q % 2) * .18, 0, G); addMesh(G_MOUND, tm(SPICE[q % SPICE.length]), x, .62, fz + .6 + (q % 2) * .18, 0, G); } for (let q = 0; q < 4; q++) addMesh(new THREE.BoxGeometry(.18, .5, .18), tm(pick(SPICE)), -w * .38 + q * .3, 2.15, fz + .9, 0, G); }
+  else if (kind === 'BAKIRCI' || kind === 'ZÜCCACİYE') { box(w * .7, .08, .8, WOOD2, 0, .8, fz + .6, 0, G); for (const sx of [-1, 1]) box(.08, .8, .08, WOOD2, sx * w * .33, .4, fz + .6, 0, G); for (let q = 0; q < 6; q++) { const x = -w * .3 + q * w * .12; if (q % 2) addMesh(new THREE.CylinderGeometry(.2, .16, .32, 12), COPPER, x, 1, fz + .6, 0, G); else addMesh(new THREE.SphereGeometry(.2, 10, 8, 0, 6.3, 0, 1.9), COPPER2, x, 1.02, fz + .6, 0, G); } for (let q = 0; q < 4; q++) { const x = -w * .3 + q * w * .2; addMesh(new THREE.CylinderGeometry(.16, .12, .24, 10), q % 2 ? COPPER : COPPER2, x, 2.05, fz + 1, 0, G); } for (let q = 0; q < 3; q++) addMesh(new THREE.CylinderGeometry(.3, .3, .05, 14).rotateX(Math.PI / 2), COPPER, -w * .42 + q * .1, 1.2 + q * .1, fz + .12, 0, G); }
+  else if (kind === 'KUMAŞ' || kind === 'TERZİ') { const L = Math.min(w * .7, 3); for (const sx of [-1, 1]) box(.06, 1.9, .06, darkM, sx * L / 2, .95, fz + .75, 0, G); box(L, .05, .05, darkM, 0, 1.88, fz + .75, 0, G); const n = Math.floor(L / .42); for (let q = 0; q < n; q++) { const sh = addMesh(G_SHIRT, tm(pick([0xd96c9a, 0x6f9fb3, 0xe9c46a, 0x9baa6b, 0xf6efe2, 0xc96f6f, 0xb79ac4])), -L / 2 + .25 + q * (L - .5) / Math.max(1, n - 1), 1.5, fz + .75, Math.PI / 2 * .15, G); } for (let q = 0; q < 3; q++) addMesh(new THREE.PlaneGeometry(.6, 1.7), pick(CLOTH_D), -w * .35 + q * .5, 1.4, fz + .12, 0, G); }
+  else if (kind === 'TESBİH' || kind === 'KUYUMCU' || kind === 'OYUNCAK') { for (let q = 0; q < 5; q++) nazarString(G, -w * .36 + q * w * .18, fz, 4 + (q % 3)); box(w * .6, .7, .5, tm(0xe9e1d2), 0, .35, fz + .5, 0, G); for (let q = 0; q < 8; q++) addMesh(G_SPH, kind === 'OYUNCAK' ? tm(pick(GOODS)) : NAZAR[q % 3], -w * .25 + q * w * .07, .78, fz + .5, 0, G); }
+  else { crates(G, w, fz); if (rnd() < .4) for (let q = 0; q < 2; q++) nazarString(G, (q ? 1 : -1) * w * .4, fz, 5); if ((kind === 'ÇAY OCAĞI' || kind === 'KAHVECİ' || kind === 'LOKANTA') && w > 5) { for (let q = 0; q < 3; q++) box(.34, .42, .34, WOOD2, -w * .2 + q * .6, .21, fz + 1.05, 0, G); } }
+}
 function building(x, z, ry, w, d, h, shopI) {
   const G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = ry; STAT.add(G);
   const fm = pick(FACADES); const b = box(w, h, d, [fm, fm, parM, parM, fm, fm], 0, h / 2, 0, 0, G);
@@ -197,7 +210,7 @@ function building(x, z, ry, w, d, h, shopI) {
   addMesh(awG, aw, 0, 2.66, fz + .57, 0, G);
   addMesh(new THREE.PlaneGeometry(w * .9, .28), aw, 0, 2.27, fz + 1.12, 0, G);
   // mallar: kasalar + renkli toplar (meyve/baharat)
-  if (rnd() < .75) for (let k = -1; k <= 1; k += 2) { if (rnd() < .3) continue; const cx = k * w * .25; box(1.1, .5, .6, tm(0xb98a5e), cx, .25, fz + .55, 0, G); const gc = tm(pick(GOODS)); for (let q = 0; q < 4; q++) addMesh(new THREE.SphereGeometry(.16, 8, 6), gc, cx - .36 + q * .24, .58, fz + .55 + (q % 2) * .12 - .06, 0, G); }
+  goods(G, SHOPS[si], w, fz);
   // begonvil: duvardan sarkan pembe çiçek kümesi (Ege sokağı)
   if (rnd() < .38) { const side = rnd() < .5 ? -1 : 1, bx = side * (w / 2 - .5), top = Math.min(h - .4, 6.5);
     for (let q = 0; q < 9; q++) { const yy = top - rnd() * (top - 2.9), xx = bx + (rnd() - .5) * 1.4 - side * rnd() * .6; addMesh(BG_GEO[q % 3], q % 4 === 0 ? BG_LEAF : BG_PINK, xx, yy, fz + .2 + rnd() * .25, rnd() * 3, G); }
@@ -259,9 +272,9 @@ for (let z = PLAZA.z0 + 1; z < PLAZA.z1 - 1;) { const w = 6 + rnd() * 3, d = 9, 
   const cloth = [0xd96c9a, 0xa8d5e2, 0xe9c46a, 0x9baa6b, 0xf6efe2].map(c => tm(c, { side: THREE.DoubleSide }));
   for (const s of STREETS) for (let i = 0; i < s.p.length - 1; i++) {
     const [ax, az] = s.p[i], [bx, bz] = s.p[i + 1], L = Math.hypot(bx - ax, bz - az), r = Math.atan2(bx - ax, bz - az);
-    for (let t = 5; t < L - 3; t += 9) { const x = ax + (bx - ax) * t / L, z = az + (bz - az) * t / L; if (Math.hypot(x - TOWER.x, z - TOWER.z) < 20) continue;
-      const g = new THREE.PlaneGeometry(s.w + 1.2, 1.6).rotateX(-Math.PI / 2); const p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, -Math.cos(p.getX(k) / (s.w + 1.2) * Math.PI) * .35);
-      g.computeVertexNormals(); addMesh(g, pick(cloth), x, 5.6 + rnd() * .6, z, r); }
+    for (let t = 4, j = 0; t < L - 2; t += 3.4, j++) { const x = ax + (bx - ax) * t / L, z = az + (bz - az) * t / L; if (Math.hypot(x - TOWER.x, z - TOWER.z) < 20) continue;
+      const g = new THREE.PlaneGeometry(s.w + 1.6, 2.4).rotateX(-Math.PI / 2); const p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, -Math.cos(p.getX(k) / (s.w + 1.2) * Math.PI) * .35);
+      g.computeVertexNormals(); addMesh(g, cloth[j % cloth.length], x, 5.2 + (j % 2) * .35, z, r); }
   }
 }
 // birleştir: malzemeye göre tek mesh (çizim çağrısı az → telefonda akıcı)
