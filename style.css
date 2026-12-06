@@ -201,3 +201,6 @@ body:not(.inMenu) #credit{display:none}
 @media (orientation:portrait){#touch #tO{right:0;bottom:calc(100% + 12px)}}
 #touch #tN{border-color:#ffc61a;color:#ffc61a}
 @media (prefers-reduced-motion:reduce){.pop{animation:none}}
+/* serbest sürüş: yarış göstergeleri gizli */
+body.roam #hudL, body.roam #prog { display: none; }
+#bRace { margin-left: 10px; }

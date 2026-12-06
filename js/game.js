@@ -17,18 +17,18 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- dil ----------
 const TXT = {
-  tr: { kick: 'İzmir · Kordon · Ücretsiz yarış', sub: 'Kordon boyunca yarış, dubaları ve dev İZMİR harflerini dağıt. Pisti, saati ve rakipleri sen seçmiyorsun: çark seçiyor.',
+  tr: { kick: 'İzmir · Kordon · Ücretsiz oyun', sub: 'Kordon\'da, Alsancak sokaklarında istediğin gibi dolaş. Dubaları, dev İZMİR harflerini dağıt. Yarış istersen çarkı çevir.',
     snd: 'Ses', on: 'Açık', off: 'Kapalı', hint: 'veya Enter', iRace: 'Pist', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Yarış', iModeV: 'Çark seçer', iSpins: 'Çevirme', rank: 'Sıra', nosK: 'Shift', time: 'Süre',
-    start: 'Çarkı çevir', go2: 'Yarışa başla', spinK: 'Şansına ne çıkarsa', spinT: 'Bugünkü yarışın…', rRace: 'Pist', rTime: 'Saat', rLvl: 'Rakipler', rareL: '★ NADİR ★', same: 'Aynı yarışı tekrarla', quality: 'Grafik', q0: 'Düşük', q1: 'Orta', q2: 'Yüksek', lang: 'Dil', loading: 'Kordon yükleniyor…',
+    start: 'Sürmeye başla', race: 'Yarış (çark)', menuB: 'Ana menü', go2: 'Yarışa başla', spinK: 'Şansına ne çıkarsa', spinT: 'Bugünkü yarışın…', rRace: 'Pist', rTime: 'Saat', rLvl: 'Rakipler', rareL: '★ NADİR ★', same: 'Aynı yarışı tekrarla', quality: 'Grafik', q0: 'Düşük', q1: 'Orta', q2: 'Yüksek', lang: 'Dil', loading: 'Kordon yükleniyor…',
     keys: 'W/↑ gaz · S/↓ fren · A D/← → direksiyon · Boşluk drift · Shift nitro · H korna · C kamera · R piste dön · P duraklat', nosFull: 'NİTRO HAZIR', drift: 'DRİFT', near: 'YAKIN GEÇİŞ', air: 'UÇUŞ', td: 'TAKEDOWN!', crash: 'ÇARPIŞMA', act: 'Takedown · yakın geçiş', smash: 'Devrilen obje',
     paused: 'Duraklatıldı', resume: 'Devam', restart: 'Yeniden başla', finish: 'Yarış bitti', again: 'Yeniden çevir',
     full: 'TAM OYUN · YAKINDA', fullGo: 'TAM OYUNU GÖR', demoNote: 'Bu bir tarayıcı demosu. Tam oyun Unreal Engine 5 ile, tüm İzmir merkezinde yarışlarla geliyor.',
     you: 'Sen', top: 'Top speed', best: 'En iyi süre', newRec: 'Yeni rekor!', place: ['1.', '2.', '3.', '4.'],
     titles: ['Kordon\'un kralı.', 'Az kaldı.', 'Bir daha dene.', 'Rövanş?'], go: 'Git!', draft: 'RÜZGAR ARKASI',
     lm: { gun: 'Gündoğdu Meydanı', cum: 'Cumhuriyet Meydanı', pas: 'Pasaport İskelesi', kon: 'Konak Pier', saat: 'Saat Kulesi' }, wrong: 'TERS YÖN', kmh: 'km/s', topS: 'Maks. hız', posL: 'TUR', lapL: 'TUR', lastLap: 'SON TUR!' },
-  en: { kick: 'İzmir · Kordon · Free racing', sub: 'Race the Kordon seafront and smash cones and giant İZMİR letters. You don\'t pick the track, the time or your rivals: the wheel does.',
+  en: { kick: 'İzmir · Kordon · Free game', sub: 'Drive anywhere along the Kordon and the Alsancak streets. Smash cones and giant İZMİR letters. Want a race? Spin the wheel.',
     snd: 'Sound', on: 'On', off: 'Off', hint: 'or Enter', iRace: 'Track', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Race', iModeV: 'The wheel picks', iSpins: 'Spins', rank: 'Pos', nosK: 'Shift', time: 'Time',
-    start: 'Spin the wheel', go2: 'Start race', spinK: 'Luck decides', spinT: 'Your race is…', rRace: 'Track', rTime: 'Time', rLvl: 'Rivals', rareL: '★ RARE ★', same: 'Retry same race', quality: 'Graphics', q0: 'Low', q1: 'Medium', q2: 'High', lang: 'Language', loading: 'Loading Kordon…',
+    start: 'Start driving', race: 'Race (wheel)', menuB: 'Main menu', go2: 'Start race', spinK: 'Luck decides', spinT: 'Your race is…', rRace: 'Track', rTime: 'Time', rLvl: 'Rivals', rareL: '★ RARE ★', same: 'Retry same race', quality: 'Graphics', q0: 'Low', q1: 'Medium', q2: 'High', lang: 'Language', loading: 'Loading Kordon…',
     keys: 'W/↑ throttle · S/↓ brake · A D/← → steer · Space drift · Shift nitro · H horn · C camera · R reset · P pause', nosFull: 'NITRO READY', drift: 'DRIFT', near: 'NEAR MISS', air: 'BIG AIR', td: 'TAKEDOWN!', crash: 'CRASH', act: 'Takedowns · near misses', smash: 'Objects smashed',
     paused: 'Paused', resume: 'Resume', restart: 'Restart', finish: 'Race finished', again: 'Spin again',
     full: 'FULL GAME · COMING SOON', fullGo: 'SEE THE FULL GAME', demoNote: 'This is a browser demo. The full game is being built in Unreal Engine 5 with races across central İzmir.',
@@ -1237,6 +1237,7 @@ const RIVALS = [
 const player = { car: makeCar([0xf2782a, 0x17908c, 0x1f9e9a], { plate: '35 İZMİR', rim: 0x2b2b2b }), x: 0, z: 0, h: 0, vx: 0, vz: 0, steer: 0, idx: 0, s: 0, d: 0, top: 0, finished: false, ft: 0, name: 'you' };
 const ais = RIVALS.map(r => ({ ...r, car: makeCar(r.pal, r.opt), s: 0, d: 0, v: 0, lane: 0, finished: false, ft: 0, h: 0, x: 0, z: 0, idx: 0 }));
 const cars = [player, ...ais];
+let ROAM = false; // serbest sürüş: rakip yok, süre yok, bitiş yok
 let state = 'menu', raceT = 0, countT = 0, paused = false, endShown = false;
 
 function resetRace() {
@@ -1265,7 +1266,7 @@ addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   if (e.code === 'KeyR' && state === 'race') resetToTrack();
-  if (e.code === 'Enter' && state === 'menu') { if (!$('spin').hidden && !$('bGo').hidden) startGame(); else spin(); }
+  if (e.code === 'Enter' && state === 'menu') { if (!$('spin').hidden && !$('bGo').hidden) startGame(); else if ($('spin').hidden) startRoam(); }
 });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (state === 'race' || state === 'count') togglePause(true); });
@@ -1931,7 +1932,7 @@ function drawMini() {
   g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.stroke(miniPath);
   const dot = (s, col, r, ring) => { const p = rat(s, 0); const [X, Y] = MP(p.x, p.z); g.fillStyle = col; g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill(); if (ring) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, r + 5, 0, 7); g.stroke(); } };
   { const p = rat(START_R, 0), [X, Y] = MP(p.x, p.z); g.fillStyle = '#fff'; g.fillRect(X - 1.5, Y - 9, 3, 18); }
-  ais.forEach(a => dot(a.s, hex(a.color), 5)); dot(player.s, '#FF5B1F', 7, true);
+  if (!ROAM) ais.forEach(a => dot(a.s, hex(a.color), 5)); dot(player.s, '#FF5B1F', 7, true);
 }
 // analog gösterge (devir + dijital hız + vites)
 const gauge = $('gauge').getContext('2d');
@@ -1975,7 +1976,7 @@ const CPG = (() => { const mk = (op) => { const g = new THREE.Group(), m = new T
   return [mk(.75), mk(.25)]; })();
 let cpLast = -1;
 function cpTick(t) {
-  const on = state === 'race' && !player.finished; CPG.forEach(g => g.visible = on); if (!on) { cpLast = -1; return; }
+  const on = state === 'race' && !player.finished && !ROAM; CPG.forEach(g => g.visible = on); if (!on) { cpLast = -1; return; }
   const k = Math.floor((player.s - START_R) / CP_SP) + 1;
   if (cpLast >= 0 && k > cpLast) beep(880 + (k % 4) * 110, .12, 'sine', .12);
   cpLast = k;
@@ -1985,11 +1986,11 @@ function hudTick(dt) {
   const st = standings(); const pos = st.indexOf(player) + 1;
   const lap = clamp(Math.floor((player.s - START_R) / LOOP_L) + 1, 1, LAPS);
   $('pos').querySelector('b').textContent = lap; $('pos').querySelector('span').textContent = '/' + LAPS; $('posN').textContent = pos + '/4';
-  if (lap !== lastLap) { if (lap > 1 && state === 'race') { $('place').textContent = lap === LAPS ? T('lastLap') : T('lapL') + ' ' + lap + '/' + LAPS; $('place').classList.add('on'); lmT = 2.5; beep(660, .25, 'triangle'); } lastLap = lap; }
+  if (lap !== lastLap) { if (lap > 1 && state === 'race' && !ROAM) { $('place').textContent = lap === LAPS ? T('lastLap') : T('lapL') + ' ' + lap + '/' + LAPS; $('place').classList.add('on'); lmT = 2.5; beep(660, .25, 'triangle'); } lastLap = lap; }
   $('time').textContent = fmtT(raceT);
   const pr = clamp((player.s - START_R) / (FINISH_R - START_R), 0, 1); $('prog').querySelector('i').style.width = pr * 100 + '%';
-  $('draft').hidden = !draftOn || state !== 'race' || player.finished; $('draft').textContent = '» ' + T('draft') + ' «';
-  if (player.wrong) { $('draft').hidden = false; $('draft').textContent = '⚠ ' + T('wrong'); }
+  $('draft').hidden = !draftOn || state !== 'race' || player.finished || ROAM; $('draft').textContent = '» ' + T('draft') + ' «';
+  if (player.wrong && !ROAM) { $('draft').hidden = false; $('draft').textContent = '⚠ ' + T('wrong'); }
   // simge yaklaşınca isim göster
   if (!player.widx) { let b = 0, bd = 1e9; for (let i = 0; i <= N; i += 2) { const d = (PX[i] - player.x) ** 2 + (PZ[i] - player.z) ** 2; if (d < bd) { bd = d; b = i; } } player.widx = b; }
   player.widx = nearest(player.x, player.z, player.widx); const ws = player.widx * STEP;
@@ -2040,11 +2041,20 @@ function startGame() {
   curtainBusy = true; const c = $('curtain'); c.className = ''; void c.offsetWidth; c.className = 'in';
   setTimeout(() => { startGameNow(); c.className = 'out'; setTimeout(() => { c.className = ''; curtainBusy = false; }, 950); }, 720);
 }
-function startGameNow() {
+function startGameNow(roam) {
+  ROAM = !!roam; document.body.classList.toggle('roam', ROAM); ais.forEach(a => a.car.visible = !ROAM);
   audioInit(); resetRace(); camInit = false; document.body.classList.remove('inMenu'); slipAmt = 0; player.drift = 0; player.r = 0; player.gear = 1; player.shiftT = 0; player.rpm = 900; player.ax = 0;
   show('menu', 0); show('end', 0); show('pauseS', 0); show('spin', 0); show('hud', 1); show('top', 1); show('touch', isTouch);
   state = 'count'; countT = 3; lastBeep = 4; paused = false;
+  if (ROAM) { state = 'race'; $('count').hidden = true; }
 }
+function startRoam() {
+  if (curtainBusy) return; setRace(RACES[0]); if (!muted) audioInit();
+  if (REDUCED) return startGameNow(true);
+  curtainBusy = true; const c = $('curtain'); c.className = ''; void c.offsetWidth; c.className = 'in';
+  setTimeout(() => { startGameNow(true); c.className = 'out'; setTimeout(() => { c.className = ''; curtainBusy = false; }, 950); }, 720);
+}
+function toMenu() { paused = false; if (AC) AC.resume(); ROAM = false; document.body.classList.remove('roam'); ais.forEach(a => a.car.visible = true); show('pauseS', 0); show('hud', 0); show('touch', 0); show('top', 0); show('end', 0); show('spin', 0); show('menu', 1); document.body.classList.add('inMenu'); state = 'menu'; menuT = 4; }
 let lastBeep = 4;
 function countTick(dt) {
   countT -= dt; const n = Math.ceil(countT);
@@ -2083,8 +2093,8 @@ function tick() {
   if (state === 'count') { countTick(dt); }
   if (state === 'race' || state === 'end') {
     if (state === 'race' && !player.finished) raceT += dt;
-    const sub = 2; for (let k = 0; k < sub; k++) { if (state === 'race' || player.finished) stepPlayer(dt / sub, inp); ais.forEach(a => stepAI(a, dt / sub)); collide(); if (state === 'race') trafficHits(); }
-    cars.forEach(c => { if (!c.finished && c.s >= FINISH_R) { c.finished = true; c.ft = raceT + (c === player ? 0 : 0); if (c === player) finishRace(); } });
+    const sub = 2; for (let k = 0; k < sub; k++) { if (state === 'race' || player.finished) stepPlayer(dt / sub, inp); if (!ROAM) ais.forEach(a => stepAI(a, dt / sub)); if (!ROAM) collide(); if (state === 'race') trafficHits(); }
+    if (!ROAM) cars.forEach(c => { if (!c.finished && c.s >= FINISH_R) { c.finished = true; c.ft = raceT + (c === player ? 0 : 0); if (c === player) finishRace(); } });
   } else if (state === 'count') { ais.forEach(a => { a.v = 0; }); player.vf = 0; }
   cars.forEach(c => placeCar(c)); trafficTick(dt);
   if (state === 'menu') { player.car.position.set(HERO.x, 0, HERO.z); player.car.rotation.y = HERO.h; }
@@ -2166,7 +2176,7 @@ function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h
 addEventListener('resize', resize);
 
 // ---------- butonlar ----------
-$('bStart').onclick = spin; $('bAgain').onclick = spin; $('bGo').onclick = startGame; $('bSame').onclick = startGame; $('bRestart2').onclick = () => { paused = false; if (AC) AC.resume(); startGame(); };
+$('bStart').onclick = startRoam; $('bRace').onclick = spin; $('bMenu2').onclick = toMenu; $('bAgain').onclick = spin; $('bGo').onclick = startGame; $('bSame').onclick = startGame; $('bRestart2').onclick = () => { paused = false; if (AC) AC.resume(); if (ROAM) { resetToTrack(); show('pauseS', 0); } else startGame(); };
 $('bResume').onclick = () => togglePause(); $('bPause').onclick = () => togglePause();
 $('bHorn').onclick = () => { if (state === 'race') horn(); }; $('bCam').onclick = () => { camMode = (camMode + 1) % 4; LS.setItem('ks-cam3', camMode); camInit = false; }; $('bMute').onclick = () => setMute(!muted); $('bSnd').onclick = () => setMute(!muted);
 $('bFs').onclick = () => { const d = document; if (!d.fullscreenElement) (d.documentElement.requestFullscreen?.() || d.documentElement.webkitRequestFullscreen?.()); else d.exitFullscreen?.(); };
