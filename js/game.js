@@ -142,6 +142,11 @@ for (let i = 0; i <= N; i++) { const a = Math.max(0, i - 4), b = Math.min(N, i +
 const S0 = 120;                       // CTRL[0] öncesi giriş
 const START_S = S0 + 40, FINISH_S = TOTAL - 230; // start ve bitiş çizgisi (mesafe)
 const ROAD = 8;                       // yol yarı genişliği
+// ara sokak sapakları (GTA yarışları gibi): Kordon'dan içeri girip arka caddeden (BACK_D) gidip tekrar Kordon'a çıkış
+const BACK_D = -45, ST_HW = 4;        // arka cadde ekseni (şehir tarafı) ve sokak yarı genişliği
+const DETOURS = [[310, 690], [960, 1250]]; // [giriş s, çıkış s] — ilki gidişte, ikincisi dönüşte
+const CONNS = DETOURS.flat();         // dik ara sokakların s konumları
+const nearConn = (s0, s1, pad = 7) => CONNS.some(c => s1 > c - ST_HW - pad && s0 < c + ST_HW + pad);
 const TURN_A = 62, TURN_K = FINISH_S - 14, RB = 9; // tur yarışı: Alsancak ve Konak dönüş göbekleri (dünya s), dönüş yarıçapı
 // s mesafesinde, d yan ofsette dünya konumu. d>0 deniz tarafı (batı)
 function at(s, d = 0, out = {}) {
@@ -337,7 +342,20 @@ ribbon(-19, -ROAD - .6, .12, new THREE.MeshStandardMaterial({ map: paveTex, roug
 // tramvay hattı (Kordon tramvayı) — çimli yol
 ribbon(-15.5, -11.5, .13, new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, color: 0xcfe0b0, ...pOff(3) }), 10, TURN_A + 26, FINISH_S - 40);
 const railM = new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: .9, roughness: .3, ...pOff(4) });
-[-12.3, -13.7].forEach(d => ribbon(d - .06, d + .06, .2, railM, 10, TURN_A + 26, FINISH_S - 40));
+{ const cuts = [TURN_A + 26, ...CONNS.flatMap(c => [c - ST_HW - 1, c + ST_HW + 1]), FINISH_S - 40]; for (let k = 0; k < cuts.length; k += 2) [-12.3, -13.7].forEach(d => ribbon(d - .06, d + .06, .2, railM, 10, cuts[k], cuts[k + 1])); }
+// ara sokaklar: dik bağlantılar + arka cadde (asfalt, kaldırım)
+{
+  const stM = new THREE.MeshStandardMaterial({ map: photoTex('asphalt', 3.4, .9) || roadTexP, roughness: .85, ...pOff(6) });
+  if (!stM.map.userData.photo) stM.map.repeat.set(1, 1);
+  const cross = (c, hw, d0, d1, y, mat) => { const pos = [], uv = [], idx = []; let k = 0; const o0 = {}, o1 = {};
+    for (let d = d0; d >= d1 - .01; d -= 2) { at(c - hw, d, o0); at(c + hw, d, o1); pos.push(o0.x, y, o0.z, o1.x, y, o1.z); uv.push(0, d / 3.4, 2 * hw / 3.4, d / 3.4); if (k) { const a = (k - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } k++; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { g.index.array.reverse(); g.computeVertexNormals(); }
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); };
+  CONNS.forEach(c => cross(c, ST_HW, -ROAD + .5, BACK_D + ST_HW - .5, .14, stM));
+  const swM = new THREE.MeshStandardMaterial({ map: paveTex, roughness: .9, ...pOff(2) });
+  DETOURS.forEach(([a, b]) => { ribbon(BACK_D - ST_HW, BACK_D + ST_HW, .14, stM, 24, a - ST_HW, b + ST_HW);
+    ribbon(BACK_D + ST_HW, BACK_D + ST_HW + 1.2, .18, swM, 5, a + ST_HW, b - ST_HW); ribbon(BACK_D - ST_HW - 1.4, BACK_D - ST_HW, .18, swM, 5, a - ST_HW - 1.4, b + ST_HW + 1.4); });
+}
 // başlangıç ve bitiş çizgileri
 const checkTex = canvasTex(256, 32, (g, w, h) => { for (let y = 0; y < 2; y++) for (let x = 0; x < 16; x++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 16, y * 16, 16, 16); } }, false);
 [START_S].forEach(s => ribbon(-ROAD, ROAD, .04, new THREE.MeshStandardMaterial({ map: checkTex, ...pOff(5) }), 1e9, s, s + 3, 3));
@@ -410,6 +428,7 @@ LANDMARK_GAPS.push([780, 900, -1]);                   // Cumhuriyet Meydanı (ş
 LANDMARK_GAPS.push([1320, 1400, 1]);                  // Pasaport (deniz)
 LANDMARK_GAPS.push([FINISH_S - 120, FINISH_S + 10, 1]); // Konak Pier
 LANDMARK_GAPS.push([FINISH_S - 40, TOTAL + 10, -1]);   // Konak meydanı
+CONNS.forEach(c => LANDMARK_GAPS.push([c - ST_HW - 4, c + ST_HW + 4, -1, 1])); // ara sokak ağızları
 {
   // gövde: kabuklu (fotoğraf doku), hafif şişkin, tepede kuru yaprak yakası
   const trunkG = new THREE.CylinderGeometry(.2, .3, 1, 10, 12, true).translate(0, .5, 0);
@@ -592,10 +611,12 @@ function building(s, dNear, side, w, depth, floors, balc = false) {
 const roofBits = [], roofTiles = [], balcBits = [], railBits = [];
 {
   for (let s = 0; s < TOTAL + 40;) { // 1. sıra (Kordon cephesi)
-    const w = 14 + rnd() * 10; if (!inGap(s + w / 2, -1)) { if (s < 260 && rnd() < .5) building(s + w / 2, 19, -1, w - .6, 16 + rnd() * 6, 2 + Math.floor(rnd() * 2), true); else kblock(s + w / 2, 19, w - .5, 16 + rnd() * 5, 5 + Math.floor(rnd() * 4)); } s += w + (rnd() < .3 ? 8 + rnd() * 5 : .4); // ara sokaklar (Alsancak başında eski Levanten evleri)
+    let w = 14 + rnd() * 10; const cc = CONNS.find(c => s + w > c - ST_HW - 1.2 && s < c + ST_HW + 1.2);
+    if (cc !== undefined) { const room = cc - ST_HW - 1.2 - s; if (room < 7) { s = cc + ST_HW + 1.2; continue; } w = room; } // ara sokak ağzına kadar bina, boş arsa kalmasın
+    if (!LANDMARK_GAPS.some(g => !g[3] && s + w / 2 > g[0] && s + w / 2 < g[1] && (g[2] === 0 || g[2] === -1))) { if (s < 260 && rnd() < .5) building(s + w / 2, 19, -1, w - .6, 16 + rnd() * 6, 2 + Math.floor(rnd() * 2), true); else kblock(s + w / 2, 19, w - .5, 16 + rnd() * 5, 5 + Math.floor(rnd() * 4)); } s += w + (rnd() < .3 ? 8 + rnd() * 5 : .4); // ara sokaklar (Alsancak başında eski Levanten evleri)
   }
   for (let s = 0; s < TOTAL;) { // 2. sıra (daha yüksek)
-    const w = 18 + rnd() * 16; if (!(s > FINISH_S - 120)) building(s + w / 2, 46 + rnd() * 6, -1, w - 2, 18, 4 + Math.floor(rnd() * 3)); s += w + rnd() * 6;
+    const w = 18 + rnd() * 16; if (!(s > FINISH_S - 120)) building(s + w / 2, 50 + rnd() * 3, -1, w - 2, 18, 4 + Math.floor(rnd() * 3)); s += w + rnd() * 6;
   }
   for (let s = 0; s < TOTAL; s += 26 + rnd() * 20) building(s, 90 + rnd() * 70, -1, 20 + rnd() * 14, 20, 4 + Math.floor(rnd() * 5));
   const add = (geos, mat) => { if (!geos.length) return; const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = m.receiveShadow = true; scene.add(m); };
@@ -927,9 +948,24 @@ const loop = [];
 {
   const P = (s, d) => { const p = at(s, d); loop.push(new THREE.Vector3(p.x, 0, p.z)); };
   const bulb = (s, dir) => { const c = at(s, 0), fx = Math.sin(c.h) * dir, fz = Math.cos(c.h) * dir; for (let k = 0; k <= 8; k++) { const t = k / 8 * Math.PI, sd = Math.cos(t) * RB * dir; loop.push(new THREE.Vector3(c.x + c.wx * sd + fx * Math.sin(t) * RB, 0, c.z + c.wz * sd + fz * Math.sin(t) * RB)); } };
-  for (let s = TURN_A + 30; s <= TURN_K - 30; s += 16) P(s, LANE);
+  const [oa, ob] = DETOURS[0], [ra, rb] = DETOURS[1];
+  for (let s = TURN_A + 30; s <= TURN_K - 30; s += 16) {
+    if (s > oa - 30 && s < ob + 30) continue;
+    if (s >= oa - 30 - 16 && s <= oa - 30) { // gidiş: sola, ara sokağa dal; arka caddeden git; sonraki sokaktan Kordon'a çık
+      P(oa - 28, LANE); P(oa - 15, 1.5); P(oa - 6, -6.5); P(oa, -14); P(oa, -26); P(oa + 2, -37); P(oa + 10, BACK_D);
+      for (let q = oa + 26; q <= ob - 26; q += 16) P(q, BACK_D);
+      P(ob - 10, BACK_D); P(ob - 2, -37); P(ob, -26); P(ob, -14); P(ob + 6, -6.5); P(ob + 15, 1.5); P(ob + 28, LANE);
+    } else P(s, LANE);
+  }
   P(TURN_K - 14, 6.2); bulb(TURN_K, 1); P(TURN_K - 14, -6.2);
-  for (let s = TURN_K - 30; s >= TURN_A + 30; s -= 16) P(s, -LANE);
+  for (let s = TURN_K - 30; s >= TURN_A + 30; s -= 16) {
+    if (s > ra - 30 && s < rb + 30) continue;
+    if (s <= rb + 30 + 16 && s >= rb + 30) { // dönüş: sağa ara sokağa, arka caddeden geri, Kordon'a çık
+      P(rb + 26, -LANE); P(rb + 12, -6); P(rb + 3, -10); P(rb, -18); P(rb, -28); P(rb - 2, -37); P(rb - 10, BACK_D);
+      for (let q = rb - 26; q >= ra + 26; q -= 16) P(q, BACK_D);
+      P(ra + 10, BACK_D); P(ra + 2, -37); P(ra, -28); P(ra, -18); P(ra - 3, -10); P(ra - 12, -6); P(ra - 26, -LANE);
+    } else P(s, -LANE);
+  }
   P(TURN_A + 14, -6.2); bulb(TURN_A, -1); P(TURN_A + 14, 6.2);
 }
 const rcurve = new THREE.CatmullRomCurve3(loop, true, 'centripetal');
@@ -951,7 +987,21 @@ function rframe(i, x, z) { const h = RH[i], wx = -Math.cos(h), wz = Math.sin(h),
 function rnearG(x, z) { let best = 0, bd = 1e18; for (let i = 0; i < RN; i += 3) { const dx = x - RX[i], dz = z - RZ[i], dd = dx * dx + dz * dz; if (dd < bd) { bd = dd; best = i; } } return rnear(x, z, best); }
 // dünya yolu sınırı: iki taraf kaldırım, iki uçtaki dönüş göbeklerinin adası. Refüj üstünden geçilebilir.
 function nearestW(x, z, hint) { let i = nearest(x, z, hint ?? 0); const dx = x - PX[i], dz = z - PZ[i]; if (hint === undefined || dx * dx + dz * dz > 400) { let bd = 1e18; for (let k = 0; k <= N; k += 2) { const ex = x - PX[k], ez = z - PZ[k], dd = ex * ex + ez * ez; if (dd < bd) { bd = dd; i = k; } } i = nearest(x, z, i); } return i; }
+const STREETS = []; // [x0,z0,x1,z1,hw] kapsül parçaları
+{ const seg = (p, q) => STREETS.push([p.x, p.z, q.x, q.z, ST_HW]);
+  CONNS.forEach(c => seg(at(c, -ROAD + 1), at(c, BACK_D)));
+  DETOURS.forEach(([a, b]) => { for (let s = a; s < b; s += 8) seg(at(s, BACK_D), at(Math.min(b, s + 8), BACK_D)); }); }
+function streetBound(x, z) { let best = null;
+  for (const S of STREETS) { const ex = S[2] - S[0], ez = S[3] - S[1], L2 = ex * ex + ez * ez; let t = ((x - S[0]) * ex + (z - S[1]) * ez) / L2; t = clamp(t, 0, 1);
+    const cx = S[0] + ex * t, cz = S[1] + ez * t, dx = cx - x, dz = cz - z, dist = Math.hypot(dx, dz), pen = dist - (S[4] - .95);
+    if (pen <= 0) return 0; if (dist < 30 && (!best || pen < best.pen)) best = { nx: dx / dist, nz: dz / dist, pen }; }
+  return best; }
 function roadBound(x, z, i) {
+  const SB = streetBound(x, z); if (SB === 0) return null;
+  const RB0 = roadBound0(x, z, i); if (!RB0) return null;
+  return SB && SB.pen < RB0.pen ? SB : RB0;
+}
+function roadBound0(x, z, i) {
   for (const ts of [TURN_A, TURN_K]) { const c = at(ts, 0), dx = x - c.x, dz = z - c.z, r = Math.hypot(dx, dz) || 1e-3;
     const RI = RB - 4.2 + 1.0; if (r < RI) return { nx: dx / r, nz: dz / r, pen: RI - r };
     if (r < RB + 4.6 - 1.0) return null; }
@@ -1024,13 +1074,15 @@ function applyTime(tm) {
   const a = TURN_A + 15, b = TURN_K - 15;
   const top = new THREE.MeshLambertMaterial({ map: grassTex, color: 0xb4c4a0, ...pOff(4) });
   const side = new THREE.MeshLambertMaterial({ map: curbTex, flatShading: true });
-  ribbon(-.55, .55, .2, top, 10, a, b, 4);
-  ribbon(-.55, -.55, .2, side, 4, a, b, 4, .2); ribbon(.55, .55, .2, side, 4, a, b, 4, .2);
-  const L = []; for (let s0 = a + 4; s0 < b - 4; s0 += 7.5) { const p = at(s0, 0); L.push({ x: p.x, y: .45, z: p.z, ry: rnd() * 6, sc: .55 + rnd() * .25 }); }
+  const segs = [a, ...CONNS.flatMap(c => [c - 16, c + 16]), b]; // ara sokak ağızlarında refüj açık
+  for (let k = 0; k < segs.length; k += 2) { const a1 = segs[k], b1 = segs[k + 1];
+    ribbon(-.55, .55, .2, top, 10, a1, b1, 4);
+    ribbon(-.55, -.55, .2, side, 4, a1, b1, 4, .2); ribbon(.55, .55, .2, side, 4, a1, b1, 4, .2); }
+  const L = []; for (let s0 = a + 4; s0 < b - 4; s0 += 7.5) { if (nearConn(s0, s0, 12)) continue; const p = at(s0, 0); L.push({ x: p.x, y: .45, z: p.z, ry: rnd() * 6, sc: .55 + rnd() * .25 }); }
   inst(leafCrown(.6, 14, 5).scale(1, .7, 1), LEAF_M, L.map(o => ({ ...o, c: pick([0xffffff, 0xe0ecd0, 0xf0f4e4]) })), true);
   // refüj uçlarında beyaz-kırmızı burun
   const nose = new THREE.MeshLambertMaterial({ color: 0xf2efe8, flatShading: true });
-  for (const s0 of [a, b]) { const p = at(s0, 0); mesh(new THREE.CylinderGeometry(.55, .55, .22, 10), nose, p.x, .11, p.z); }
+  for (const s0 of segs) { const p = at(s0, 0); mesh(new THREE.CylinderGeometry(.55, .55, .22, 10), nose, p.x, .11, p.z); }
 }
 // dönüş öncesi mavi oklar (yolda)
 {
@@ -1396,7 +1448,7 @@ function stepPlayer(dt0, inp) {
       if (spd > 8) { scrapeT = .15; if (Math.random() < .6) spark(P.x - B.nx * .9, P.z - B.nz * .9); }
     }
     // refüj (orta, 20 cm): üstünden geçerken sarsıntı
-    const wf = frame(P.widx, P.x, P.z), onMed = Math.abs(wf.d) < .55 + .9 && wf.s > TURN_A + 15 && wf.s < TURN_K - 15;
+    const wf = frame(P.widx, P.x, P.z), onMed = Math.abs(wf.d) < .55 + .9 && wf.s > TURN_A + 15 && wf.s < TURN_K - 15 && !nearConn(wf.s, wf.s, 12);
     if (onMed && !P.onMed && spd > 3) { bump = Math.min(1, bump + .35); hitSnd(6); P.vx *= .93; P.vz *= .93; }
     P.onMed = onMed;
   }
@@ -1913,6 +1965,22 @@ function drawGauge(dt) {
 const fmtT = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + s.toFixed(2).padStart(5, '0'); };
 function standings() { return [...cars].sort((a, b) => (b.finished - a.finished) || (a.finished && b.finished ? a.ft - b.ft : b.s - a.s)); }
 let lastLm = '', lmT = 0, lastLap = 1;
+// ---------- checkpoint kapıları (GTA yarışları gibi): sıradaki ışıklı kapı + ondan sonrakinin sönük hali ----------
+const CP_SP = 110;
+const CPG = (() => { const mk = (op) => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xffb52e, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
+    for (const sd of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 6, 12, 1, true), m); post.position.set(sd * 4.4, 3, 0); g.add(post); }
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(8.8, .35, .35), m); bar.position.y = 5.6; g.add(bar);
+    const ch = new THREE.Mesh(new THREE.ConeGeometry(.9, 1.4, 3).rotateX(Math.PI / 2), m); ch.position.y = 7.2; g.add(ch); ch.userData.spin = 1;
+    g.visible = false; scene.add(g); return g; };
+  return [mk(.75), mk(.25)]; })();
+let cpLast = -1;
+function cpTick(t) {
+  const on = state === 'race' && !player.finished; CPG.forEach(g => g.visible = on); if (!on) { cpLast = -1; return; }
+  const k = Math.floor((player.s - START_R) / CP_SP) + 1;
+  if (cpLast >= 0 && k > cpLast) beep(880 + (k % 4) * 110, .12, 'sine', .12);
+  cpLast = k;
+  CPG.forEach((g, j) => { const ss = START_R + (k + j) * CP_SP, p = rat(ss, 0); g.position.set(p.x, groundAt(ss, 0).h, p.z); g.rotation.y = p.h; g.children[3].rotation.z = t * 2; g.scale.setScalar(j ? .92 : 1 + Math.sin(t * 6) * .03); });
+}
 function hudTick(dt) {
   const st = standings(); const pos = st.indexOf(player) + 1;
   const lap = clamp(Math.floor((player.s - START_R) / LOOP_L) + 1, 1, LAPS);
@@ -2039,7 +2107,7 @@ function tick() {
   ferries.forEach((f, i) => { const [cx, cz, r, sp, ph] = ferryPaths[i]; const a = t * sp + ph; f.position.set(cx + Math.cos(a) * r, -1, cz + Math.sin(a) * r * .5); f.rotation.y = Math.atan2(-Math.sin(a) * r, Math.cos(a) * r * .5); });
   boats.forEach(b => { b.position.y = -1 + Math.sin(t + b.userData.ph) * .15; b.rotation.z = Math.sin(t * .8 + b.userData.ph) * .05; });
   gulls.forEach(g => { const u = g.userData; const a = t * u.sp + u.ph; const p = at(u.s, 20); g.position.set(p.x + Math.cos(a) * u.r, u.y + Math.sin(a * 2) * 2, p.z + Math.sin(a) * u.r); g.rotation.y = -a; g.scale.y = .7 + Math.sin(t * 8 + u.ph) * .5; });
-  crowdTick(t); sparkTick(dt); if (state === 'race' || state === 'end') propsTick(Math.min(dt, 1 / 30)); tramTick(dt); carFxTick(dt, inp);
+  crowdTick(t); cpTick(t); sparkTick(dt); if (state === 'race' || state === 'end') propsTick(Math.min(dt, 1 / 30)); tramTick(dt); carFxTick(dt, inp);
   if (state === 'race' || state === 'count') hudTick(dt);
   audioTick(inp);
   render(dt);
@@ -2112,7 +2180,7 @@ buildProps();
 setMute(muted); applyLang(); setRace(RACES[0]); applyTime(TIMES[0]); resetRace(); applyQuality();
 try { renderer.compile(scene, camera); } catch (e) { }
 // geliştirici ekran görüntüsü yardımcısı (?dbg)
-if (/[?&]dbg/.test(location.search)) window.__dbg = { ext: () => ({ g: player.gear, rpm: Math.round(player.rpm || 0), ai: ais.map(a => Math.round(a.s - START_R)) }), p: () => ({ s: +(player.s - START_R).toFixed(1), d: +player.d.toFixed(2), v: +((player.vf || 0) * 3.6).toFixed(0), vl: +(player.vl || 0).toFixed(2), drift: +(player.drift || 0).toFixed(2), r: +(player.r || 0).toFixed(2), nos: +NOS.v.toFixed(2), slip: +slipAmt.toFixed(2), st: state, wrong: player.wrong, rel: +wrapA(player.h - RH[player.idx]).toFixed(3), cv: +curvAt(player.s + 25).toFixed(4), cv2: +curvAt(player.s + 50).toFixed(4), lap: Math.floor((player.s - START_R) / LOOP_L) + 1, t: +raceT.toFixed(1) }), fps: () => renderer.info.render.frame, menu(t = 5, o) { menuT = t; if (o !== undefined) orbitA = o; }, spin() { spin(); }, end() { player.finished = true; player.ft = 83.4; ais.forEach((a, i) => { a.finished = true; a.ft = 85 + i; }); finishRace(); }, set(k, v) { ({ nos: () => NOS.v = v, q: () => { Q = v; applyQuality(); } })[k](); }, go(s, d = 0) { startGameNow(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; player.gear = 4; player.r = 0; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], ramps: () => RAMPS.map(r => [Math.round(((r.s - START_R) % LOOP_L + LOOP_L) % LOOP_L), r.d0]), noTraffic() { TRAFFIC_OFF = true; }, props: () => PROPS.filter(p => p.big || p.awake).map(p => [p.big ? 'L' : 'p', p.awake, +p.obj.position.x.toFixed(1), +p.obj.position.y.toFixed(2), +p.obj.position.z.toFixed(1)]), traffic: () => TRAFFIC.map(t => [t.opp ? 'O' : 'n', Math.round(t.s), +t.d.toFixed(1), Math.round(Math.hypot(t.x - player.x, t.z - player.z)), t.car.visible]), raw: () => ({ wd: player.widx !== undefined ? +frame(player.widx, player.x, player.z).d.toFixed(2) : null, gs: +(player.gs || 0).toFixed(1), gd: +(player.gd || 0).toFixed(2), x: player.x, z: player.z, vx: player.vx, vz: player.vz, h: player.h, dm: player.dm, air: player.air, y: player.y, vy: player.vy, fin: player.finished, st: state }), act: () => ({ ...ACT, inAir: player.air, y: +(player.y || 0).toFixed(2), dm: player.dm, nos: NOS.v }), mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
+if (/[?&]dbg/.test(location.search)) window.__dbg = { ext: () => ({ g: player.gear, rpm: Math.round(player.rpm || 0), ai: ais.map(a => Math.round(a.s - START_R)) }), p: () => ({ s: +(player.s - START_R).toFixed(1), d: +player.d.toFixed(2), v: +((player.vf || 0) * 3.6).toFixed(0), vl: +(player.vl || 0).toFixed(2), drift: +(player.drift || 0).toFixed(2), r: +(player.r || 0).toFixed(2), nos: +NOS.v.toFixed(2), slip: +slipAmt.toFixed(2), st: state, wrong: player.wrong, rel: +wrapA(player.h - RH[player.idx]).toFixed(3), cv: +curvAt(player.s + 25).toFixed(4), cv2: +curvAt(player.s + 50).toFixed(4), lap: Math.floor((player.s - START_R) / LOOP_L) + 1, t: +raceT.toFixed(1) }), fps: () => renderer.info.render.frame, menu(t = 5, o) { menuT = t; if (o !== undefined) orbitA = o; }, spin() { spin(); }, end() { player.finished = true; player.ft = 83.4; ais.forEach((a, i) => { a.finished = true; a.ft = 85 + i; }); finishRace(); }, set(k, v) { ({ nos: () => NOS.v = v, q: () => { Q = v; applyQuality(); } })[k](); }, go(s, d = 0) { startGameNow(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; player.gear = 4; player.r = 0; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], ramps: () => RAMPS.map(r => [Math.round(((r.s - START_R) % LOOP_L + LOOP_L) % LOOP_L), r.d0]), noTraffic() { TRAFFIC_OFF = true; }, cp: () => CPG.map(g => [g.visible, Math.round(g.position.x), Math.round(g.position.z), Math.round(player.x), Math.round(player.z), state]), props: () => PROPS.filter(p => p.big || p.awake).map(p => [p.big ? 'L' : 'p', p.awake, +p.obj.position.x.toFixed(1), +p.obj.position.y.toFixed(2), +p.obj.position.z.toFixed(1)]), traffic: () => TRAFFIC.map(t => [t.opp ? 'O' : 'n', Math.round(t.s), +t.d.toFixed(1), Math.round(Math.hypot(t.x - player.x, t.z - player.z)), t.car.visible]), raw: () => ({ wd: player.widx !== undefined ? +frame(player.widx, player.x, player.z).d.toFixed(2) : null, gs: +(player.gs || 0).toFixed(1), gd: +(player.gd || 0).toFixed(2), x: player.x, z: player.z, vx: player.vx, vz: player.vz, h: player.h, dm: player.dm, air: player.air, y: player.y, vy: player.vy, fin: player.finished, st: state }), act: () => ({ ...ACT, inAir: player.air, y: +(player.y || 0).toFixed(2), dm: player.dm, nos: NOS.v }), mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
 tick();
 // Lusion tarzı giriş: sayaç 100 olunca siyah perde eğik açılır, başlık kelime kelime yükselir
 window.__loaded = () => { const l = $('load'); setTimeout(() => { l.classList.add('out'); document.body.classList.add('shown'); menuT = 0; setTimeout(() => l.remove(), 1200); }, 220); };
