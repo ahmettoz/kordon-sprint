@@ -52,7 +52,7 @@ function applyLang() {
 let Q = +(LS.getItem('ks-q') ?? (isTouch ? 0 : 1));
 // gerçek fotoğraf PBR dokuları (CC0: ambientCG + Poly Haven), dünya kurulmadan önce yüklenir
 // Bruno tarzı: foto doku yok; temiz düz renkler (yükleme de hızlanır)
-const STYLE_FLAT = true;
+const STYLE_FLAT = false; // ahmet: düz renkler/maket kamera beğenilmedi (2026-12-06) → gerçek dokular
 const FLAT = { asphalt: '#4a5064', grass: '#7cbf50', plaster: '#f4e6d2', tactile: '#ffc21f', bark: '#8a6440', concrete: '#b8ad9c', granite: '#c2b6a2', glass: '#7cc4f5' };
 const IMG = {};
 if (!STYLE_FLAT) await Promise.all(['asphalt', 'grass', 'plaster', 'tactile', 'bark', 'concrete', 'granite', 'glass'].flatMap(n => ['c', 'n', 'r'].map(t => new Promise(res => {
@@ -1312,7 +1312,7 @@ function stepPlayer(dt0, inp) {
     if (P.rpm > CAR.red) thr = 0; // devir kesici
     let Fdrive = thr * torqueAt(P.rpm) * ratio * CAR.eff / CAR.R * (rev ? -1 : 1);
     if (!thr && P.gear > 0 && au > 1) Fdrive -= Math.sign(u) * Math.min(1, P.rpm / CAR.red) * 900; // motor freni
-    if (NOS.on && !rev) Fdrive += NOS_F;
+    const nosA = NOS.on && !rev ? NOS_F / CAR.m : 0; // nitro gövdeye iter, arka lastiği kaydırmaz (virajda kıç atmasın)
     // fren (ABS: aks başına tutuşu aşmaz)
     let FbF = 0, FbR = 0;
     if (inp.brk && !rev && u > .5) { FbF = Math.min(CAR.muF * FzF * .97, 9200); FbR = Math.min(CAR.muR * FzR * .97, 5200); }
@@ -1342,12 +1342,13 @@ function stepPlayer(dt0, inp) {
     const cd = Math.cos(delta), sd = Math.sin(delta);
     const Fx = FxR + FxF * cd - FyF * sd - drag;
     const Fy = FyR + FxF * sd + FyF * cd;
-    const du = Fx / CAR.m + r * w, dw = Fy / CAR.m - r * u;
+    const du = Fx / CAR.m + nosA + r * w, dw = Fy / CAR.m - r * u;
     const dr = (CAR.a * (FyF * cd + FxF * sd) - CAR.b * FyR) / CAR.Iz;
     u += du * dt; w += dw * dt; r += dr * dt;
     if (au < .3 && !thr && !inp.brk) { u *= .9; w *= .9; r *= .9; }
     if (Math.abs(u) < .4 && inp.brk && !rev) u = 0;
     P.ax = lerp(P.ax || 0, Fx / CAR.m, .25);
+    if (nosA) r *= 1 - Math.min(1, 1.2 * dt) * clamp(Math.abs(beta) * 4, 0, 1); // nitroda kaymayı sönümle
     P.r = r; P.h += r * dt;
     const nfx = Math.sin(P.h), nfz = Math.cos(P.h), nlx = Math.cos(P.h), nlz = -Math.sin(P.h);
     P.vx = nfx * u + nlx * w; P.vz = nfz * u + nlz * w;
@@ -1755,11 +1756,11 @@ function carFxTick(dt, inp) {
 // ---------- kamera ----------
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 let camInit = false, camYaw = 0, camRoll = 0, shakeT = 0;
-let camMode = +(LS.getItem('ks-cam2') ?? 3); if (isNaN(camMode)) camMode = 3; // 3 maket (yukarıdan, varsayılan), 0 yakın takip, 1 uzak takip, 2 kaput
+let camMode = +(LS.getItem('ks-cam3') ?? 0); if (isNaN(camMode)) camMode = 0; // 3 maket (yukarıdan, varsayılan), 0 yakın takip, 1 uzak takip, 2 kaput
 // korna (H): sevimli iki tonlu "dıt dıt", seyirciler coşar
 function horn() { if (!AC || muted) return; const t = AC.currentTime; [0, .16].forEach((d, i) => { const g = AC.createGain(); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.13, t + d + .01); g.gain.setValueAtTime(.13, t + d + .11); g.gain.linearRampToValueAtTime(0, t + d + .14); g.connect(master); [440, 554].forEach(f => { const o = AC.createOscillator(); o.type = 'square'; o.frequency.value = f * (i ? 1 : 1.06); o.connect(g); o.start(t + d); o.stop(t + d + .15); }); }); crowdExcite = Math.min(1, crowdExcite + .6); }
 addEventListener('keydown', e => { if (e.code === 'KeyH' && !e.repeat && state === 'race') horn(); });
-addEventListener('keydown', e => { if (e.code === 'KeyC' && state === 'race') { camMode = (camMode + 1) % 4; LS.setItem('ks-cam2', camMode); camInit = false; } });
+addEventListener('keydown', e => { if (e.code === 'KeyC' && state === 'race') { camMode = (camMode + 1) % 4; LS.setItem('ks-cam3', camMode); camInit = false; } });
 function chaseCam(dt) {
   const P = player; const v = Math.hypot(P.vx, P.vz), sp = clamp(v / 60, 0, 1.2);
   const velH = v > 3 ? Math.atan2(P.vx, P.vz) : P.h;
@@ -2099,7 +2100,7 @@ addEventListener('resize', resize);
 // ---------- butonlar ----------
 $('bStart').onclick = spin; $('bAgain').onclick = spin; $('bGo').onclick = startGame; $('bSame').onclick = startGame; $('bRestart2').onclick = () => { paused = false; if (AC) AC.resume(); startGame(); };
 $('bResume').onclick = () => togglePause(); $('bPause').onclick = () => togglePause();
-$('bHorn').onclick = () => { if (state === 'race') horn(); }; $('bCam').onclick = () => { camMode = (camMode + 1) % 4; LS.setItem('ks-cam2', camMode); camInit = false; }; $('bMute').onclick = () => setMute(!muted); $('bSnd').onclick = () => setMute(!muted);
+$('bHorn').onclick = () => { if (state === 'race') horn(); }; $('bCam').onclick = () => { camMode = (camMode + 1) % 4; LS.setItem('ks-cam3', camMode); camInit = false; }; $('bMute').onclick = () => setMute(!muted); $('bSnd').onclick = () => setMute(!muted);
 $('bFs').onclick = () => { const d = document; if (!d.fullscreenElement) (d.documentElement.requestFullscreen?.() || d.documentElement.webkitRequestFullscreen?.()); else d.exitFullscreen?.(); };
 if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) $('bFs').hidden = true;
 document.querySelectorAll('#qSeg button').forEach(b => b.onclick = () => { const nq = +b.dataset.q; LS.setItem('ks-q', nq); if (nq !== Q) location.reload(); });
