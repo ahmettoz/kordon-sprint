@@ -47,10 +47,10 @@
     <span class="mono hint" data-t="hint"></span>
   </div>
   <aside class="mInfo mono">
-    <div><span data-t="iRace"></span><b data-t="iRaceV"></b></div>
-    <div><span data-t="iMode"></span><b data-t="iModeV"></b></div>
+    <div><span data-t="money"></span><b id="mMoney">₺0</b></div>
+    <div><span data-t="nz"></span><b id="mNz">0/14</b></div>
+    <div><span data-t="jobs"></span><b id="mJobs">0</b></div>
     <div><span data-t="best"></span><b id="bestM">—</b></div>
-    <div><span data-t="iSpins"></span><b id="spinsM">0</b></div>
   </aside>
   <div class="keys mono" data-t="keys"></div>
 </section>
@@ -61,7 +61,9 @@
     <div class="hr"><label class="mono" data-t="time"></label><div id="time">0:00.00</div></div>
     <div class="hr"><label class="mono" data-t="rank"></label><div id="posN">4/4</div></div>
   </div>
-  <div id="roamHud"><div class="rTop"><label class="mono" data-t="money"></label><b id="rMoney">₺0</b></div><div id="rNz" class="mono"></div><div id="rObj"></div><div class="rRow mono"><span id="rDist"></span><span id="rCond" hidden></span><span id="rTime" hidden></span></div></div>
+  <div id="objPill"><i id="oIc"></i><span id="oTxt"></span><span id="oMeta" class="mono"></span></div>
+  <div id="wallet"><div class="wMain"><i id="wCoin"></i><b id="wMoney">₺0</b></div><div class="wRow mono"><span id="wNz"></span><span id="wDay"></span></div><div id="wBar"><i></i></div></div>
+  <div id="coinFx"></div><div id="flash"></div>
   <canvas id="mini" width="272" height="240"></canvas>
   <div id="draft" class="mono" hidden></div>
   <div id="gaugeW"><canvas id="gauge" width="300" height="300"></canvas><div id="nos"><label class="mono">NITRO</label><div><i></i></div><span class="mono">Shift</span></div></div>

@@ -204,14 +204,44 @@ body:not(.inMenu) #credit{display:none}
 /* serbest sürüş: yarış göstergeleri gizli */
 body.roam #hudL, body.roam #prog { display: none; }
 #bRace { margin-left: 10px; }
-#roamHud{display:none;position:absolute;left:max(26px,env(safe-area-inset-left));top:22px;width:250px;padding:12px 14px;border-radius:var(--r);background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-shadow:0 1px 10px rgba(0,0,0,.35)}
-body.roam #roamHud{display:block}
-.rTop{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:8px}
-.rTop label{opacity:.75}
-#rMoney{font-size:26px;font-weight:600;letter-spacing:-.03em;color:#3ddc84}
-#rObj{font-size:15px;font-weight:600;line-height:1.3}
-.rRow{display:flex;justify-content:space-between;margin-top:6px;opacity:.85}
-#rTime{color:#ffd23f}#rTime.low{color:#ff5b5b}
-@media (max-width:760px),(max-height:500px){#roamHud{left:max(12px,env(safe-area-inset-left));top:12px;width:178px;padding:8px 10px}#rMoney{font-size:19px}#rObj{font-size:12px}}
-#rCond{color:#3ddc84}#rCond.low{color:#ff5b5b}
-#rNz{margin:-2px 0 6px;color:#7fd8ff;font-size:12px}
+
+/* serbest sürüş HUD'u (tasarımcı kitabı: para sol altta, görev üstte ince hap, tek vurgu rengi) */
+#objPill,#wallet{display:none}
+body.roam #objPill{display:flex}body.roam #wallet{display:block}
+#objPill{position:absolute;left:50%;top:22px;transform:translateX(-50%);align-items:center;gap:10px;max-width:min(620px,calc(100vw - 420px));padding:9px 18px 9px 12px;border-radius:999px;background:rgba(11,12,16,.55);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);white-space:nowrap}
+#objPill.new{animation:pillIn .6s var(--e-out)}
+@keyframes pillIn{from{transform:translateX(-50%) translateY(-14px) scale(.96);opacity:0}}
+#oIc{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);flex:none}
+#oIc svg,#wCoin svg,#wNz svg,#coinFx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#oTxt{font-weight:500;font-size:15px;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis}
+#oMeta{font-size:12px;letter-spacing:.06em;opacity:.8;font-variant-numeric:tabular-nums;flex:none}
+#oMeta.low{color:var(--acc);opacity:1}
+body.roam #place{top:74px}
+#wallet{position:absolute;left:max(28px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));text-shadow:0 2px 18px rgba(0,0,0,.45);transform-origin:0 100%}
+#wallet.bump{animation:wb .45s var(--e-out)}
+@keyframes wb{30%{transform:scale(1.08)}}
+.wMain{display:flex;align-items:center;gap:10px}
+#wCoin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--acc);box-shadow:0 6px 24px rgba(255,91,31,.45)}
+#wCoin svg{width:22px;height:22px}
+#wMoney{font-size:44px;font-weight:500;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.wRow{display:flex;gap:16px;margin:10px 0 7px;font-size:11px;letter-spacing:.1em;opacity:.85}
+#wNz{display:inline-flex;align-items:center;gap:5px}#wNz svg{width:13px;height:13px}
+#wBar{width:220px;height:3px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}
+#wBar i{display:block;height:100%;background:var(--acc);transform-origin:0 0;transform:scaleX(0);transition:transform .8s var(--e-out)}
+#coinFx{position:fixed;inset:0;pointer-events:none;z-index:6}
+#coinFx i{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;display:grid;place-items:center;border-radius:50%;background:var(--acc);color:#fff;box-shadow:0 4px 16px rgba(255,91,31,.55)}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 60%,rgba(255,140,60,.0) 30%,rgba(255,91,31,.28) 100%)}
+#flash.on{animation:fl .7s var(--e-out)}
+@keyframes fl{15%{opacity:1}}
+.pop.big b{color:#fff;font-size:clamp(34px,6vw,72px)}.pop.big em{color:var(--acc);opacity:1}
+.pop.bad b{color:#fff;opacity:.92}.pop.bad em{color:var(--acc)}
+.pop.nos b{color:var(--acc)}
+#nos i{background:#fff}#nos.full i,#nos.on i{background:var(--acc);box-shadow:0 0 14px rgba(255,91,31,.8)}
+#touch #tN{border-color:rgba(255,255,255,.6);color:#fff}
+#touch #tO{border-color:var(--acc);color:#fff;background:rgba(255,91,31,.28)}
+@media (pointer:coarse),(max-height:500px){
+  #wallet{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 150px);left:max(16px,env(safe-area-inset-left))}
+  #wMoney{font-size:28px}#wCoin{width:26px;height:26px}#wCoin svg{width:17px;height:17px}.wRow{margin:6px 0 5px;font-size:10px;gap:10px}#wBar{width:150px}
+  #objPill{top:12px;max-width:calc(100vw - 260px);padding:6px 14px 6px 7px}#oTxt{font-size:13px}#oIc{width:24px;height:24px}body.roam #place{top:54px}
+}
+@media (prefers-reduced-motion:reduce){#objPill.new,#wallet.bump,#flash.on{animation:none}}

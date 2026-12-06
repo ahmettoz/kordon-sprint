@@ -19,7 +19,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TXT = {
   tr: { kick: 'İzmir · Kordon · Ücretsiz oyun', sub: 'Kordon\'da, Alsancak sokaklarında istediğin gibi dolaş. Dubaları, dev İZMİR harflerini dağıt. Yarış istersen çarkı çevir.',
     snd: 'Ses', on: 'Açık', off: 'Kapalı', hint: 'veya Enter', iRace: 'Pist', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Yarış', iModeV: 'Çark seçer', iSpins: 'Çevirme', rank: 'Sıra', nosK: 'Shift', time: 'Süre',
-    start: 'Sürmeye başla', mPick: 'Müşteriyi al', mDrop: 'Götür', mWait: 'Yeni müşteri aranıyor…', mIn: 'Müşteri bindi!', mFail: 'Süre bitti, müşteri indi', mFast: 'Hız bonusu', fPick: '% siparişini al', fDrop: 'Sıcak sıcak teslim et', fGot: 'Sipariş alındı!', fHit: 'Dikkat, yemekler eziliyor', fRuin: 'Yemekler mahvoldu!', fLate: 'Yemekler soğudu, sipariş iptal', fCond: 'Sağlam', nz: 'Nazar boncuğu', nzAll: 'Hepsini buldun! Maşallah 🎉', money: 'Para', race: 'Yarış (çark)', menuB: 'Ana menü', roamB: 'Serbest sürüşe dön', go2: 'Yarışa başla', spinK: 'Şansına ne çıkarsa', spinT: 'Bugünkü yarışın…', rRace: 'Pist', rTime: 'Saat', rLvl: 'Rakipler', rareL: '★ NADİR ★', same: 'Aynı yarışı tekrarla', quality: 'Grafik', q0: 'Düşük', q1: 'Orta', q2: 'Yüksek', lang: 'Dil', loading: 'Kordon yükleniyor…',
+    start: 'Sürmeye başla', mPick: 'Müşteriyi al', mDrop: 'Götür', mWait: 'Yeni müşteri aranıyor…', mIn: 'Müşteri bindi!', mFail: 'Süre bitti, müşteri indi', mFast: 'Hız bonusu', fPick: '% siparişini al', fDrop: 'Sıcak sıcak teslim et', fGot: 'Sipariş alındı!', fHit: 'Dikkat, yemekler eziliyor', fRuin: 'Yemekler mahvoldu!', fLate: 'Yemekler soğudu, sipariş iptal', fCond: 'Sağlam', nz: 'Nazar boncuğu', nzAll: 'Hepsini buldun, maşallah!', day: 'BUGÜN', dayOk: 'GÜNLÜK HEDEF TAMAM', dayDone: 'Günlük hedef tamam!', jobs: 'İş', money: 'Para', race: 'Yarış (çark)', menuB: 'Ana menü', roamB: 'Serbest sürüşe dön', go2: 'Yarışa başla', spinK: 'Şansına ne çıkarsa', spinT: 'Bugünkü yarışın…', rRace: 'Pist', rTime: 'Saat', rLvl: 'Rakipler', rareL: '★ NADİR ★', same: 'Aynı yarışı tekrarla', quality: 'Grafik', q0: 'Düşük', q1: 'Orta', q2: 'Yüksek', lang: 'Dil', loading: 'Kordon yükleniyor…',
     keys: 'W/↑ gaz · S/↓ fren · A D/← → direksiyon · Boşluk drift · Shift nitro · H korna · C kamera · R piste dön · P duraklat', nosFull: 'NİTRO HAZIR', drift: 'DRİFT', near: 'YAKIN GEÇİŞ', air: 'UÇUŞ', td: 'TAKEDOWN!', crash: 'ÇARPIŞMA', act: 'Takedown · yakın geçiş', smash: 'Devrilen obje',
     paused: 'Duraklatıldı', resume: 'Devam', restart: 'Yeniden başla', finish: 'Yarış bitti', again: 'Yeniden çevir',
     full: 'TAM OYUN · YAKINDA', fullGo: 'TAM OYUNU GÖR', demoNote: 'Bu bir tarayıcı demosu. Tam oyun Unreal Engine 5 ile, tüm İzmir merkezinde yarışlarla geliyor.',
@@ -28,7 +28,7 @@ const TXT = {
     lm: { gun: 'Gündoğdu Meydanı', cum: 'Cumhuriyet Meydanı', pas: 'Pasaport İskelesi', kon: 'Konak Pier', saat: 'Saat Kulesi' }, wrong: 'TERS YÖN', kmh: 'km/s', topS: 'Maks. hız', posL: 'TUR', lapL: 'TUR', lastLap: 'SON TUR!' },
   en: { kick: 'İzmir · Kordon · Free game', sub: 'Drive anywhere along the Kordon and the Alsancak streets. Smash cones and giant İZMİR letters. Want a race? Spin the wheel.',
     snd: 'Sound', on: 'On', off: 'Off', hint: 'or Enter', iRace: 'Track', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Race', iModeV: 'The wheel picks', iSpins: 'Spins', rank: 'Pos', nosK: 'Shift', time: 'Time',
-    start: 'Start driving', mPick: 'Pick up customer', mDrop: 'Drop off', mWait: 'Finding a new customer…', mIn: 'Customer in!', mFail: 'Time up, customer left', mFast: 'Speed bonus', fPick: 'Pick up % order', fDrop: 'Deliver it hot', fGot: 'Order picked up!', fHit: 'Careful, the food is getting squashed', fRuin: 'The food is ruined!', fLate: 'Food went cold, order cancelled', fCond: 'Intact', nz: 'Evil eye bead', nzAll: 'You found them all! 🎉', money: 'Cash', race: 'Race (wheel)', menuB: 'Main menu', roamB: 'Back to free drive', go2: 'Start race', spinK: 'Luck decides', spinT: 'Your race is…', rRace: 'Track', rTime: 'Time', rLvl: 'Rivals', rareL: '★ RARE ★', same: 'Retry same race', quality: 'Graphics', q0: 'Low', q1: 'Medium', q2: 'High', lang: 'Language', loading: 'Loading Kordon…',
+    start: 'Start driving', mPick: 'Pick up customer', mDrop: 'Drop off', mWait: 'Finding a new customer…', mIn: 'Customer in!', mFail: 'Time up, customer left', mFast: 'Speed bonus', fPick: 'Pick up % order', fDrop: 'Deliver it hot', fGot: 'Order picked up!', fHit: 'Careful, the food is getting squashed', fRuin: 'The food is ruined!', fLate: 'Food went cold, order cancelled', fCond: 'Intact', nz: 'Evil eye bead', nzAll: 'You found them all!', day: 'TODAY', dayOk: 'DAILY GOAL DONE', dayDone: 'Daily goal done!', jobs: 'Jobs', money: 'Cash', race: 'Race (wheel)', menuB: 'Main menu', roamB: 'Back to free drive', go2: 'Start race', spinK: 'Luck decides', spinT: 'Your race is…', rRace: 'Track', rTime: 'Time', rLvl: 'Rivals', rareL: '★ RARE ★', same: 'Retry same race', quality: 'Graphics', q0: 'Low', q1: 'Medium', q2: 'High', lang: 'Language', loading: 'Loading Kordon…',
     keys: 'W/↑ throttle · S/↓ brake · A D/← → steer · Space drift · Shift nitro · H horn · C camera · R reset · P pause', nosFull: 'NITRO READY', drift: 'DRIFT', near: 'NEAR MISS', air: 'BIG AIR', td: 'TAKEDOWN!', crash: 'CRASH', act: 'Takedowns · near misses', smash: 'Objects smashed',
     paused: 'Paused', resume: 'Resume', restart: 'Restart', finish: 'Race finished', again: 'Spin again',
     full: 'FULL GAME · COMING SOON', fullGo: 'SEE THE FULL GAME', demoNote: 'This is a browser demo. The full game is being built in Unreal Engine 5 with races across central İzmir.',
@@ -1972,8 +1972,8 @@ function drawMini() {
   g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.stroke(miniPath);
   const dot = (s, col, r, ring) => { const p = rat(s, 0); const [X, Y] = MP(p.x, p.z); g.fillStyle = col; g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill(); if (ring) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, r + 5, 0, 7); g.stroke(); } };
   { const p = rat(START_R, 0), [X, Y] = MP(p.x, p.z); g.fillStyle = '#fff'; g.fillRect(X - 1.5, Y - 9, 3, 18); }
-  if (ROAM) { const [X, Y] = MP(RACE_PT.x, RACE_PT.z); g.font = '16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🏁', X, Y); }
-  if (ROAM) { const tg = MIS.st === 'pick' ? MIS.from : MIS.st === 'drop' ? MIS.to : null; if (tg) { const [X, Y] = MP(tg.x, tg.z); g.fillStyle = MIS.st === 'pick' ? (MIS.job === 'taxi' ? '#ffd23f' : '#ff8c2e') : '#3ddc84'; g.beginPath(); g.arc(X, Y, 6, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1.5; g.stroke(); } }
+  if (ROAM) { const [X, Y] = MP(RACE_PT.x, RACE_PT.z); g.fillStyle = '#fff'; g.fillRect(X - 1, Y - 9, 2, 12); g.fillRect(X + 1, Y - 9, 7, 5); }
+  if (ROAM) { const tg = MIS.st === 'pick' ? MIS.from : MIS.st === 'drop' ? MIS.to : null; if (tg) { const [X, Y] = MP(tg.x, tg.z); g.fillStyle = '#FF5B1F'; g.beginPath(); g.arc(X, Y, 6, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1.5; g.stroke(); } }
   if (!ROAM) ais.forEach(a => dot(a.s, hex(a.color), 5)); dot(player.s, '#FF5B1F', 7, true);
 }
 // analog gösterge (devir + dijital hız + vites)
@@ -2003,7 +2003,7 @@ function drawGauge(dt) {
   g.fillStyle = '#fff'; g.font = '600 70px Geist,system-ui,sans-serif'; g.fillText(Math.round(v * 3.6), C, C + 8);
   g.font = '500 15px "Geist Mono",monospace'; g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText(T('kmh').toUpperCase(), C, C + 52);
   g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; g.beginPath(); g.arc(C, C + 98, 21, 0, 7); g.stroke();
-  g.fillStyle = NOS.fx > .1 ? '#7fd8ff' : '#fff'; g.font = '600 24px Geist,system-ui,sans-serif'; g.fillText(state === 'count' ? 'N' : gi, C, C + 99);
+  g.fillStyle = NOS.fx > .1 ? '#FF5B1F' : '#fff'; g.font = '600 24px Geist,system-ui,sans-serif'; g.fillText(state === 'count' ? 'N' : gi, C, C + 99);
 }
 const fmtT = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + s.toFixed(2).padStart(5, '0'); };
 function standings() { return [...cars].sort((a, b) => (b.finished - a.finished) || (a.finished && b.finished ? a.ft - b.ft : b.s - a.s)); }
@@ -2100,7 +2100,9 @@ const fmtTL = v => '₺' + Math.round(v).toLocaleString('tr-TR');
 function misNew() {
   MIS.job = MIS.n++ === 0 ? 'taxi' : Math.random() < .5 ? 'taxi' : 'food'; const L = MIS.job === 'taxi' ? SPOTS : FOOD;
   const far = L.filter(o => Math.hypot(o.x - player.x, o.z - player.z) > 160);
-  MIS.from = rpick(far.length ? far : L); MIS.st = 'pick'; MIS.t = 0; misPax.visible = false;
+  MIS.from = rpick(far.length ? far : L);
+  if (MIS.n === 1) { const dd = o => Math.hypot(o.x - player.x, o.z - player.z); MIS.from = L.filter(o => dd(o) > 25).sort((a, b) => dd(a) - dd(b))[0] || MIS.from; } /* ilk iş yakında: ilk ödül 30 sn içinde */
+  MIS.st = 'pick'; MIS.t = 0; misPax.visible = false;
   if (MIS.job !== 'taxi') return;
   misPax.position.set(MIS.from.x, .18, MIS.from.z); misPax.rotation.y = MIS.from.h + (MIS.from.d > 0 ? -Math.PI / 2 : Math.PI / 2);
   misPax.visible = true;
@@ -2122,13 +2124,13 @@ function misTick(dt, t) {
   if (dist < 6.5 && v < 6) {
     if (MIS.st === 'pick') {
       misPax.visible = false; const cand = SPOTS.filter(o => o !== MIS.from && Math.abs(o.s - MIS.from.s) > 280);
-      MIS.to = rpick(cand); const road = Math.abs(MIS.to.s - MIS.from.s) + Math.abs(MIS.to.d - MIS.from.d) * 1.5;
+      MIS.to = MIS.n === 1 ? cand.filter(o => Math.abs(o.s - MIS.from.s) > 200).sort((a, b) => Math.abs(a.s - MIS.from.s) - Math.abs(b.s - MIS.from.s))[0] || rpick(cand) : rpick(cand); const road = Math.abs(MIS.to.s - MIS.from.s) + Math.abs(MIS.to.d - MIS.from.d) * 1.5;
       MIS.t = MIS.t0 = Math.round(road / (MIS.job === 'taxi' ? 13 : 15) + 18); MIS.st = 'drop'; MIS.pay = Math.round(35 + road * .09); MIS.cond = 100;
-      if (MIS.job === 'taxi') pop(T('mIn'), '→ ' + sName(MIS.to)); else { const it = ITEMS[MIS.from.item]; pop(it.i + ' ' + T('fGot'), '→ ' + sName(MIS.to)); } beep(660, .12, 'sine', .15); setTimeout(() => beep(990, .16, 'sine', .15), 120);
+      if (MIS.job === 'taxi') pop(T('mIn'), '→ ' + sName(MIS.to)); else pop(T('fGot'), '→ ' + sName(MIS.to)); beep(660, .12, 'sine', .15); setTimeout(() => beep(990, .16, 'sine', .15), 120);
     } else {
-      const k = MIS.job === 'food' ? MIS.cond / 100 : 1, bonus = Math.round(MIS.pay * .6 * clamp(MIS.t / MIS.t0, 0, 1) * k), earn = Math.round(MIS.pay * k) + bonus;
-      MIS.tl += earn; MIS.done++; LS.setItem('ks-tl', MIS.tl); LS.setItem('ks-taxi', MIS.done);
-      pop('+' + fmtTL(earn), bonus ? T('mFast') + ' +' + fmtTL(bonus) : sName(MIS.to)); [784, 988, 1175].forEach((f, i) => setTimeout(() => beep(f, .18, 'triangle', .16), i * 110));
+      const k = MIS.job === 'food' ? MIS.cond / 100 : 1, bonus = Math.round(MIS.pay * .6 * clamp(MIS.t / MIS.t0, 0, 1) * k), earnV = Math.round(MIS.pay * k) + bonus, why = MIS.job;
+      MIS.done++; LS.setItem('ks-taxi', MIS.done); earn(earnV, why);
+      pop('+' + fmtTL(earnV), bonus ? T('mFast') + ' +' + fmtTL(bonus) : sName(MIS.to), 'big');
       MIS.st = 'wait'; MIS.wait = 2.5;
     }
   }
@@ -2154,9 +2156,7 @@ function nzTick(dt, t) {
     const py = (player.y || 0) + .6;
     if (Math.hypot(o.x - player.x, o.z - player.z, (o.y - py) * (o.air ? .7 : .4)) < 3.4) {
       o.got = true; let m = 0; NZ.forEach((q, k) => { if (q.got) m |= 1 << k; }); LS.setItem('ks-nazar', m);
-      MIS.tl += 50; LS.setItem('ks-tl', MIS.tl);
-      const n = nzCount(); pop('🧿 ' + T('nz') + ' ' + n + '/' + NZ.length, n === NZ.length ? T('nzAll') : '+₺50');
-      dust(o.x, o.y, o.z, 8, 1.4); [1046, 1318, 1568, 2093].forEach((f, k) => setTimeout(() => beep(f, .14, 'sine', .14), k * 70));
+      const n = nzCount(); pop(T('nz') + ' ' + n + '/' + NZ.length, n === NZ.length ? T('nzAll') : '+₺50', 'big'); earn(50, 'nz');
     }
   });
 }
@@ -2183,14 +2183,58 @@ function enterRace() {
   ROAM = false; document.body.classList.remove('roam'); ais.forEach(a => a.car.visible = true); $('pops').innerHTML = '';
   state = 'menu'; menuT = 4; spin();
 }
-function misHud() {
-  $('rMoney').textContent = fmtTL(MIS.tl); $('rNz').textContent = '🧿 ' + nzCount() + '/' + NZ.length;
+// HUD ikonları (tek çizgi kalınlığı, beyaz; vurgu rengi CSS'ten)
+const IC = {
+  coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="12" r="6.4" opacity=".45"/><path d="M10 7.5v9M10 11l4-1.6M10 13.6l4-1.6M10 16.5c2.6 0 4.2-1.3 4.6-3.4"/></svg>',
+  eye: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="12" r="5.4"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>',
+  taxi: '<svg viewBox="0 0 24 24"><path d="M4 16.5V12l2-4.6c.3-.7 1-1.2 1.8-1.2h8.4c.8 0 1.5.5 1.8 1.2L20 12v4.5M4 16.5h16M4 12h16"/><path d="M9.5 6.2 10 4h4l.5 2.2"/><circle cx="7.6" cy="16.6" r="1.7"/><circle cx="16.4" cy="16.6" r="1.7"/></svg>',
+  bag: '<svg viewBox="0 0 24 24"><path d="M5 8.5h14l-1.2 11H6.2z"/><path d="M8.8 8.5V7a3.2 3.2 0 0 1 6.4 0v1.5"/><path d="M9.5 13.5c1.5 1.2 3.5 1.2 5 0"/></svg>',
+  pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg>',
+  wait: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+};
+const DAY_GOAL = 500, today = new Date().toISOString().slice(0, 10);
+const DAY = (() => { try { const o = JSON.parse(LS.getItem('ks-day') || '{}'); return o.d === today ? o : { d: today, e: 0, g: 0 }; } catch (e) { return { d: today, e: 0, g: 0 }; } })();
+let walletShown = MIS.tl, lastIc = '';
+$('wCoin').innerHTML = IC.coin;
+function earn(v, why) { // para kazanınca: sayaç, uçan paralar, parıltı, ses
+  MIS.tl += v; LS.setItem('ks-tl', MIS.tl); DAY.e += v;
+  if (!DAY.g && DAY.e >= DAY_GOAL) { DAY.g = 1; MIS.tl += 100; LS.setItem('ks-tl', MIS.tl); setTimeout(() => pop(T('dayDone'), '+₺100', 'big'), 900); }
+  LS.setItem('ks-day', JSON.stringify(DAY)); rewardFx(v);
+}
+function rewardFx(v) {
+  whoosh(); [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => beep(f, .16, 'triangle', .14), 120 + i * 80));
+  goldBurst(player.x, (player.y || 0) + 1.2, player.z);
+  const fl = $('flash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+  if (REDUCED) return;
+  const box = $('coinFx'), tg = $('wCoin').getBoundingClientRect(), n = clamp(Math.round(v / 25), 6, 14);
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement('i'); c.innerHTML = IC.coin; box.appendChild(c);
+    const x0 = innerWidth * .5 + (Math.random() - .5) * 140, y0 = innerHeight * .58 + (Math.random() - .5) * 60, mx = x0 + (Math.random() - .5) * 260, my = y0 - 90 - Math.random() * 120;
+    const a = c.animate([{ transform: `translate(${x0}px,${y0}px) scale(.4)`, opacity: 0 }, { transform: `translate(${mx}px,${my}px) scale(1.15)`, opacity: 1, offset: .35 }, { transform: `translate(${tg.x}px,${tg.y}px) scale(.7)`, opacity: 1 }], { duration: 900 + i * 45, easing: 'cubic-bezier(.35,0,0,1)', fill: 'forwards' });
+    a.onfinish = () => { c.remove(); beep(1800 + Math.random() * 400, .04, 'sine', .05); const w = $('wallet'); w.classList.remove('bump'); void w.offsetWidth; w.classList.add('bump'); };
+  }
+}
+function whoosh() { if (!AC || muted) return; const t = AC.currentTime, len = AC.sampleRate * .45, b = AC.createBuffer(1, len, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+  const src = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain(); src.buffer = b; bp.type = 'bandpass'; bp.Q.value = 1.4; bp.frequency.setValueAtTime(350, t); bp.frequency.exponentialRampToValueAtTime(2600, t + .4); g.gain.value = .22; src.connect(bp); bp.connect(g); g.connect(AC.destination); src.start(t); }
+const GOLD = []; // 3D altın parıltı
+function goldBurst(x, y, z) {
+  if (!GOLD.length) { const m = new THREE.MeshBasicMaterial({ color: 0xffc23d, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); for (let i = 0; i < 28; i++) { const p = new THREE.Mesh(new THREE.OctahedronGeometry(.09), m.clone()); p.visible = false; scene.add(p); GOLD.push(p); } }
+  GOLD.forEach(p => { p.visible = true; p.position.set(x, y, z); const a = Math.random() * 6.28, u = 2 + Math.random() * 5; p.userData = { vx: Math.cos(a) * u, vy: 3 + Math.random() * 5, vz: Math.sin(a) * u, l: .7 + Math.random() * .5 }; });
+}
+function goldTick(dt) { for (const p of GOLD) { if (!p.visible) continue; const u = p.userData; u.l -= dt; if (u.l <= 0) { p.visible = false; continue; } u.vy -= 12 * dt; p.position.x += u.vx * dt; p.position.y += u.vy * dt; p.position.z += u.vz * dt; p.rotation.y += dt * 8; p.material.opacity = Math.min(1, u.l * 2); p.scale.setScalar(1 + (1 - u.l) * 1.5); } }
+function misHud(dt) {
+  walletShown += (MIS.tl - walletShown) * Math.min(1, dt * 5); if (Math.abs(MIS.tl - walletShown) < .6) walletShown = MIS.tl;
+  $('wMoney').textContent = fmtTL(walletShown); $('wNz').innerHTML = IC.eye + nzCount() + '/' + NZ.length;
+  $('wDay').textContent = DAY.g ? T('dayOk') : T('day') + ' ' + fmtTL(Math.min(DAY.e, DAY_GOAL)) + ' / ' + fmtTL(DAY_GOAL); $('wBar').firstChild.style.transform = `scaleX(${Math.min(1, DAY.e / DAY_GOAL)})`;
   const tg = MIS.st === 'pick' ? MIS.from : MIS.st === 'drop' ? MIS.to : null;
   const it = MIS.job === 'food' && MIS.from ? ITEMS[MIS.from.item] : null;
-  $('rObj').textContent = !tg ? T('mWait') : MIS.job === 'taxi' ? (MIS.st === 'pick' ? '🚕 ' + T('mPick') + ': ' : '📍 ' + T('mDrop') + ': ') + sName(tg) : (MIS.st === 'pick' ? it.i + ' ' + T('fPick').replace('%', it[LANG]) + ': ' : '📦 ' + T('fDrop') + ': ') + sName(tg);
-  const cd = $('rCond'); cd.hidden = !(MIS.job === 'food' && MIS.st === 'drop'); if (!cd.hidden) { cd.textContent = T('fCond') + ' ' + (LANG === 'tr' ? '%' + Math.round(MIS.cond) : Math.round(MIS.cond) + '%'); cd.classList.toggle('low', MIS.cond < 50); }
-  const d = tg ? Math.hypot(tg.x - player.x, tg.z - player.z) : 0; $('rDist').textContent = tg ? Math.round(d) + ' m' : '';
-  const tm = $('rTime'); tm.hidden = MIS.st !== 'drop'; if (MIS.st === 'drop') { tm.textContent = Math.max(0, Math.ceil(MIS.t)) + ' s'; tm.classList.toggle('low', MIS.t < 10); }
+  const ic = !tg ? 'wait' : MIS.st === 'drop' ? (MIS.job === 'taxi' ? 'pin' : 'bag') : MIS.job === 'taxi' ? 'taxi' : 'bag';
+  if (ic !== lastIc) { lastIc = ic; $('oIc').innerHTML = IC[ic]; const o = $('objPill'); o.classList.remove('new'); void o.offsetWidth; o.classList.add('new'); }
+  $('oTxt').textContent = !tg ? T('mWait') : MIS.job === 'taxi' ? (MIS.st === 'pick' ? T('mPick') : T('mDrop')) + ' · ' + sName(tg) : (MIS.st === 'pick' ? T('fPick').replace('%', it[LANG]) : T('fDrop')) + ' · ' + sName(tg);
+  const d = tg ? Math.round(Math.hypot(tg.x - player.x, tg.z - player.z)) : 0, parts = [];
+  if (tg) parts.push(d + ' m'); if (MIS.st === 'drop') parts.push(Math.max(0, Math.ceil(MIS.t)) + ' s');
+  if (MIS.job === 'food' && MIS.st === 'drop') parts.push(LANG === 'tr' ? '%' + Math.round(MIS.cond) : Math.round(MIS.cond) + '%');
+  const om = $('oMeta'); om.textContent = parts.join('  ·  '); om.classList.toggle('low', MIS.st === 'drop' && (MIS.t < 10 || (MIS.job === 'food' && MIS.cond < 50)));
 }
 function hudTick(dt) {
   const st = standings(); const pos = st.indexOf(player) + 1;
@@ -2207,7 +2251,7 @@ function hudTick(dt) {
   let near = ''; for (const [k, s] of landmarks) if (Math.abs(ws - s) < 90 && TXT[LANG].lm[k]) near = k;
   if (near !== lastLm) { lastLm = near; if (near) { $('place').textContent = '📍 ' + T('lm')[near]; $('place').classList.add('on'); lmT = 3.5; } }
   lmT -= dt; if (lmT <= 0) $('place').classList.remove('on');
-  if (ROAM) misHud();
+  if (ROAM) misHud(dt);
   drawMini(); drawGauge(dt);
   $('nos').querySelector('i').style.width = (NOS.v * 100).toFixed(1) + '%'; $('nos').classList.toggle('full', NOS.v > .98); $('nos').classList.toggle('on', !!NOS.on);
 }
@@ -2265,7 +2309,7 @@ function startRoam() {
   curtainBusy = true; const c = $('curtain'); c.className = ''; void c.offsetWidth; c.className = 'in';
   setTimeout(() => { startGameNow(true); c.className = 'out'; setTimeout(() => { c.className = ''; curtainBusy = false; }, 950); }, 720);
 }
-function toMenu() { paused = false; if (AC) AC.resume(); ROAM = false; document.body.classList.remove('roam'); ais.forEach(a => a.car.visible = true); show('pauseS', 0); show('hud', 0); show('touch', 0); show('top', 0); show('end', 0); show('spin', 0); show('menu', 1); document.body.classList.add('inMenu'); state = 'menu'; menuT = 4; }
+function toMenu() { paused = false; if (AC) AC.resume(); ROAM = false; document.body.classList.remove('roam'); ais.forEach(a => a.car.visible = true); show('pauseS', 0); show('hud', 0); show('touch', 0); show('top', 0); show('end', 0); show('spin', 0); show('menu', 1); document.body.classList.add('inMenu'); state = 'menu'; menuT = 4; showBest(); }
 let lastBeep = 4;
 function countTick(dt) {
   countT -= dt; const n = Math.ceil(countT);
@@ -2286,7 +2330,7 @@ function finishRace() {
     showBest();
   }, 2200);
 }
-function showBest() { let b = 0; RACES.forEach(r => { const v = +LS.getItem('ks-best-' + r.id) || 0; if (v && r.id === 'tur') b = v; }); $('bestM').textContent = b ? fmtT(b) : '—'; $('spinsM').textContent = String(+LS.getItem('ks-spins') || 0).padStart(4, '0'); }
+function showBest() { let b = 0; RACES.forEach(r => { const v = +LS.getItem('ks-best-' + r.id) || 0; if (v && r.id === 'tur') b = v; }); $('bestM').textContent = b ? fmtT(b) : '—'; try { $('mMoney').textContent = fmtTL(MIS.tl); $('mNz').textContent = nzCount() + '/' + NZ.length; $('mJobs').textContent = MIS.done; } catch (e) { /* ilk dil kurulumunda henüz yok */ } }
 function togglePause(force) {
   if (state !== 'race' && state !== 'count') return;
   paused = force === true ? true : !paused; show('pauseS', paused);
@@ -2328,7 +2372,7 @@ function tick() {
   ferries.forEach((f, i) => { const [cx, cz, r, sp, ph] = ferryPaths[i]; const a = t * sp + ph; f.position.set(cx + Math.cos(a) * r, -1, cz + Math.sin(a) * r * .5); f.rotation.y = Math.atan2(-Math.sin(a) * r, Math.cos(a) * r * .5); });
   boats.forEach(b => { b.position.y = -1 + Math.sin(t + b.userData.ph) * .15; b.rotation.z = Math.sin(t * .8 + b.userData.ph) * .05; });
   gulls.forEach(g => { const u = g.userData; const a = t * u.sp + u.ph; const p = at(u.s, 20); g.position.set(p.x + Math.cos(a) * u.r, u.y + Math.sin(a * 2) * 2, p.z + Math.sin(a) * u.r); g.rotation.y = -a; g.scale.y = .7 + Math.sin(t * 8 + u.ph) * .5; });
-  crowdTick(t); cpTick(t); misTick(dt, t); nzTick(dt, t); raceMarkTick(dt, t); sparkTick(dt); if (state === 'race' || state === 'end') propsTick(Math.min(dt, 1 / 30)); tramTick(dt); carFxTick(dt, inp);
+  crowdTick(t); cpTick(t); misTick(dt, t); nzTick(dt, t); raceMarkTick(dt, t); goldTick(dt); sparkTick(dt); if (state === 'race' || state === 'end') propsTick(Math.min(dt, 1 / 30)); tramTick(dt); carFxTick(dt, inp);
   if (state === 'race' || state === 'count') hudTick(dt);
   audioTick(inp);
   render(dt);
