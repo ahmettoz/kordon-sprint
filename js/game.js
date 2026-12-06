@@ -14,6 +14,22 @@ const $ = id => document.getElementById(id);
 const LS = { getItem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem(k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---------- çizgi film (toon) ışık: tüm Standard/Lambert/Phong malzemelerde doğrudan ışık 3 tona yuvarlanır ----------
+// (Messenger tarzı referans; ?real ile kapatılır). Malzeme nesneleri değişmez, sadece shader'a ek yapılır.
+const TOON = !/[?&]real/.test(location.search);
+const TOON_U = { uSunI: { value: 3 } };
+function toonOBC(sh) {
+  if (!TOON || sh.fragmentShader.indexOf('#include <lights_fragment_end>') < 0) return;
+  sh.uniforms.uSunI = TOON_U.uSunI;
+  sh.fragmentShader = 'uniform float uSunI;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  {
+    float dl = dot(reflectedLight.directDiffuse, vec3(.3, .59, .11)) / max(dot(diffuseColor.rgb, vec3(.3, .59, .11)), .02) * 3.14159 / max(uSunI, .01);
+    float band = .3 + smoothstep(.1, .14, dl) * .32 + smoothstep(.45, .5, dl) * .38;
+    reflectedLight.directDiffuse = diffuseColor.rgb * band * uSunI / 3.14159 * .95;
+    reflectedLight.directSpecular *= .35; reflectedLight.indirectSpecular *= .55;
+  }`);
+}
+for (const C of [THREE.MeshStandardMaterial, THREE.MeshLambertMaterial, THREE.MeshPhongMaterial]) C.prototype.onBeforeCompile = function (sh) { toonOBC(sh); };
 
 // ---------- dil ----------
 const TXT = {
@@ -1005,7 +1021,7 @@ function realism(root = scene) { root.traverse(o => { if (o.isMesh) o.material =
 realism();
 // uzak manzara (dağlar, Karşıyaka, Bayraklı): normal sis yerine hafif hava perspektifi, böylece sisin ardında kaybolmaz
 function farHaze(m, n0, n1, k) {
-  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
+  m.onBeforeCompile = sh => { toonOBC(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, ${k.toFixed(2)} * smoothstep(${n0.toFixed(1)}, ${n1.toFixed(1)}, vFogDepth));
 #endif`); };
   m.customProgramCacheKey = () => 'haze' + n0 + n1 + k; m.needsUpdate = true;
@@ -1119,7 +1135,7 @@ function applyTime(tm) {
   if (gradeP && STYLE_FLAT) gradeP.uniforms.uSat.value = tm.id === 'sunset' ? 1.08 : 1.24; // gün batımında fosforlu renk olmasın
   SUN_DIR.set(...c.sun).normalize();
   SKY.zen.value.set(c.zen); SKY.mid.value.set(c.mid); SKY.hor.value.set(c.hor); SKY.glow.value.set(c.glow); SKY.disc.value.set(c.disc); SKY.discSz.value = c.sz; SKY.stars.value = c.stars;
-  sun.color.set(c.sc); sun.intensity = c.si; hemi.color.set(c.hs); hemi.groundColor.set(c.hg); hemi.intensity = c.hi * (PBR ? .32 : 1); scene.environmentIntensity = PBR ? .55 : 1; sun.intensity = c.si * (PBR ? 1.35 : 1); fill.intensity = c.fi * (PBR ? .5 : 1); fill.color.set(c.fc); fill.intensity = c.fi;
+  sun.color.set(c.sc); sun.intensity = c.si; hemi.color.set(c.hs); hemi.groundColor.set(c.hg); hemi.intensity = c.hi * (PBR ? .32 : 1); scene.environmentIntensity = PBR ? .55 : 1; sun.intensity = c.si * (PBR ? 1.35 : 1); fill.intensity = c.fi * (PBR ? .5 : 1); fill.color.set(c.fc); fill.intensity = c.fi; TOON_U.uSunI.value = sun.intensity;
   scene.fog.color.set(c.fog); scene.fog.near = tm.id === 'day' ? 520 : 260; renderer.toneMappingExposure = c.exp * (PBR ? .9 : 1);
   [sea.material, seaFar.material].forEach(m => { m.color.set(c.sea); m.specular.set(c.spec).multiplyScalar(.55); });
   CLOUD_M.color.set(c.cl); CLOUD_M.emissive.set(c.ce); SKY.cloud.value.set(c.cl); SKY.cloudSh.value.set(c.ce).multiplyScalar(.8);
@@ -2560,12 +2576,32 @@ const GRADE = {
     gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
   }`
 };
-let composer = null, bloom = null, gradeP = null;
+// mürekkep kenar çizgisi: derinlik farkından (Messenger tarzı elle çizilmiş his). Uzakta incelir/kaybolur.
+class InkPass extends ShaderPass {
+  constructor() {
+    super({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, cNear: { value: .3 }, cFar: { value: 7000 }, uInk: { value: new THREE.Color(0x2a2420) }, uK: { value: 1 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec2 uRes; uniform float cNear, cFar, uK; uniform vec3 uInk; varying vec2 vUv;
+      float lin(vec2 uv) { float z = texture2D(tDepth, uv).x * 2. - 1.; return 2. * cNear * cFar / (cFar + cNear - z * (cFar - cNear)); }
+      void main() {
+        vec4 col = texture2D(tDiffuse, vUv); vec2 px = uK / uRes;
+        float c = lin(vUv), l = lin(vUv - vec2(px.x, 0.)), r = lin(vUv + vec2(px.x, 0.)), d = lin(vUv - vec2(0., px.y)), u = lin(vUv + vec2(0., px.y));
+        float e = (abs(l + r - 2. * c) + abs(u + d - 2. * c)) / c;
+        float k = smoothstep(.04, .09, e) * (1. - smoothstep(120., 520., c)) * .9;
+        gl_FragColor = vec4(mix(col.rgb, uInk * (.35 + .65 * col.rgb), k), col.a);
+      }` });
+  }
+  render(renderer, writeBuffer, readBuffer, dt, mask) { this.uniforms.tDepth.value = readBuffer.depthTexture; this.uniforms.cNear.value = camera.near; this.uniforms.cFar.value = camera.far; super.render(renderer, writeBuffer, readBuffer, dt, mask); }
+  setSize(w, h) { this.uniforms.uRes.value.set(w, h); this.uniforms.uK.value = Math.max(1.5, w / 850); }
+}
+let composer = null, bloom = null, gradeP = null, inkP = null;
 function buildPost() {
   if (composer) { composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); }
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Q === 0 ? 0 : (Q === 2 ? 4 : 2) });
+  if (TOON) rt.depthTexture = new THREE.DepthTexture(1, 1);
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
+  if (TOON) { composer.renderTarget2.depthTexture = new THREE.DepthTexture(1, 1); inkP = new InkPass(); composer.addPass(inkP); } // ayrı derinlik dokusu: aynı dokuyu okuyup yazmak geri besleme döngüsü yapıyordu
   bloom = null;
   if (Q === 2) { const ao = new GTAOPass(scene, camera, 256, 256); ao.blendIntensity = .85; ao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.6, thickness: 1.5, scale: 1.25, samples: 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 }); composer.addPass(ao); }
   if (Q > 0) { bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .5, .55, .85); composer.addPass(bloom); }
