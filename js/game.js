@@ -17,7 +17,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- dil ----------
 const TXT = {
-  tr: { kick: 'İzmir · Kordon · Ücretsiz yarış', sub: 'Gün batımında Kordon boyunca yarış. Pisti, saati ve rakipleri sen seçmiyorsun: çark seçiyor.',
+  tr: { kick: 'İzmir · Kordon · Ücretsiz yarış', sub: 'Kordon boyunca yarış, dubaları ve dev İZMİR harflerini dağıt. Pisti, saati ve rakipleri sen seçmiyorsun: çark seçiyor.',
     snd: 'Ses', on: 'Açık', off: 'Kapalı', hint: 'veya Enter', iRace: 'Pist', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Yarış', iModeV: 'Çark seçer', iSpins: 'Çevirme', rank: 'Sıra', nosK: 'Shift', time: 'Süre',
     start: 'Çarkı çevir', go2: 'Yarışa başla', spinK: 'Şansına ne çıkarsa', spinT: 'Bugünkü yarışın…', rRace: 'Pist', rTime: 'Saat', rLvl: 'Rakipler', rareL: '★ NADİR ★', same: 'Aynı yarışı tekrarla', quality: 'Grafik', q0: 'Düşük', q1: 'Orta', q2: 'Yüksek', lang: 'Dil', loading: 'Kordon yükleniyor…',
     keys: 'W/↑ gaz · S/↓ fren · A D/← → direksiyon · Boşluk drift · Shift nitro · C kamera · R piste dön · P duraklat', nosFull: 'NİTRO HAZIR', drift: 'DRİFT', near: 'YAKIN GEÇİŞ', air: 'UÇUŞ', td: 'TAKEDOWN!', crash: 'ÇARPIŞMA', act: 'Takedown · yakın geçiş', smash: 'Devrilen obje',
@@ -26,7 +26,7 @@ const TXT = {
     you: 'Sen', top: 'Top speed', best: 'En iyi süre', newRec: 'Yeni rekor!', place: ['1.', '2.', '3.', '4.'],
     titles: ['Kordon\'un kralı.', 'Az kaldı.', 'Bir daha dene.', 'Rövanş?'], go: 'Git!', draft: 'RÜZGAR ARKASI',
     lm: { gun: 'Gündoğdu Meydanı', cum: 'Cumhuriyet Meydanı', pas: 'Pasaport İskelesi', kon: 'Konak Pier', saat: 'Saat Kulesi' }, wrong: 'TERS YÖN', kmh: 'km/s', topS: 'Maks. hız', posL: 'TUR', lapL: 'TUR', lastLap: 'SON TUR!' },
-  en: { kick: 'İzmir · Kordon · Free racing', sub: 'Race the Kordon seafront at sunset. You don\'t pick the track, the time or your rivals: the wheel does.',
+  en: { kick: 'İzmir · Kordon · Free racing', sub: 'Race the Kordon seafront and smash cones and giant İZMİR letters. You don\'t pick the track, the time or your rivals: the wheel does.',
     snd: 'Sound', on: 'On', off: 'Off', hint: 'or Enter', iRace: 'Track', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Race', iModeV: 'The wheel picks', iSpins: 'Spins', rank: 'Pos', nosK: 'Shift', time: 'Time',
     start: 'Spin the wheel', go2: 'Start race', spinK: 'Luck decides', spinT: 'Your race is…', rRace: 'Track', rTime: 'Time', rLvl: 'Rivals', rareL: '★ RARE ★', same: 'Retry same race', quality: 'Graphics', q0: 'Low', q1: 'Medium', q2: 'High', lang: 'Language', loading: 'Loading Kordon…',
     keys: 'W/↑ throttle · S/↓ brake · A D/← → steer · Space drift · Shift nitro · C camera · R reset · P pause', nosFull: 'NITRO READY', drift: 'DRIFT', near: 'NEAR MISS', air: 'BIG AIR', td: 'TAKEDOWN!', crash: 'CRASH', act: 'Takedowns · near misses', smash: 'Objects smashed',
@@ -995,6 +995,7 @@ const TOD = {
 };
 function applyTime(tm) {
   RUN.time = tm; const c = TOD[tm.id];
+  if (gradeP && STYLE_FLAT) gradeP.uniforms.uSat.value = tm.id === 'sunset' ? 1.08 : 1.24; // gün batımında fosforlu renk olmasın
   SUN_DIR.set(...c.sun).normalize();
   SKY.zen.value.set(c.zen); SKY.mid.value.set(c.mid); SKY.hor.value.set(c.hor); SKY.glow.value.set(c.glow); SKY.disc.value.set(c.disc); SKY.discSz.value = c.sz; SKY.stars.value = c.stars;
   sun.color.set(c.sc); sun.intensity = c.si; hemi.color.set(c.hs); hemi.groundColor.set(c.hg); hemi.intensity = c.hi * (PBR ? .32 : 1); scene.environmentIntensity = PBR ? .55 : 1; sun.intensity = c.si * (PBR ? 1.35 : 1); fill.intensity = c.fi * (PBR ? .5 : 1); fill.color.set(c.fc); fill.intensity = c.fi;
@@ -2075,7 +2076,7 @@ function buildPost() {
   if (Q === 2) { const ao = new GTAOPass(scene, camera, 256, 256); ao.blendIntensity = .85; ao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.6, thickness: 1.5, scale: 1.25, samples: 12 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 }); composer.addPass(ao); }
   if (Q > 0) { bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .5, .55, .85); composer.addPass(bloom); }
   composer.addPass(new OutputPass());
-  gradeP = new ShaderPass(GRADE); gradeP.uniforms.uTaps.value = Q === 0 ? 3 : 6; composer.addPass(gradeP);
+  gradeP = new ShaderPass(GRADE); gradeP.uniforms.uTaps.value = Q === 0 ? 3 : 6; if (STYLE_FLAT) gradeP.uniforms.uSat.value = RUN.time.id === "sunset" ? 1.08 : 1.24; composer.addPass(gradeP);
   applyBloomTime();
 }
 function applyBloomTime() { if (!bloom) return; const n = RUN.time.id === 'night'; bloom.strength = n ? .85 : RUN.time.id === 'day' ? .32 : .55; bloom.threshold = n ? .72 : .82; bloom.radius = n ? .7 : .55; }
