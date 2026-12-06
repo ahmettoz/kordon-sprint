@@ -1,0 +1,122 @@
+// Konak kıyısı: çizgi film deniz, rıhtım, balıkçılar, vapurlar, yelkenliler, uzak Karşıyaka kıyısı, uçan martılar
+import * as THREE from '../js/three.module.min.js';
+import { scene, tm, PLAZA, TICKS, SOLIDS, rnd, pick, isTouch } from './k.js';
+
+const X0 = PLAZA.x0 - .6; // rıhtım kenarı
+const G = new THREE.Group(); scene.add(G);
+function bx(w, h, d, m, x, y, z, p = G, ry = 0) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.y = ry; p.add(o); return o; }
+function cy(rt, rb, h, s, m, x, y, z, p = G) { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, s), m); o.position.set(x, y, z); p.add(o); return o; }
+
+// ---------- deniz: kıyıda açık turkuaz, açıkta koyu mavi; kayan dalga çizgileri + kıyı köpüğü ----------
+const seaMat = new THREE.ShaderMaterial({
+  fog: true,
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uX0: { value: X0 } }]),
+  vertexShader: `varying vec3 vW; uniform float uT;
+    #include <fog_pars_vertex>
+    void main(){ vec3 p = position; vec4 w = modelMatrix * vec4(p,1.); w.y += sin(w.x*.08+uT*.9)*.08 + sin(w.z*.11-uT*.7)*.06; vW = w.xyz;
+      vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader: `varying vec3 vW; uniform float uT; uniform float uX0;
+    #include <fog_pars_fragment>
+    void main(){ float d = uX0 - vW.x; // kıyıdan uzaklık
+      vec3 near = vec3(.49,.80,.84), far = vec3(.27,.58,.72), deep = vec3(.22,.48,.64);
+      vec3 c = mix(near, far, smoothstep(0., 40., d)); c = mix(c, deep, smoothstep(60., 220., d));
+      // dalga çizgileri: çizgi film gibi kısa beyaz kıvrımlar
+      vec2 q = vW.xz * vec2(.16,.07); q.x += sin(vW.z*.05 + uT*.4)*1.4; float r = fract(q.x + uT*.12 + sin(q.y*3.1)*.25);
+      float cell = fract(sin(dot(floor(vec2(q.x+uT*.12, q.y*1.3)), vec2(12.9,78.2)))*43758.5);
+      float line = smoothstep(.0, .03, r) * (1. - smoothstep(.05, .09, r)) * step(.45, cell);
+      c = mix(c, vec3(.93,.97,.97), line * .75 * (1. - smoothstep(120., 220., d)));
+      // kıyıda köpük şeridi
+      float foam = 1. - smoothstep(.0, 1.6 + sin(vW.z*.7+uT*2.)*.5, d);
+      c = mix(c, vec3(.97,.98,.96), foam*.85);
+      gl_FragColor = vec4(c, 1.);
+      #include <fog_fragment>
+    }`,
+});
+{ const sea = new THREE.Mesh(new THREE.PlaneGeometry(700, 900, 70, 90).rotateX(-Math.PI / 2), seaMat); sea.position.set(X0 - 350, -.9, 0); G.add(sea); }
+
+// ---------- rıhtım: taş kenar, demir babalar, zincir ----------
+const stoneM = tm(0xcfc1a8), stoneD = tm(0xa8987e), ironM = tm(0x3a3f46);
+bx(1.1, 1.3, 240, stoneM, X0 + .25, -.35, 0); bx(.4, .12, 240, stoneD, X0 + .55, .32, 0);
+for (let z = -110; z <= 110; z += 6) { if (Math.abs(z) < 34) cy(.18, .22, .55, 8, ironM, X0 + .4, .55, z); }
+// meydanın denize açılan kısmı: kıyı boyunca kısa babalar (çarpışma sınırı walkable ile zaten var)
+
+// ---------- uzak kıyı (Karşıyaka / Bayraklı): tepeler + küçük beyaz bloklar ----------
+{
+  const hillM = [tm(0x93a98f), tm(0x8aa093), tm(0xa3b394)], blockM = [tm(0xf2ede3), tm(0xe8e0d0), tm(0xdcd6cc)];
+  const FX = X0 - 165;
+  for (let i = 0; i < 9; i++) { const z = -320 + i * 80 + rnd() * 30, r = 40 + rnd() * 40, h = 18 + rnd() * 26; const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), pick(hillM)); m.position.set(FX - 40 - rnd() * 40, h / 2 - 2, z); m.scale.z = 1.6; G.add(m); }
+  const geo = new THREE.BoxGeometry(1, 1, 1), N = 70, inst = new THREE.InstancedMesh(geo, blockM[0], N), M = new THREE.Matrix4(), C = new THREE.Color();
+  for (let i = 0; i < N; i++) { const z = -300 + i * 8.6 + rnd() * 4, w = 4 + rnd() * 5, h = 5 + rnd() * 9 + (Math.abs(z - 120) < 40 ? 22 * rnd() : 0); M.compose(new THREE.Vector3(FX - rnd() * 14, h / 2 - .5, z), new THREE.Quaternion(), new THREE.Vector3(w, h, 4 + rnd() * 3)); inst.setMatrixAt(i, M); inst.setColorAt(i, C.set(pick([0xf2ede3, 0xe8e0d0, 0xe9d9c9, 0xdfe3e4]))); }
+  G.add(inst);
+  bx(14, 1, 640, tm(0xc9c0ae), FX + 2, -.4, 0); // kıyı şeridi
+}
+
+// ---------- vapurlar: beyaz gövde, mavi şerit, iki güverte, kırmızı bacalı ----------
+function ferry() {
+  const F = new THREE.Group(); const w = tm(0xf7f4ee), b = tm(0x3d7fa6), r = tm(0xc96f6f), dk = tm(0x2f3b45);
+  bx(5, 1.6, 20, w, 0, .5, 0, F); bx(5.05, .35, 20.05, b, 0, .2, 0, F); bx(5.06, .3, 20.06, dk, 0, -.25, 0, F);
+  bx(4.2, 1.5, 15, w, 0, 2, 0, F); bx(4.22, .45, 15.02, dk, 0, 2.15, 0, F); // pencere bandı
+  bx(3.4, 1.2, 10, w, 0, 3.3, -.5, F); bx(3.42, .35, 10.02, dk, 0, 3.4, -.5, F);
+  cy(.55, .6, 2, 10, w, 0, 4.6, -1.5, F); cy(.57, .57, .5, 10, r, 0, 5.3, -1.5, F);
+  bx(4.6, .15, 16, tm(0xe8e0d0), 0, 4, -.2, F);
+  return F;
+}
+const FERRIES = [];
+for (let i = 0; i < 2; i++) { const F = ferry(); G.add(F); FERRIES.push({ F, x: X0 - 50 - i * 45, z0: i ? 260 : -260, dir: i ? -1 : 1, v: 4.2 + i * .8, t: i * 40 }); }
+
+// ---------- yelkenliler: sallanan küçük tekneler ----------
+const BOATS = [];
+for (let i = 0; i < 4; i++) {
+  const B = new THREE.Group(); bx(1.6, .6, 5, tm(0xf7f4ee), 0, .2, 0, B); cy(.06, .06, 6, 5, tm(0xdcd6cc), 0, 3.4, .3, B);
+  const sail = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, .7, .4), new THREE.Vector3(0, 6.3, .4), new THREE.Vector3(0, .7, 2.6)]), tm(pick([0xf6efe2, 0xd96c9a, 0xf2e3c9]), { side: THREE.DoubleSide })); sail.geometry.computeVertexNormals(); B.add(sail);
+  B.position.set(X0 - 40 - rnd() * 110, -.6, -120 + i * 70 + rnd() * 30); B.rotation.y = rnd() * 6.28; G.add(B); BOATS.push({ B, ph: rnd() * 6, v: .6 + rnd() * .6 });
+}
+
+// ---------- balıkçılar: rıhtım kenarında, oltası denize uzanan amcalar ----------
+const FISH = [];
+const SKIN = [0xe3b48c, 0xd2a27a, 0xf0c9a5], SH = [0x6f9fb3, 0x9baa6b, 0x7b8fa0, 0xc96f6f, 0xe8a87c];
+function fisher(z, sit) {
+  const R = new THREE.Group(); R.position.set(X0 + 1.3, 0, z); R.rotation.y = -Math.PI / 2; G.add(R); // denize bakar (-x)
+  const shirt = tm(pick(SH)), pants = tm(pick([0x3e5566, 0x4a4a55, 0x5a4a3e]));
+  const by = sit ? .55 : 1.05;
+  if (sit) { bx(.55, .45, .55, tm(0x5a7fa0), 0, .22, .2, R); } // tabure / kova
+  const body = new THREE.Group(); body.position.y = by; R.add(body);
+  const t = new THREE.Mesh(new THREE.CapsuleGeometry(.32, .45, 4, 10), shirt); t.position.y = .45; body.add(t);
+  const h = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 10), tm(pick(SKIN))); h.position.y = 1.08; body.add(h);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.27, .29, .14, 12), tm(pick([0xf2ede3, 0x3d4a5a, 0x9baa6b]))); cap.position.set(0, 1.27, 0); body.add(cap);
+  const brim = bx(.4, .04, .28, cap.material, 0, 1.22, .3, body);
+  for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.CapsuleGeometry(.1, .42, 3, 8), pants); if (sit) { l.rotation.x = -Math.PI / 2; l.position.set(s * .14, -.02, .3); } else l.position.set(s * .14, -.35, 0); body.add(l); }
+  // olta: kollar öne, uzun ince kamış, misina suya
+  const rod = new THREE.Group(); rod.position.set(.18, .55, .35); body.add(rod);
+  const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.08, .38, 3, 8), shirt); arm.rotation.x = -1.2; arm.position.set(-.05, .02, -.1); rod.add(arm);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.02, .04, 4.6, 5).translate(0, 2.3, 0), tm(0x5a4a3e)); pole.rotation.x = .95; rod.add(pole);
+  const tipL = new THREE.Vector3(0, Math.cos(.95) * 4.6, Math.sin(.95) * 4.6);
+  const lineGeo = new THREE.BufferGeometry().setFromPoints([tipL, tipL.clone().setY(-1)]), line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x2a2420, transparent: true, opacity: .55 })); rod.add(line);
+  const bucket = cy(.2, .16, .35, 10, tm(0xe9c46a), .7, .18, .1, R);
+  SOLIDS.push([X0 + 1.3, z, .8]); FISH.push({ rod, ph: rnd() * 6, bite: 4 + rnd() * 8, jerk: 0, lineGeo, tipL });
+}
+[-27, -19, -8, 7, 18, 26].forEach((z, i) => fisher(z + rnd() * 2, i % 2 === 0));
+
+// ---------- martılar: deniz üstünde ve kıyıda süzülen V'ler ----------
+const GULLS = [];
+{
+  const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -.9, .25, -.15, -.9, .25, .2, 0, 0, 0, .9, .25, .2, .9, .25, -.15], 3)); wing.computeVertexNormals();
+  const gm = tm(0xffffff, { side: THREE.DoubleSide });
+  for (let i = 0; i < (isTouch ? 6 : 10); i++) { const g = new THREE.Mesh(wing, gm); g.scale.setScalar(.9 + rnd() * .5); G.add(g); GULLS.push({ g, cx: X0 - 10 - rnd() * 60, cz: -60 + rnd() * 120, r: 8 + rnd() * 20, y: 6 + rnd() * 10, w: (.15 + rnd() * .2) * (rnd() < .5 ? 1 : -1), a: rnd() * 6.28 }); }
+}
+
+const tmpV = new THREE.Vector3();
+TICKS.push((dt, t) => {
+  seaMat.uniforms.uT.value = t;
+  for (const f of FERRIES) { f.t += dt; let z = f.z0 + f.dir * f.v * f.t; if (Math.abs(z) > 300) { f.t = 0; z = f.z0; } f.F.position.set(f.x, -.2 + Math.sin(t * .8 + f.x) * .08, z); f.F.rotation.y = f.dir > 0 ? 0 : Math.PI; f.F.rotation.z = Math.sin(t * .6 + f.x) * .015; }
+  for (const b of BOATS) { b.B.position.y = -.55 + Math.sin(t * b.v + b.ph) * .12; b.B.rotation.z = Math.sin(t * b.v * .8 + b.ph) * .08; b.B.rotation.x = Math.sin(t * b.v * .6 + b.ph) * .04; }
+  for (const f of FISH) {
+    f.bite -= dt; if (f.bite < 0) { f.jerk = .7; f.bite = 5 + rnd() * 9; }
+    f.jerk = Math.max(0, f.jerk - dt);
+    f.rod.rotation.x = Math.sin(t * 1.1 + f.ph) * .04 - Math.sin(f.jerk * 9) * f.jerk * .25;
+    const p = f.lineGeo.attributes.position; p.setXYZ(1, f.tipL.x, -2.4 + Math.sin(t * 1.3 + f.ph) * .05, f.tipL.z + .3); p.needsUpdate = true;
+  }
+  for (const g of GULLS) { g.a += g.w * dt; const x = g.cx + Math.cos(g.a) * g.r, z = g.cz + Math.sin(g.a) * g.r; g.g.position.set(x, g.y + Math.sin(t * .7 + g.r) * .6, z); g.g.rotation.y = -g.a + (g.w > 0 ? 0 : Math.PI); g.g.rotation.z = Math.sin(t * 7 + g.r) * .35; }
+});

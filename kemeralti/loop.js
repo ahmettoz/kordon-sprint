@@ -2,6 +2,7 @@
 import * as THREE from '../js/three.module.min.js';
 import { initCrowd, crowdGatesChanged } from './crowd.js';
 import { startAmbient } from './ambient.js';
+import './seaside.js';
 import { CTRL, CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart } from './k.js';
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 

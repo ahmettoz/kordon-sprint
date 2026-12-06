@@ -124,10 +124,9 @@ function rayBoxes(ox, oy, oz, tx, ty, tz) { let best = 1; const dx = tx - ox, dy
   const pw = PLAZA.x1 - PLAZA.x0 + 6, pd = PLAZA.z1 - PLAZA.z0, g = new THREE.PlaneGeometry(pw, pd).rotateX(-Math.PI / 2);
   plazaTex.repeat.set(pw / 6, pd / 6); addMesh(g, tm(0xffffff, { map: plazaTex }), (PLAZA.x0 + PLAZA.x1 + 6) / 2, .01, 0);
   // geniş zemin (binaların altı)
-  addMesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), tm(0xd6c8b2), 80, -.02, 0);
+  addMesh(new THREE.PlaneGeometry(560, 600).rotateX(-Math.PI / 2), tm(0xd6c8b2), PLAZA.x0 - 1 + 280, -.02, 0); // denize taşmasın
   // deniz (Konak kıyısı, batıda)
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), tm(P.sea)); sea.position.set(PLAZA.x0 - 452, -.6, 0); scene.add(sea);
-  box(2, 1.2, pd + 20, tm(P.stone), PLAZA.x0 - 1, -.1, 0); // rıhtım
+  // deniz + rıhtım: seaside.js
 }
 
 // ---------- Saat Kulesi (Konak): sekizgen, 4 kat, saatli; çevresinde 4 çeşme ----------
@@ -418,6 +417,6 @@ function loop() {
 { let n = 0; const el = $('lpct'); const iv = setInterval(() => { n = Math.min(100, n + 7 + Math.floor(Math.random() * 9)); el.textContent = String(n).padStart(3, '0'); if (n >= 100) { clearInterval(iv); setTimeout(() => $('load').classList.add('out'), 200); } }, 40); }
 loop();
 
-export { CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
+export { PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
 if (DBG) window.__k = { H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render };
 export function setOnStart(f) { onStart = f; }
