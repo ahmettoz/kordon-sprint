@@ -20,7 +20,7 @@ const TXT = {
   tr: { kick: 'İzmir · Kordon · Ücretsiz yarış', sub: 'Kordon boyunca yarış, dubaları ve dev İZMİR harflerini dağıt. Pisti, saati ve rakipleri sen seçmiyorsun: çark seçiyor.',
     snd: 'Ses', on: 'Açık', off: 'Kapalı', hint: 'veya Enter', iRace: 'Pist', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Yarış', iModeV: 'Çark seçer', iSpins: 'Çevirme', rank: 'Sıra', nosK: 'Shift', time: 'Süre',
     start: 'Çarkı çevir', go2: 'Yarışa başla', spinK: 'Şansına ne çıkarsa', spinT: 'Bugünkü yarışın…', rRace: 'Pist', rTime: 'Saat', rLvl: 'Rakipler', rareL: '★ NADİR ★', same: 'Aynı yarışı tekrarla', quality: 'Grafik', q0: 'Düşük', q1: 'Orta', q2: 'Yüksek', lang: 'Dil', loading: 'Kordon yükleniyor…',
-    keys: 'W/↑ gaz · S/↓ fren · A D/← → direksiyon · Boşluk drift · Shift nitro · C kamera · R piste dön · P duraklat', nosFull: 'NİTRO HAZIR', drift: 'DRİFT', near: 'YAKIN GEÇİŞ', air: 'UÇUŞ', td: 'TAKEDOWN!', crash: 'ÇARPIŞMA', act: 'Takedown · yakın geçiş', smash: 'Devrilen obje',
+    keys: 'W/↑ gaz · S/↓ fren · A D/← → direksiyon · Boşluk drift · Shift nitro · H korna · C kamera · R piste dön · P duraklat', nosFull: 'NİTRO HAZIR', drift: 'DRİFT', near: 'YAKIN GEÇİŞ', air: 'UÇUŞ', td: 'TAKEDOWN!', crash: 'ÇARPIŞMA', act: 'Takedown · yakın geçiş', smash: 'Devrilen obje',
     paused: 'Duraklatıldı', resume: 'Devam', restart: 'Yeniden başla', finish: 'Yarış bitti', again: 'Yeniden çevir',
     full: 'TAM OYUN · YAKINDA', fullGo: 'TAM OYUNU GÖR', demoNote: 'Bu bir tarayıcı demosu. Tam oyun Unreal Engine 5 ile, tüm İzmir merkezinde yarışlarla geliyor.',
     you: 'Sen', top: 'Top speed', best: 'En iyi süre', newRec: 'Yeni rekor!', place: ['1.', '2.', '3.', '4.'],
@@ -29,7 +29,7 @@ const TXT = {
   en: { kick: 'İzmir · Kordon · Free racing', sub: 'Race the Kordon seafront and smash cones and giant İZMİR letters. You don\'t pick the track, the time or your rivals: the wheel does.',
     snd: 'Sound', on: 'On', off: 'Off', hint: 'or Enter', iRace: 'Track', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Race', iModeV: 'The wheel picks', iSpins: 'Spins', rank: 'Pos', nosK: 'Shift', time: 'Time',
     start: 'Spin the wheel', go2: 'Start race', spinK: 'Luck decides', spinT: 'Your race is…', rRace: 'Track', rTime: 'Time', rLvl: 'Rivals', rareL: '★ RARE ★', same: 'Retry same race', quality: 'Graphics', q0: 'Low', q1: 'Medium', q2: 'High', lang: 'Language', loading: 'Loading Kordon…',
-    keys: 'W/↑ throttle · S/↓ brake · A D/← → steer · Space drift · Shift nitro · C camera · R reset · P pause', nosFull: 'NITRO READY', drift: 'DRIFT', near: 'NEAR MISS', air: 'BIG AIR', td: 'TAKEDOWN!', crash: 'CRASH', act: 'Takedowns · near misses', smash: 'Objects smashed',
+    keys: 'W/↑ throttle · S/↓ brake · A D/← → steer · Space drift · Shift nitro · H horn · C camera · R reset · P pause', nosFull: 'NITRO READY', drift: 'DRIFT', near: 'NEAR MISS', air: 'BIG AIR', td: 'TAKEDOWN!', crash: 'CRASH', act: 'Takedowns · near misses', smash: 'Objects smashed',
     paused: 'Paused', resume: 'Resume', restart: 'Restart', finish: 'Race finished', again: 'Spin again',
     full: 'FULL GAME · COMING SOON', fullGo: 'SEE THE FULL GAME', demoNote: 'This is a browser demo. The full game is being built in Unreal Engine 5 with races across central İzmir.',
     you: 'You', top: 'Top speed', best: 'Best time', newRec: 'New record!', place: ['1st', '2nd', '3rd', '4th'],
@@ -694,7 +694,7 @@ const landmarks = [];
 // Saat Kulesi (Konak) — sekizgen, 4 katlı, saatli
 {
   const G = place(FINISH_S + 40, -40); landmarks.push(['saat', FINISH_S + 40]);
-  const plaza = new THREE.Mesh(new THREE.CircleGeometry(70, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: paveTex, roughness: .9, ...pOff(1) })); plaza.material.map = photoTex('granite') || paveTexP.clone(); plaza.material.map.repeat.set(30, 30); plaza.position.y = .06; plaza.receiveShadow = true; G.add(plaza);
+  const plaza = new THREE.Mesh(new THREE.CircleGeometry(70, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: paveTex, roughness: .9, ...pOff(1) })); plaza.material.map = photoTex('granite') || paveTexP.clone(); plaza.material.map.repeat.set(30, 30); plaza.position.y = .012; plaza.receiveShadow = true; G.add(plaza); // yolun altında kalsın
   for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; mesh(new THREE.CylinderGeometry(.18, .3, 9, 7), new THREE.MeshStandardMaterial({ color: 0x8a7258 }), Math.cos(a) * 30, 4.5, Math.sin(a) * 30, 0, G); const cr = mesh(new THREE.SphereGeometry(2.6, 8, 5), new THREE.MeshStandardMaterial({ color: 0x3f7a2a }), Math.cos(a) * 30, 9.4, Math.sin(a) * 30, 0, G); cr.scale.y = .45; }
   mesh(new THREE.CylinderGeometry(9, 9.5, .6, 8), stoneD, 0, .3, 0, 0, G);
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; mesh(new THREE.CylinderGeometry(1.4, 1.6, 1, 10), stoneM, Math.cos(a) * 6, 1.1, Math.sin(a) * 6, 0, G); }
@@ -1013,8 +1013,8 @@ function applyTime(tm) {
   const isl = new THREE.MeshLambertMaterial({ color: 0xd8d2c4, flatShading: true }), gr = new THREE.MeshLambertMaterial({ map: grassTex, flatShading: true });
   for (const s of [TURN_A, TURN_K]) {
     const c = at(s, 0);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(RB + 4.6, 28).rotateX(-Math.PI / 2), asph); disc.position.set(c.x, .09, c.z); disc.receiveShadow = true; scene.add(disc);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(RB + 4.3, RB + 4.6, 28).rotateX(-Math.PI / 2), edge); ring.position.set(c.x, .11, c.z); scene.add(ring);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(RB + 4.6, 28).rotateX(-Math.PI / 2), asph); disc.position.set(c.x, .17, c.z); disc.receiveShadow = true; scene.add(disc);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(RB + 4.3, RB + 4.6, 28).rotateX(-Math.PI / 2), edge); ring.position.set(c.x, .19, c.z); scene.add(ring);
     mesh(new THREE.CylinderGeometry(RB - 4.2, RB - 4, .45, 14), isl, c.x, .22, c.z);
     mesh(new THREE.CylinderGeometry(RB - 4.5, RB - 4.5, .5, 14), gr, c.x, .25, c.z);
   }
@@ -1755,6 +1755,9 @@ function carFxTick(dt, inp) {
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 let camInit = false, camYaw = 0, camRoll = 0, shakeT = 0;
 let camMode = +(LS.getItem('ks-cam2') ?? 3); if (isNaN(camMode)) camMode = 3; // 3 maket (yukarıdan, varsayılan), 0 yakın takip, 1 uzak takip, 2 kaput
+// korna (H): sevimli iki tonlu "dıt dıt", seyirciler coşar
+function horn() { if (!AC || muted) return; const t = AC.currentTime; [0, .16].forEach((d, i) => { const g = AC.createGain(); g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.13, t + d + .01); g.gain.setValueAtTime(.13, t + d + .11); g.gain.linearRampToValueAtTime(0, t + d + .14); g.connect(master); [440, 554].forEach(f => { const o = AC.createOscillator(); o.type = 'square'; o.frequency.value = f * (i ? 1 : 1.06); o.connect(g); o.start(t + d); o.stop(t + d + .15); }); }); crowdExcite = Math.min(1, crowdExcite + .6); }
+addEventListener('keydown', e => { if (e.code === 'KeyH' && !e.repeat && state === 'race') horn(); });
 addEventListener('keydown', e => { if (e.code === 'KeyC' && state === 'race') { camMode = (camMode + 1) % 4; LS.setItem('ks-cam2', camMode); camInit = false; } });
 function chaseCam(dt) {
   const P = player; const v = Math.hypot(P.vx, P.vz), sp = clamp(v / 60, 0, 1.2);
