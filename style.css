@@ -213,3 +213,4 @@ body.roam #roamHud{display:block}
 .rRow{display:flex;justify-content:space-between;margin-top:6px;opacity:.85}
 #rTime{color:#ffd23f}#rTime.low{color:#ff5b5b}
 @media (max-width:760px),(max-height:500px){#roamHud{left:max(12px,env(safe-area-inset-left));top:12px;width:178px;padding:8px 10px}#rMoney{font-size:19px}#rObj{font-size:12px}}
+#rCond{color:#3ddc84}#rCond.low{color:#ff5b5b}

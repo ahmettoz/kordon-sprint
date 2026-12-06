@@ -19,7 +19,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TXT = {
   tr: { kick: 'İzmir · Kordon · Ücretsiz oyun', sub: 'Kordon\'da, Alsancak sokaklarında istediğin gibi dolaş. Dubaları, dev İZMİR harflerini dağıt. Yarış istersen çarkı çevir.',
     snd: 'Ses', on: 'Açık', off: 'Kapalı', hint: 'veya Enter', iRace: 'Pist', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Yarış', iModeV: 'Çark seçer', iSpins: 'Çevirme', rank: 'Sıra', nosK: 'Shift', time: 'Süre',
-    start: 'Sürmeye başla', mPick: 'Müşteriyi al', mDrop: 'Götür', mWait: 'Yeni müşteri aranıyor…', mIn: 'Müşteri bindi!', mFail: 'Süre bitti, müşteri indi', mFast: 'Hız bonusu', money: 'Para', race: 'Yarış (çark)', menuB: 'Ana menü', go2: 'Yarışa başla', spinK: 'Şansına ne çıkarsa', spinT: 'Bugünkü yarışın…', rRace: 'Pist', rTime: 'Saat', rLvl: 'Rakipler', rareL: '★ NADİR ★', same: 'Aynı yarışı tekrarla', quality: 'Grafik', q0: 'Düşük', q1: 'Orta', q2: 'Yüksek', lang: 'Dil', loading: 'Kordon yükleniyor…',
+    start: 'Sürmeye başla', mPick: 'Müşteriyi al', mDrop: 'Götür', mWait: 'Yeni müşteri aranıyor…', mIn: 'Müşteri bindi!', mFail: 'Süre bitti, müşteri indi', mFast: 'Hız bonusu', fPick: '% siparişini al', fDrop: 'Sıcak sıcak teslim et', fGot: 'Sipariş alındı!', fHit: 'Dikkat, yemekler eziliyor', fRuin: 'Yemekler mahvoldu!', fLate: 'Yemekler soğudu, sipariş iptal', fCond: 'Sağlam', money: 'Para', race: 'Yarış (çark)', menuB: 'Ana menü', go2: 'Yarışa başla', spinK: 'Şansına ne çıkarsa', spinT: 'Bugünkü yarışın…', rRace: 'Pist', rTime: 'Saat', rLvl: 'Rakipler', rareL: '★ NADİR ★', same: 'Aynı yarışı tekrarla', quality: 'Grafik', q0: 'Düşük', q1: 'Orta', q2: 'Yüksek', lang: 'Dil', loading: 'Kordon yükleniyor…',
     keys: 'W/↑ gaz · S/↓ fren · A D/← → direksiyon · Boşluk drift · Shift nitro · H korna · C kamera · R piste dön · P duraklat', nosFull: 'NİTRO HAZIR', drift: 'DRİFT', near: 'YAKIN GEÇİŞ', air: 'UÇUŞ', td: 'TAKEDOWN!', crash: 'ÇARPIŞMA', act: 'Takedown · yakın geçiş', smash: 'Devrilen obje',
     paused: 'Duraklatıldı', resume: 'Devam', restart: 'Yeniden başla', finish: 'Yarış bitti', again: 'Yeniden çevir',
     full: 'TAM OYUN · YAKINDA', fullGo: 'TAM OYUNU GÖR', demoNote: 'Bu bir tarayıcı demosu. Tam oyun Unreal Engine 5 ile, tüm İzmir merkezinde yarışlarla geliyor.',
@@ -28,7 +28,7 @@ const TXT = {
     lm: { gun: 'Gündoğdu Meydanı', cum: 'Cumhuriyet Meydanı', pas: 'Pasaport İskelesi', kon: 'Konak Pier', saat: 'Saat Kulesi' }, wrong: 'TERS YÖN', kmh: 'km/s', topS: 'Maks. hız', posL: 'TUR', lapL: 'TUR', lastLap: 'SON TUR!' },
   en: { kick: 'İzmir · Kordon · Free game', sub: 'Drive anywhere along the Kordon and the Alsancak streets. Smash cones and giant İZMİR letters. Want a race? Spin the wheel.',
     snd: 'Sound', on: 'On', off: 'Off', hint: 'or Enter', iRace: 'Track', iRaceV: 'Alsancak ⇄ Konak', iMode: 'Race', iModeV: 'The wheel picks', iSpins: 'Spins', rank: 'Pos', nosK: 'Shift', time: 'Time',
-    start: 'Start driving', mPick: 'Pick up customer', mDrop: 'Drop off', mWait: 'Finding a new customer…', mIn: 'Customer in!', mFail: 'Time up, customer left', mFast: 'Speed bonus', money: 'Cash', race: 'Race (wheel)', menuB: 'Main menu', go2: 'Start race', spinK: 'Luck decides', spinT: 'Your race is…', rRace: 'Track', rTime: 'Time', rLvl: 'Rivals', rareL: '★ RARE ★', same: 'Retry same race', quality: 'Graphics', q0: 'Low', q1: 'Medium', q2: 'High', lang: 'Language', loading: 'Loading Kordon…',
+    start: 'Start driving', mPick: 'Pick up customer', mDrop: 'Drop off', mWait: 'Finding a new customer…', mIn: 'Customer in!', mFail: 'Time up, customer left', mFast: 'Speed bonus', fPick: 'Pick up % order', fDrop: 'Deliver it hot', fGot: 'Order picked up!', fHit: 'Careful, the food is getting squashed', fRuin: 'The food is ruined!', fLate: 'Food went cold, order cancelled', fCond: 'Intact', money: 'Cash', race: 'Race (wheel)', menuB: 'Main menu', go2: 'Start race', spinK: 'Luck decides', spinT: 'Your race is…', rRace: 'Track', rTime: 'Time', rLvl: 'Rivals', rareL: '★ RARE ★', same: 'Retry same race', quality: 'Graphics', q0: 'Low', q1: 'Medium', q2: 'High', lang: 'Language', loading: 'Loading Kordon…',
     keys: 'W/↑ throttle · S/↓ brake · A D/← → steer · Space drift · Shift nitro · H horn · C camera · R reset · P pause', nosFull: 'NITRO READY', drift: 'DRIFT', near: 'NEAR MISS', air: 'BIG AIR', td: 'TAKEDOWN!', crash: 'CRASH', act: 'Takedowns · near misses', smash: 'Objects smashed',
     paused: 'Paused', resume: 'Resume', restart: 'Restart', finish: 'Race finished', again: 'Spin again',
     full: 'FULL GAME · COMING SOON', fullGo: 'SEE THE FULL GAME', demoNote: 'This is a browser demo. The full game is being built in Unreal Engine 5 with races across central İzmir.',
@@ -1932,7 +1932,7 @@ function drawMini() {
   g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.stroke(miniPath);
   const dot = (s, col, r, ring) => { const p = rat(s, 0); const [X, Y] = MP(p.x, p.z); g.fillStyle = col; g.beginPath(); g.arc(X, Y, r, 0, 7); g.fill(); if (ring) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, r + 5, 0, 7); g.stroke(); } };
   { const p = rat(START_R, 0), [X, Y] = MP(p.x, p.z); g.fillStyle = '#fff'; g.fillRect(X - 1.5, Y - 9, 3, 18); }
-  if (ROAM) { const tg = MIS.st === 'pick' ? MIS.from : MIS.st === 'drop' ? MIS.to : null; if (tg) { const [X, Y] = MP(tg.x, tg.z); g.fillStyle = MIS.st === 'pick' ? '#ffd23f' : '#3ddc84'; g.beginPath(); g.arc(X, Y, 6, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1.5; g.stroke(); } }
+  if (ROAM) { const tg = MIS.st === 'pick' ? MIS.from : MIS.st === 'drop' ? MIS.to : null; if (tg) { const [X, Y] = MP(tg.x, tg.z); g.fillStyle = MIS.st === 'pick' ? (MIS.job === 'taxi' ? '#ffd23f' : '#ff8c2e') : '#3ddc84'; g.beginPath(); g.arc(X, Y, 6, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1.5; g.stroke(); } }
   if (!ROAM) ais.forEach(a => dot(a.s, hex(a.color), 5)); dot(player.s, '#FF5B1F', 7, true);
 }
 // analog gösterge (devir + dijital hız + vites)
@@ -1995,7 +1995,26 @@ const SPOTS = [
   { s: 1560, d: -(ROAD - 1.4), tr: 'Kordon apartmanları', en: 'Kordon apartments' },
   { s: FINISH_S - 70, d: ROAD - 1.4, tr: 'Konak İskelesi', en: 'Konak Pier' },
 ].map(o => { const p = at(o.s, o.d); return { ...o, x: p.x, z: p.z, h: p.h }; });
-const MIS = { st: 'off', from: null, to: null, t: 0, tl: +(LS.getItem('ks-tl') || 0), wait: 0, done: +(LS.getItem('ks-taxi') || 0) };
+const FOOD = [
+  { s: 360, d: BACK_D - ST_HW + 1.3, tr: 'Alsancak Boyozcusu', en: 'Alsancak Boyoz shop', item: 'boyoz' },
+  { s: 640, d: BACK_D + ST_HW - 1.3, tr: 'Kumrucu', en: 'Kumru shop', item: 'kumru' },
+  { s: 1010, d: BACK_D - ST_HW + 1.3, tr: 'Gevrekçi', en: 'Gevrek bakery', item: 'gevrek' },
+  { s: 1210, d: BACK_D + ST_HW - 1.3, tr: 'Boyozcu Ali Usta', en: 'Ali Usta Boyoz', item: 'boyoz' },
+  { s: 900, d: -(ROAD - 1.4), tr: 'Kordon Kumrucusu', en: 'Kordon Kumru', item: 'kumru' },
+].map(o => { const p = at(o.s, o.d); return { ...o, x: p.x, z: p.z, h: p.h }; });
+// dükkan tabelası: teslimat dükkanları haritada belli olsun
+FOOD.forEach(o => {
+  const sd = (o.d < BACK_D || (o.d > -20 && o.d < 0)) ? -1 : 1, p = at(o.s, o.d + sd * 2.6), lbl = o.item.toUpperCase(), col = { boyoz: '#c8102e', kumru: '#e07a00', gevrek: '#8a5a20' }[o.item];
+  const t = canvasTex(512, 192, g => { g.fillStyle = col; g.fillRect(0, 0, 512, 192); g.fillStyle = '#fff'; g.fillRect(10, 10, 492, 4); g.fillRect(10, 178, 492, 4); g.font = '900 96px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lbl, 256, 92); g.font = '600 26px Arial'; g.fillText('İZMİR · TAZE · SICAK', 256, 158); }, false);
+  const G = new THREE.Group(); G.position.set(p.x, 0, p.z); G.rotation.y = p.h; scene.add(G); // bıçak tabela: yol boyunca iki yönden okunur
+  const pm = new THREE.MeshStandardMaterial({ color: 0x2b2f36, metalness: .5, roughness: .45 });
+  mesh(new THREE.CylinderGeometry(.06, .06, 3.2, 8), pm, -1.05, 1.6, 0, 0, G); mesh(new THREE.CylinderGeometry(.06, .06, 3.2, 8), pm, 1.05, 1.6, 0, 0, G);
+  const bm = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .35, roughness: .6 });
+  mesh(new THREE.BoxGeometry(2.4, .9, .08), [pm, pm, pm, pm, bm, bm], 0, 2.85, 0, 0, G);
+  mesh(new THREE.BoxGeometry(1.8, .9, .6), new THREE.MeshStandardMaterial({ color: 0xe8e0d0, roughness: .7 }), 0, .45, sd * 0, 0, G);
+});
+const ITEMS = { boyoz: { i: '🥐', tr: 'boyoz', en: 'boyoz' }, kumru: { i: '🥪', tr: 'kumru', en: 'kumru' }, gevrek: { i: '🥯', tr: 'gevrek', en: 'gevrek' } };
+const MIS = { job: 'taxi', cond: 100, pb: 0, n: 0, st: 'off', from: null, to: null, t: 0, tl: +(LS.getItem('ks-tl') || 0), wait: 0, done: +(LS.getItem('ks-taxi') || 0) };
 const misBeam = (() => {
   const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const b = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 40, 24, 1, true), m); b.position.y = 20; g.add(b);
@@ -2013,8 +2032,10 @@ const misArrow = (() => { const m = new THREE.Mesh(new THREE.ConeGeometry(.55, 1
 const sName = o => o[LANG] || o.tr, rpick = a => a[Math.floor(Math.random() * a.length)];
 const fmtTL = v => '₺' + Math.round(v).toLocaleString('tr-TR');
 function misNew() {
-  const far = SPOTS.filter(o => Math.hypot(o.x - player.x, o.z - player.z) > 160);
-  MIS.from = rpick(far.length ? far : SPOTS); MIS.st = 'pick'; MIS.t = 0;
+  MIS.job = MIS.n++ === 0 ? 'taxi' : Math.random() < .5 ? 'taxi' : 'food'; const L = MIS.job === 'taxi' ? SPOTS : FOOD;
+  const far = L.filter(o => Math.hypot(o.x - player.x, o.z - player.z) > 160);
+  MIS.from = rpick(far.length ? far : L); MIS.st = 'pick'; MIS.t = 0; misPax.visible = false;
+  if (MIS.job !== 'taxi') return;
   misPax.position.set(MIS.from.x, .18, MIS.from.z); misPax.rotation.y = MIS.from.h + (MIS.from.d > 0 ? -Math.PI / 2 : Math.PI / 2);
   misPax.visible = true;
 }
@@ -2024,20 +2045,22 @@ function misTick(dt, t) {
   if (MIS.st === 'wait') { MIS.wait -= dt; if (MIS.wait <= 0) misNew(); }
   const tg = MIS.st === 'pick' ? MIS.from : MIS.st === 'drop' ? MIS.to : null;
   misBeam.visible = misArrow.visible = !!tg; if (!tg) { misPax.visible = false; return; }
-  const col = MIS.st === 'pick' ? 0xffd23f : 0x3ddc84; misBeam.children.forEach(o => o.material.color.set(col)); misArrow.material.color.set(col);
+  const col = MIS.st === 'pick' ? (MIS.job === 'taxi' ? 0xffd23f : 0xff8c2e) : 0x3ddc84; misBeam.children.forEach(o => o.material.color.set(col)); misArrow.material.color.set(col);
   misBeam.position.set(tg.x, 0, tg.z); misBeam.children[1].scale.setScalar(1 + Math.sin(t * 4) * .06);
   if (misPax.visible) misPax.userData.arm.rotation.z = -(2.6 + Math.sin(t * 7) * .45);
   const dx = tg.x - player.x, dz = tg.z - player.z, dist = Math.hypot(dx, dz), v = Math.abs(player.vf || 0);
   misArrow.position.set(player.x, (player.y || 0) + 2.9 + Math.sin(t * 3) * .08, player.z); misArrow.rotation.set(0, Math.atan2(dx, dz), 0); misArrow.visible = dist > 12;
-  if (MIS.st === 'drop') { MIS.t -= dt; if (MIS.t <= 0) { pop(T('mFail'), sName(MIS.to), 'bad'); MIS.st = 'wait'; MIS.wait = 3; return; } }
+  if (MIS.st === 'drop') { MIS.t -= dt; if (MIS.t <= 0) { pop(T(MIS.job === 'taxi' ? 'mFail' : 'fLate'), sName(MIS.to), 'bad'); MIS.st = 'wait'; MIS.wait = 3; return; } }
+  if (MIS.st === 'drop' && MIS.job === 'food' && bump > MIS.pb + .08) { MIS.cond = Math.max(0, MIS.cond - (bump - MIS.pb) * 40); if (MIS.cond <= 0) { pop(T('fRuin'), '', 'bad'); MIS.st = 'wait'; MIS.wait = 3; MIS.pb = bump; return; } pop('−' + Math.round((bump - MIS.pb) * 40) + '%', T('fHit'), 'bad'); }
+  MIS.pb = bump;
   if (dist < 6.5 && v < 6) {
     if (MIS.st === 'pick') {
       misPax.visible = false; const cand = SPOTS.filter(o => o !== MIS.from && Math.abs(o.s - MIS.from.s) > 280);
       MIS.to = rpick(cand); const road = Math.abs(MIS.to.s - MIS.from.s) + Math.abs(MIS.to.d - MIS.from.d) * 1.5;
-      MIS.t = MIS.t0 = Math.round(road / 13 + 18); MIS.st = 'drop'; MIS.pay = Math.round(35 + road * .09);
-      pop(T('mIn'), '→ ' + sName(MIS.to)); beep(660, .12, 'sine', .15); setTimeout(() => beep(990, .16, 'sine', .15), 120);
+      MIS.t = MIS.t0 = Math.round(road / (MIS.job === 'taxi' ? 13 : 15) + 18); MIS.st = 'drop'; MIS.pay = Math.round(35 + road * .09); MIS.cond = 100;
+      if (MIS.job === 'taxi') pop(T('mIn'), '→ ' + sName(MIS.to)); else { const it = ITEMS[MIS.from.item]; pop(it.i + ' ' + T('fGot'), '→ ' + sName(MIS.to)); } beep(660, .12, 'sine', .15); setTimeout(() => beep(990, .16, 'sine', .15), 120);
     } else {
-      const bonus = Math.round(MIS.pay * .6 * clamp(MIS.t / MIS.t0, 0, 1)), earn = MIS.pay + bonus;
+      const k = MIS.job === 'food' ? MIS.cond / 100 : 1, bonus = Math.round(MIS.pay * .6 * clamp(MIS.t / MIS.t0, 0, 1) * k), earn = Math.round(MIS.pay * k) + bonus;
       MIS.tl += earn; MIS.done++; LS.setItem('ks-tl', MIS.tl); LS.setItem('ks-taxi', MIS.done);
       pop('+' + fmtTL(earn), bonus ? T('mFast') + ' +' + fmtTL(bonus) : sName(MIS.to)); [784, 988, 1175].forEach((f, i) => setTimeout(() => beep(f, .18, 'triangle', .16), i * 110));
       MIS.st = 'wait'; MIS.wait = 2.5;
@@ -2047,7 +2070,9 @@ function misTick(dt, t) {
 function misHud() {
   $('rMoney').textContent = fmtTL(MIS.tl);
   const tg = MIS.st === 'pick' ? MIS.from : MIS.st === 'drop' ? MIS.to : null;
-  $('rObj').textContent = !tg ? T('mWait') : (MIS.st === 'pick' ? '🚕 ' + T('mPick') + ': ' : '📍 ' + T('mDrop') + ': ') + sName(tg);
+  const it = MIS.job === 'food' && MIS.from ? ITEMS[MIS.from.item] : null;
+  $('rObj').textContent = !tg ? T('mWait') : MIS.job === 'taxi' ? (MIS.st === 'pick' ? '🚕 ' + T('mPick') + ': ' : '📍 ' + T('mDrop') + ': ') + sName(tg) : (MIS.st === 'pick' ? it.i + ' ' + T('fPick').replace('%', it[LANG]) + ': ' : '📦 ' + T('fDrop') + ': ') + sName(tg);
+  const cd = $('rCond'); cd.hidden = !(MIS.job === 'food' && MIS.st === 'drop'); if (!cd.hidden) { cd.textContent = T('fCond') + ' ' + (LANG === 'tr' ? '%' + Math.round(MIS.cond) : Math.round(MIS.cond) + '%'); cd.classList.toggle('low', MIS.cond < 50); }
   const d = tg ? Math.hypot(tg.x - player.x, tg.z - player.z) : 0; $('rDist').textContent = tg ? Math.round(d) + ' m' : '';
   const tm = $('rTime'); tm.hidden = MIS.st !== 'drop'; if (MIS.st === 'drop') { tm.textContent = Math.max(0, Math.ceil(MIS.t)) + ' s'; tm.classList.toggle('low', MIS.t < 10); }
 }
@@ -2260,7 +2285,7 @@ buildProps();
 setMute(muted); applyLang(); setRace(RACES[0]); applyTime(TIMES[0]); resetRace(); applyQuality();
 try { renderer.compile(scene, camera); } catch (e) { }
 // geliştirici ekran görüntüsü yardımcısı (?dbg)
-if (/[?&]dbg/.test(location.search)) window.__dbg = { mis: () => ({ st: MIS.st, from: MIS.from && MIS.from.tr, to: MIS.to && MIS.to.tr, t: MIS.t, tl: MIS.tl }), tp: (o) => { player.x = o.x; player.z = o.z; player.vx = player.vz = 0; player.vf = 0; player.widx = 0; }, spots: () => SPOTS, M: MIS, ext: () => ({ g: player.gear, rpm: Math.round(player.rpm || 0), ai: ais.map(a => Math.round(a.s - START_R)) }), p: () => ({ s: +(player.s - START_R).toFixed(1), d: +player.d.toFixed(2), v: +((player.vf || 0) * 3.6).toFixed(0), vl: +(player.vl || 0).toFixed(2), drift: +(player.drift || 0).toFixed(2), r: +(player.r || 0).toFixed(2), nos: +NOS.v.toFixed(2), slip: +slipAmt.toFixed(2), st: state, wrong: player.wrong, rel: +wrapA(player.h - RH[player.idx]).toFixed(3), cv: +curvAt(player.s + 25).toFixed(4), cv2: +curvAt(player.s + 50).toFixed(4), lap: Math.floor((player.s - START_R) / LOOP_L) + 1, t: +raceT.toFixed(1) }), fps: () => renderer.info.render.frame, menu(t = 5, o) { menuT = t; if (o !== undefined) orbitA = o; }, spin() { spin(); }, end() { player.finished = true; player.ft = 83.4; ais.forEach((a, i) => { a.finished = true; a.ft = 85 + i; }); finishRace(); }, set(k, v) { ({ nos: () => NOS.v = v, q: () => { Q = v; applyQuality(); } })[k](); }, go(s, d = 0) { startGameNow(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; player.gear = 4; player.r = 0; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], ramps: () => RAMPS.map(r => [Math.round(((r.s - START_R) % LOOP_L + LOOP_L) % LOOP_L), r.d0]), noTraffic() { TRAFFIC_OFF = true; }, cp: () => CPG.map(g => [g.visible, Math.round(g.position.x), Math.round(g.position.z), Math.round(player.x), Math.round(player.z), state]), props: () => PROPS.filter(p => p.big || p.awake).map(p => [p.big ? 'L' : 'p', p.awake, +p.obj.position.x.toFixed(1), +p.obj.position.y.toFixed(2), +p.obj.position.z.toFixed(1)]), traffic: () => TRAFFIC.map(t => [t.opp ? 'O' : 'n', Math.round(t.s), +t.d.toFixed(1), Math.round(Math.hypot(t.x - player.x, t.z - player.z)), t.car.visible]), raw: () => ({ wd: player.widx !== undefined ? +frame(player.widx, player.x, player.z).d.toFixed(2) : null, gs: +(player.gs || 0).toFixed(1), gd: +(player.gd || 0).toFixed(2), x: player.x, z: player.z, vx: player.vx, vz: player.vz, h: player.h, dm: player.dm, air: player.air, y: player.y, vy: player.vy, fin: player.finished, st: state }), act: () => ({ ...ACT, inAir: player.air, y: +(player.y || 0).toFixed(2), dm: player.dm, nos: NOS.v }), mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
+if (/[?&]dbg/.test(location.search)) window.__dbg = { mis: () => ({ job: MIS.job, cond: MIS.cond, st: MIS.st, from: MIS.from && MIS.from.tr, to: MIS.to && MIS.to.tr, t: MIS.t, tl: MIS.tl }), tp: (o) => { player.x = o.x; player.z = o.z; player.vx = player.vz = 0; player.vf = 0; player.widx = 0; }, spots: () => SPOTS, food: () => FOOD, M: MIS, ext: () => ({ g: player.gear, rpm: Math.round(player.rpm || 0), ai: ais.map(a => Math.round(a.s - START_R)) }), p: () => ({ s: +(player.s - START_R).toFixed(1), d: +player.d.toFixed(2), v: +((player.vf || 0) * 3.6).toFixed(0), vl: +(player.vl || 0).toFixed(2), drift: +(player.drift || 0).toFixed(2), r: +(player.r || 0).toFixed(2), nos: +NOS.v.toFixed(2), slip: +slipAmt.toFixed(2), st: state, wrong: player.wrong, rel: +wrapA(player.h - RH[player.idx]).toFixed(3), cv: +curvAt(player.s + 25).toFixed(4), cv2: +curvAt(player.s + 50).toFixed(4), lap: Math.floor((player.s - START_R) / LOOP_L) + 1, t: +raceT.toFixed(1) }), fps: () => renderer.info.render.frame, menu(t = 5, o) { menuT = t; if (o !== undefined) orbitA = o; }, spin() { spin(); }, end() { player.finished = true; player.ft = 83.4; ais.forEach((a, i) => { a.finished = true; a.ft = 85 + i; }); finishRace(); }, set(k, v) { ({ nos: () => NOS.v = v, q: () => { Q = v; applyQuality(); } })[k](); }, go(s, d = 0) { startGameNow(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; player.gear = 4; player.r = 0; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], ramps: () => RAMPS.map(r => [Math.round(((r.s - START_R) % LOOP_L + LOOP_L) % LOOP_L), r.d0]), noTraffic() { TRAFFIC_OFF = true; }, cp: () => CPG.map(g => [g.visible, Math.round(g.position.x), Math.round(g.position.z), Math.round(player.x), Math.round(player.z), state]), props: () => PROPS.filter(p => p.big || p.awake).map(p => [p.big ? 'L' : 'p', p.awake, +p.obj.position.x.toFixed(1), +p.obj.position.y.toFixed(2), +p.obj.position.z.toFixed(1)]), traffic: () => TRAFFIC.map(t => [t.opp ? 'O' : 'n', Math.round(t.s), +t.d.toFixed(1), Math.round(Math.hypot(t.x - player.x, t.z - player.z)), t.car.visible]), raw: () => ({ wd: player.widx !== undefined ? +frame(player.widx, player.x, player.z).d.toFixed(2) : null, gs: +(player.gs || 0).toFixed(1), gd: +(player.gd || 0).toFixed(2), x: player.x, z: player.z, vx: player.vx, vz: player.vz, h: player.h, dm: player.dm, air: player.air, y: player.y, vy: player.vy, fin: player.finished, st: state }), act: () => ({ ...ACT, inAir: player.air, y: +(player.y || 0).toFixed(2), dm: player.dm, nos: NOS.v }), mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
 tick();
 // Lusion tarzı giriş: sayaç 100 olunca siyah perde eğik açılır, başlık kelime kelime yükselir
 window.__loaded = () => { const l = $('load'); setTimeout(() => { l.classList.add('out'); document.body.classList.add('shown'); menuT = 0; setTimeout(() => l.remove(), 1200); }, 220); };
