@@ -2043,6 +2043,31 @@ const FOOD = [
   { s: 1210, d: BACK_D + ST_HW - 1.3, tr: 'Boyozcu Ali Usta', en: 'Ali Usta Boyoz', item: 'boyoz' },
   { s: 900, d: -(ROAD - 1.4), tr: 'Kordon Kumrucusu', en: 'Kordon Kumru', item: 'kumru' },
 ].map(o => { const p = at(o.s, o.d); return { ...o, x: p.x, z: p.z, h: p.h }; });
+// ---------- arka cadde detayları: Alsancak usulü sokak lambası zincirleri, saksı ağaçları, babalar ----------
+{
+  const nearC = s => CONNS.some(c => Math.abs(s - c) < ST_HW + 3) || FOOD.some(o => Math.abs(o.s - s) < 4);
+  const Tr = [], Tc = [], Tp = [], Bo = [], Bu = [], wire = [];
+  const dFar = BACK_D - ST_HW - .75, dNear = BACK_D + ST_HW + .6;
+  DETOURS.forEach(([a, b]) => {
+    for (let s = a + 10; s < b - 6; s += 16 + rnd() * 6) { if (nearC(s)) continue; const p = at(s, dFar), h = 2 + rnd() * .8;
+      Tp.push({ x: p.x, z: p.z, ry: p.h }); Tr.push({ x: p.x, z: p.z, sy: h }); Tc.push({ x: p.x, y: h + 1.1, z: p.z, ry: rnd() * 6, sx: 1.25, sy: 1.6 + rnd() * .4, sz: 1.25, c: pick([0xffffff, 0xe4eed6, 0xd6e8c8]) }); }
+    for (let s = a + 4; s < b - 2; s += 3.2) { if (nearC(s)) continue; const p = at(s, dNear); Bo.push({ x: p.x, z: p.z }); }
+    if (Q > 0) for (let s = a + 6; s < b - 6; s += 13) { // zikzak lamba zinciri
+      const A = at(s, BACK_D - ST_HW - .6), B = at(s + 6.5, BACK_D + ST_HW + .5), n = 12;
+      for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(A.x, B.x, t), z = lerp(A.z, B.z, t), y = 6.6 - Math.sin(t * Math.PI) * .9;
+        if (i) wire.push(wire.lx, wire.ly, wire.lz, x, y, z); wire.lx = x; wire.ly = y; wire.lz = z; if (i % 2 === 1) Bu.push({ x, y: y - .12, z }); }
+    }
+  });
+  inst(new THREE.BoxGeometry(1.1, .45, 1.1).translate(0, .4, 0), new THREE.MeshStandardMaterial({ color: 0x8c8178, roughness: .9 }), Tp, false);
+  inst(new THREE.CylinderGeometry(.08, .12, 1, 5).translate(0, .5, 0), new THREE.MeshStandardMaterial({ color: 0x6d5038 }), Tr, false);
+  inst(leafCrown(1, 22, 5), LEAF_M, Tc);
+  inst(new THREE.CylinderGeometry(.07, .08, .9, 8).translate(0, .45 + .18, 0), new THREE.MeshStandardMaterial({ color: 0x2b2f36, metalness: .6, roughness: .4 }), Bo, false);
+  if (Bu.length) {
+    const bm = new THREE.MeshStandardMaterial({ color: 0xfff2c8, emissive: 0xffc870, emissiveIntensity: 1.6 });
+    inst(new THREE.SphereGeometry(.09, 8, 6), bm, Bu, false);
+    const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); scene.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x2a2a2a })));
+  }
+}
 // dükkan tabelası: teslimat dükkanları haritada belli olsun
 FOOD.forEach(o => {
   const sd = (o.d < BACK_D || (o.d > -20 && o.d < 0)) ? -1 : 1, p = at(o.s, o.d + sd * 2.6), lbl = o.item.toUpperCase(), col = { boyoz: '#c8102e', kumru: '#e07a00', gevrek: '#8a5a20' }[o.item];
