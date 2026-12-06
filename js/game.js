@@ -2098,7 +2098,7 @@ addEventListener('resize', resize);
 // ---------- butonlar ----------
 $('bStart').onclick = spin; $('bAgain').onclick = spin; $('bGo').onclick = startGame; $('bSame').onclick = startGame; $('bRestart2').onclick = () => { paused = false; if (AC) AC.resume(); startGame(); };
 $('bResume').onclick = () => togglePause(); $('bPause').onclick = () => togglePause();
-$('bCam').onclick = () => { camMode = (camMode + 1) % 4; LS.setItem('ks-cam2', camMode); camInit = false; }; $('bMute').onclick = () => setMute(!muted); $('bSnd').onclick = () => setMute(!muted);
+$('bHorn').onclick = () => { if (state === 'race') horn(); }; $('bCam').onclick = () => { camMode = (camMode + 1) % 4; LS.setItem('ks-cam2', camMode); camInit = false; }; $('bMute').onclick = () => setMute(!muted); $('bSnd').onclick = () => setMute(!muted);
 $('bFs').onclick = () => { const d = document; if (!d.fullscreenElement) (d.documentElement.requestFullscreen?.() || d.documentElement.webkitRequestFullscreen?.()); else d.exitFullscreen?.(); };
 if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) $('bFs').hidden = true;
 document.querySelectorAll('#qSeg button').forEach(b => b.onclick = () => { const nq = +b.dataset.q; LS.setItem('ks-q', nq); if (nq !== Q) location.reload(); });
