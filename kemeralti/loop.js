@@ -24,7 +24,7 @@ $('wIc').innerHTML = COIN;
 // ---------- kıyafetler (orta hedef) ----------
 const CAPS = [{ at: 0, c: 0xd96c9a, ad: 'Pembe kasket' }, { at: 150, c: 0x6f9fb3, ad: 'Mavi kasket' }, { at: 400, c: 0x9baa6b, ad: 'Zeytin kasket' }, { at: 800, c: 0xe9c46a, ad: 'Altın kasket' }, { at: 1500, c: 0xf6efe2, ad: 'Beyaz kasket' }];
 const nextCap = () => CAPS.find(c => c.at > S.tl);
-function applyCap() { const best = CAPS.filter(c => c.at <= S.tl).pop(); hero.body.children[2].material = tm(best.c); hero.body.children[3].material = tm(best.c); }
+function applyCap() { const best = CAPS.filter(c => c.at <= S.tl).pop(), sc = localStorage.getItem('km-cap'); const c = sc ? +sc : best.c; hero.body.children[2].material = tm(c); hero.body.children[3].material = tm(c); try { APRON.visible = !!localStorage.getItem('km-apron'); } catch (e) {} }
 applyCap();
 
 // ---------- ses (WebAudio, sentez) ----------
@@ -261,11 +261,66 @@ function pickDrop(lv, min = 18, max = 70 + lv * 15) {
 const ABI_LEG = { ...PICK, kind: 'abi' };
 const ORDER = ['normal', 'sicak', 'cay', 'bul', 'malzeme'];
 let FORCE = null;
+
+// ---------- hikâyeler: kendi derdi olan sabit müşteriler ----------
+const APRON = new THREE.Mesh(new THREE.SphereGeometry(.31, 14, 10, 0, 6.3, 0, 2).scale(1.02, 1.25, .7), tm(0x9baa6b)); APRON.position.set(0, 1.0, .1); APRON.visible = !!localStorage.getItem('km-apron'); hero.body.add(APRON);
+const GLASSES = (() => { const G = new THREE.Group(); const m = tm(0x2a2420); for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.09, .02, 6, 14), m); r.position.x = s * .11; G.add(r); } const b = new THREE.Mesh(new THREE.BoxGeometry(.06, .02, .02), m); G.add(b); G.rotation.x = -Math.PI / 2; G.position.y = .78; G.scale.setScalar(1.6); G.visible = false; scene.add(G); return G; })();
+const BUNDLE = { ad: 'Kumaş', pay: 0, col: 0xd96c9a }, APRON_IT = { ad: 'Önlük', pay: 0, col: 0x9baa6b };
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="#FF5B1F"/></svg>';
+function shopSpot(name, lv) { const s = spots(lv).filter(o => o.name === name); return s.length ? s[0] : pickDrop(lv, 15, 60); }
+const NURI = { ...PEOPLE[0] }, LEYLA = { ...PEOPLE[1] }, TERZI = { ad: 'Terzi Vahap', c: 0x7b8fa0, hair: 0x2a2420 };
+const BENCH = { x: -16, z: -9.6, name: 'BANK' }, HANT = { x: 84.5, z: 28.5, name: 'HAN' };
+const STORIES = [
+  { id: 'nuri', ad: 'Nuri Amca', lv: 2, steps: [
+    () => ({ abi: ['Nuri Amca\'yı tanır mısın? Eski vapur kaptanı.', 'Her sabah Saat Kulesi\'nin yanındaki bankta oturur. Boyozunu götür.'], legs: [{ ...BENCH, who: NURI, label: 'Boyoz: Nuri Amca', end: ['Sağ ol evlat. Ben kırk yıl Karşıyaka vapurunu sürdüm, bilir misin?', 'Yarın yine gel, anlatacaklarım var.'] }], item: 'boyoz', pay: 50 }),
+    () => ({ abi: ['Nuri Amca gözlüğünü kaybetmiş!', 'Dün Han avlusunda çay içiyordu, oraya bir bak.'], legs: [{ ...HANT, find: GLASSES, label: 'Gözlüğü bul', got: ['Buldum! Masanın dibine düşmüş.'] }, { ...BENCH, who: NURI, label: 'Gözlüğü Nuri Amca\'ya ver', end: ['Aaa gözlüğüm! Hiçbir şey görmüyordum valla.', 'Al şu harçlığı, Rıza\'ya da söyleme!'] }], item: 'boyoz', pay: 80 }),
+    () => ({ abi: ['Nuri Amca seni soruyor, bir şey verecekmiş.'], legs: [{ ...BENCH, who: NURI, label: 'Nuri Amca\'ya git', end: ['Bu benim eski kaptan kasketim.', 'Artık senin evlat, iyi taşı!'] }], item: 'boyoz', pay: 30, cap: 0x2f3b55, capAd: 'Kaptan kasketi' }),
+  ] },
+  { id: 'leyla', ad: 'Leyla Abla', lv: 3, steps: [
+    lv => { const k = shopSpot('KUMAŞ', lv); return { abi: ['Leyla Abla kumaşçıda, sabahtan beri bir şey yemedi.', 'Şu kumruyu ona götür.'], legs: [{ ...k, who: LEYLA, label: 'Kumru: Leyla Abla', end: ['Canım benim, ne düşüncelisin!', 'Bir ara uğra, sana bir işim var.'] }], item: 'kumru', pay: 55 }; },
+    lv => { const k = shopSpot('KUMAŞ', lv), t = shopSpot('TERZİ', lv); return { abi: ['Leyla Abla seni bekliyor, terziye kumaş gidecekmiş.'], legs: [{ ...k, who: LEYLA, label: 'Leyla Abla\'ya git', give: BUNDLE, got: ['Bu top kumaşı Terzi Vahap\'a götür. Sana bir sürprizimiz var!'] }, { ...t, who: TERZI, label: 'Kumaşı terziye götür', end: ['Leyla\'nın kumaşı mı? Tamam evlat.', 'Önlüğün yarına hazır olur.'] }], item: 'kumru', pay: 60 }; },
+    lv => { const t = shopSpot('TERZİ', lv); return { abi: ['Terzi Vahap çağırıyor, önlüğün hazırmış!'], legs: [{ ...t, who: TERZI, label: 'Terziye git', give: APRON_IT, got: ['Buyur, ölçüne göre diktim. Rıza\'ya göster!'] }, { ...PICK, abi: true, label: 'Önlüğü Rıza Abi\'ye göster', end: ['Ooo, bu önlük sana çok yakıştı!', 'Artık tam bir Kemeraltı esnafı oldun.'] }], item: 'kumru', pay: 40, apron: 1 }; },
+  ] },
+];
+const SP = JSON.parse(localStorage.getItem('km-story') || '{}');
+function storyJob(lv) {
+  for (const st of STORIES) { const i = SP[st.id] || 0; if (i < st.steps.length && lv >= st.lv + i) { const d = st.steps[i](lv); return { mode: 'story', st, si: i, item: d.item, who: { ad: st.ad }, data: d, legs: [ABI_LEG, ...d.legs.map(o => ({ ...o, kind: 'sleg' }))] }; } }
+  return null;
+}
+function legShow(L) {
+  CUST.G.visible = false; GLASSES.visible = false; SEARCH.visible = false;
+  if (L.who) showCust(L, L.who);
+  if (L.find) { L.find.position.x = L.x; L.find.position.z = L.z; L.find.visible = true; MK.G.visible = false; SEARCH.visible = true; S.job.cx = L.x + 3; S.job.cz = L.z - 2; SEARCH.position.set(S.job.cx, .06, S.job.cz); }
+  else { MK.G.visible = true; MK.G.position.set(L.x, 0, L.z); MK.sp.material.map = L.abi ? TEX.boyoz : TEX.pin; }
+  setObj(STAR, `${S.job.st.ad} · ${L.label}`);
+}
+function storyArrive() {
+  const j = S.job, L = leg();
+  if (L.kind === 'abi') { S.leg = 1; S.t0 = performance.now(); SFX.pick(); abiWave = 1.2; talk('Rıza Abi', (pendingLines || []).concat(j.data.abi)); pendingLines = null; if (!leg().find && !leg().give) { HAND.material = tm(ITEMS[j.item].col); HAND.visible = true; } legShow(leg()); return; }
+  if (S.leg < j.legs.length - 1) { // ara adım
+    SFX.pick(); burst(H.x, 1.2, H.z, 22); if (L.find) L.find.visible = false;
+    if (L.give) { HAND.material = tm(L.give.col); HAND.visible = true; } else if (L.find) { HAND.visible = false; }
+    talk(L.who ? L.who.ad : 'Sen', L.got || []); S.leg++; legShow(leg()); return;
+  }
+  // son adım: ödül
+  const d = j.data; SP[j.st.id] = j.si + 1; localStorage.setItem('km-story', JSON.stringify(SP));
+  const gain = d.pay, L0 = lvOf(S.xp); S.tl += gain; S.n++; S.xp += 20; localStorage.setItem(LS.tl, S.tl); localStorage.setItem(LS.n, S.n); localStorage.setItem(LS.xp, S.xp);
+  HAND.visible = false; MK.G.visible = false; SEARCH.visible = false; SFX.unlock(); burst(L.x, 1.8, L.z, 70); fovKick = 1; cheer = 1.6;
+  floatText(`+₺${gain}`, L.x, 2.4, L.z, 'big'); setTimeout(() => floatText('hikâye +20 xp', L.x, 2.2, L.z, 'small'), 400); coinsToWallet(L.x, 1.8, L.z);
+  talk(L.abi ? 'Rıza Abi' : L.who.ad, L.end);
+  let wait = 3800;
+  if (d.cap) { localStorage.setItem('km-cap', d.cap); setTimeout(() => { applyCap(); burst(H.x, 2, H.z, 50); setObj(STAR, `Yeni: ${d.capAd}`); }, 1500); }
+  if (d.apron) { localStorage.setItem('km-apron', 1); setTimeout(() => { applyCap(); burst(H.x, 2, H.z, 50); setObj(STAR, 'Yeni: Kalfa önlüğü'); }, 1500); }
+  const L1 = lvOf(S.xp); lvHud(); walletSub(); if (L1.lv > L0.lv) { wait = 5200; setTimeout(() => levelUp(L1.lv), 2600); }
+  S.stage = 2; setTimeout(() => { if (S.stage === 2) begin(); }, wait);
+}
+
 function newJob() {
   const lv = lvOf(S.xp).lv, n = S.n;
   let mode = n < ORDER.length ? ORDER[n] : pick(['normal', 'sicak', 'sicak', 'cay', 'bul', 'malzeme', 'normal']);
   if (lv >= 6 && n % 3 === 0) mode = 'tezgah';
   if (FORCE) { mode = FORCE; FORCE = null; }
+  if (mode === 'story' || (n >= 3 && n % 4 === 2 && mode !== 'tezgah')) { const sj = storyJob(lv); if (sj) return sj; if (mode === 'story') mode = 'normal'; }
   if (mode === 'tezgah') return { mode, item: 'boyoz', who: { ad: 'Rıza Abi' }, legs: [ABI_LEG] };
   const who = PEOPLE[n % PEOPLE.length];
   if (mode === 'malzeme') {
@@ -283,7 +338,7 @@ function begin() {
   S.job = newJob(); S.leg = 0; S.stage = 0;
   MK.sp.material.map = TEX[S.job.item] || TEX.boyoz; MK.G.visible = true; MK.G.position.set(PICK.x, 0, PICK.z); MK.G.scale.setScalar(1);
   CUST.G.visible = false; meter.hidden = true; SEARCH.visible = false;
-  setObj(ABI_SVG, 'Rıza Abi\'ye git');
+  setObj(S.job.mode === 'story' ? STAR : ABI_SVG, S.job.mode === 'story' ? `${S.job.st.ad} · Rıza Abi'ye git` : 'Rıza Abi\'ye git');
 }
 function assignLines(j) {
   const w = j.who.ad, it = ITEMS[j.item], spot = j.legs[1].name;
@@ -298,6 +353,7 @@ function assignLines(j) {
 }
 function showCust(p, w) { CUST.G.position.set(p.x, 0, p.z); CUST.G.visible = true; CUST.shirt.forEach(m => m.material = tm(w.c)); CUST.hair.material = tm(w.hair); }
 function arrive() {
+  if (S.job.mode === 'story') return storyArrive();
   const j = S.job, L = leg(), it = ITEMS[j.item];
   if (L.kind === 'abi') { // iş alındı
     if (j.mode === 'tezgah') { const lines = (pendingLines || []).concat(['Kalfam geldi! Ben fırına bakıyorum, tezgâh sende.', 'Müşteri ne isterse ona ver, bekletme!']); pendingLines = null; talk('Rıza Abi', lines); startShift(); return; }
@@ -356,7 +412,7 @@ function jobTick(dt, t) {
     if (j.spill >= 1) { j.spill = 0; j.glasses--; TRAY.glasses[j.glasses].visible = false; tone(1800, 0, .08, 'triangle', .06); tone(1300, .05, .1, 'triangle', .05); floatText('Çay döküldü!', H.x, 2, H.z, 'small'); if (j.glasses <= 0) return failCay(); }
     meterSet(`ÇAY ${j.glasses}/3`, 1 - j.spill);
   }
-  if (j.mode === 'bul') { const d = Math.hypot(j.cx - H.x, j.cz - H.z); SEARCH.material.opacity = .25 + Math.sin(t * 3) * .1; if (Math.hypot(leg().x - H.x, leg().z - H.z) < 7 && !MK.G.visible) { MK.G.visible = true; MK.G.position.set(leg().x, 0, leg().z); MK.sp.material.map = TEX.pin; SFX.pick(); floatText('İşte orada!', leg().x, 2.6, leg().z, 'small'); } }
+  if (j.mode === 'bul' || (j.mode === 'story' && leg().find)) { const d = Math.hypot(j.cx - H.x, j.cz - H.z); SEARCH.material.opacity = .25 + Math.sin(t * 3) * .1; if (Math.hypot(leg().x - H.x, leg().z - H.z) < 7 && !MK.G.visible) { MK.G.visible = true; MK.G.position.set(leg().x, 0, leg().z); MK.sp.material.map = TEX.pin; SFX.pick(); floatText('İşte orada!', leg().x, 2.6, leg().z, 'small'); } }
 }
 const STEAM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6, depthWrite: false });
 function steam() { const p = new THREE.Vector3(); HAND.getWorldPosition(p); const m = new THREE.Mesh(new THREE.SphereGeometry(.06, 6, 4), STEAM); m.position.copy(p).add(new THREE.Vector3(0, .15, 0)); m.userData = { vx: (rnd() - .5) * .3, vy: 1.4, vz: (rnd() - .5) * .3, rx: 0, ry: 0, life: .7, steam: 1 }; scene.add(m); PARTS.push(m); }
@@ -455,7 +511,7 @@ TICKS.push((dt, t) => {
   partsTick(dt); sayTick();
   if (Math.abs(S.shown - S.tl) > .5) { const prev = Math.round(S.shown); S.shown = lerp(S.shown, S.tl, 1 - Math.exp(-dt * 3.2)); if (Math.abs(S.shown - S.tl) < .6) S.shown = S.tl; money(); if (Math.round(S.shown) !== prev && t - lastTick > .05) { SFX.tick(); lastTick = t; } }
   fovKick = Math.max(0, fovKick - dt * 2.2); const baseF = camera.aspect < 1 ? 68 : 55; camera.fov = baseF - Math.sin(fovKick * Math.PI) * 3; camera.updateProjectionMatrix();
-  { const dx = H.x - ABI_P.x, dz = H.z - ABI_P.z; ABI.G.rotation.y = lerp(ABI.G.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-dt * 4)); ABI.b.scale.y = 1 + Math.sin(t * 2) * .015; abiWave = Math.max(0, abiWave - dt); const callMe = S.job && S.stage !== 2 && (leg().kind === 'abi' || leg().kind === 'abiEnd') && Math.hypot(dx, dz) < 14; ABI.aR.rotation.z = abiWave > 0 || callMe ? 2.4 + Math.sin(t * 8) * .35 : lerp(ABI.aR.rotation.z, .1, .1); }
+  { const dx = H.x - ABI_P.x, dz = H.z - ABI_P.z; ABI.G.rotation.y = lerp(ABI.G.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-dt * 4)); ABI.b.scale.y = 1 + Math.sin(t * 2) * .015; abiWave = Math.max(0, abiWave - dt); const callMe = S.job && S.stage < 2 && (leg().kind === 'abi' || leg().kind === 'abiEnd' || leg().abi) && Math.hypot(dx, dz) < 14; ABI.aR.rotation.z = abiWave > 0 || callMe ? 2.4 + Math.sin(t * 8) * .35 : lerp(ABI.aR.rotation.z, .1, .1); }
   shiftTick(dt, t);
   if (!S.job || S.stage === 3) return;
   jobTick(dt, t);
@@ -463,12 +519,12 @@ TICKS.push((dt, t) => {
   MK.sp.position.y = 3 + Math.sin(t * 3) * .18; MK.ring.rotation.y = t * .6;
   if (CUST.G.visible) { const wave = Math.sin(t * 8); CUST.armR.rotation.z = 2.5 + wave * .35; CUST.armL.rotation.z = cheer > 0 ? -2.5 - wave * .35 : -.1; CUST.b.position.y = cheer > 0 ? Math.abs(Math.sin(t * 10)) * .35 : 0; cheer = Math.max(0, cheer - dt); const dx = H.x - CUST.G.position.x, dz = H.z - CUST.G.position.z; CUST.G.rotation.y = Math.atan2(dx, dz); }
   if (S.stage === 2) { ARROW.visible = false; return; }
-  const L = leg(), hunting = S.job.mode === 'bul' && S.leg === 1 && !MK.G.visible;
+  const L = leg(), hunting = ((S.job.mode === 'bul' && S.leg === 1) || (S.job.mode === 'story' && L.find)) && !MK.G.visible;
   const tx = hunting ? S.job.cx : L.x, tz = hunting ? S.job.cz : L.z, dx = tx - H.x, dz = tz - H.z, d = Math.hypot(dx, dz);
   $('oMeta').textContent = hunting ? (d < 10 ? 'yakında' : Math.round(d) + ' m') : Math.max(0, Math.round(d)) + ' m';
   ARROW.visible = hunting ? d > 10 : d > 5; if (ARROW.visible) { const a = Math.atan2(dx, dz); ARROW.position.set(H.x + Math.sin(a) * 1.6, .08, H.z + Math.cos(a) * 1.6); ARROW.rotation.y = a + Math.PI; ARROW.material.opacity = .55 + Math.sin(t * 6) * .25; }
   const dl = Math.hypot(L.x - H.x, L.z - H.z);
-  if (dl < (L.kind === 'cust' ? 2.1 : 1.8)) arrive();
+  if (dl < (L.kind === 'cust' || (L.kind === 'sleg' && L.who) ? 2.1 : 1.8)) arrive();
 });
 
 openGates(lvOf(S.xp).lv, false);
@@ -477,4 +533,4 @@ setOnStart(() => {
   setTimeout(() => { begin(); if (S.n === 0) talk('Rıza Abi', ['Hoş geldin evlat! Ben Rıza, Kemeraltı\'nın boyozcusu.', 'Bugünden itibaren benim çırağımsın. Gel bakalım tezgâha!']); else talk('Rıza Abi', ['Geldin mi evlat? Hadi iş başına!']); }, 500);
 });
 document.addEventListener('pointerdown', audio, { once: true });
-if (/[?&]dbg/.test(location.search)) window.__L = { S, SH, serve, force: m => { FORCE = m; }, begin, target: () => S.job && (S.job.mode === 'bul' && S.leg === 1 && !MK.G.visible ? { x: S.job.cx, z: S.job.cz } : leg()), areaLv, GATES, lvOf, leg: () => S.job && leg() };
+if (/[?&]dbg/.test(location.search)) window.__L = { S, SH, SP,  serve, force: m => { FORCE = m; }, begin, target: () => S.job && (S.job.mode === 'bul' && S.leg === 1 && !MK.G.visible ? { x: S.job.cx, z: S.job.cz } : leg()), areaLv, GATES, lvOf, leg: () => S.job && leg() };
