@@ -9,7 +9,7 @@ const HAIR = [0x2a2420, 0x3a2c25, 0x5a4a3e, 0xbdbdbd, 0x8a6a4f, 0x1b1d21, 0xd9cf
 const SKIN = [0xf0c9a5, 0xe3b48c, 0xd2a27a, 0xb98462, 0xf3d5b8];
 
 function part(geo, colorFrom) { const m = new THREE.InstancedMesh(geo, new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: tm(0xffffff).gradientMap }), N); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; for (let i = 0; i < N; i++) m.setColorAt(i, new THREE.Color(colorFrom(i))); scene.add(m); return m; }
-const P = []; // insan verisi
+export const P = []; // insan verisi
 for (let i = 0; i < N; i++) P.push({ shirt: SHIRTS[Math.floor(rnd() * SHIRTS.length)], pants: PANTS[Math.floor(rnd() * PANTS.length)], hair: HAIR[Math.floor(rnd() * HAIR.length)], skin: SKIN[Math.floor(rnd() * SKIN.length)], s: rnd() < .12 ? .72 : .9 + rnd() * .18, ph: rnd() * 6.28 });
 const torso = part(new THREE.CapsuleGeometry(.3, .45, 4, 10), i => P[i].shirt);
 const head = part(new THREE.SphereGeometry(.27, 12, 10), i => P[i].skin);

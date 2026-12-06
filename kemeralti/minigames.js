@@ -1,9 +1,13 @@
 // Mini oyunlar: rıhtımda balık tutma (sonra: güvercin besleme, simit satma)
 import * as THREE from '../js/three.module.min.js';
 import { scene, tm, H, hero, CTRL, TICKS, PLAZA, SOLIDS, $, rnd, isTouch, REDUCED } from './k.js';
+import { FEED, nearFlock } from './plaza.js';
+import { P as CROWD } from './crowd.js';
 
 export const MINI = { on: false, kind: null };
-let A = null; // loop.js'ten gelen araçlar (para, ses, efekt…)
+let A = null, SAVED = null;
+function saveObj() { if (!SAVED) SAVED = { ic: $('oIc').innerHTML, tx: $('oTxt').textContent, hid: $('obj').hidden }; }
+function restoreObj() { if (!SAVED) return; if (SAVED.hid) $('obj').hidden = true; else A.setObj(SAVED.ic, SAVED.tx); SAVED = null; } // loop.js'ten gelen araçlar (para, ses, efekt…)
 
 // ---------- eylem butonu: yakındaki etkinliğe göre değişir ----------
 const act = document.createElement('button'); act.id = 'actBtn'; act.className = 'pill'; act.hidden = true;
@@ -57,6 +61,7 @@ const F = { st: 0, t: 0, wait: 0, win: 0, fish: null, mesh: null, bx: 0, bz: 0, 
 const V = new THREE.Vector3(), V2 = new THREE.Vector3();
 function nearQuay() { if (H.x > X0 + 2.4 || Math.abs(H.z) > 30) return false; for (const s of SOLIDS) if (Math.abs(s[0] - (X0 + 1.3)) < .1 && Math.hypot(s[0] - H.x, s[1] - H.z) < 1.8) return false; return true; }
 function startFish() {
+  saveObj();
   MINI.on = true; MINI.kind = 'fish'; CTRL.lock = true; H.vx = H.vz = 0; H.h = -Math.PI / 2; H.x = Math.min(H.x, X0 + 1.6);
   const far = innerWidth < innerHeight ? 1.8 : 1; CTRL.cam = { pos: new THREE.Vector3(H.x + 3.4 * far, 2.6 + far - 1, H.z + 4.2 * far), look: new THREE.Vector3(H.x - 5, .2, H.z - .6) };
   ROD.visible = true; F.st = 1; F.t = 0; F.bx = H.x - 6.5 - rnd() * 1.5; F.bz = H.z + (rnd() - .5) * 2;
@@ -64,7 +69,7 @@ function startFish() {
   A.meterHide();
 }
 function stopFish() {
-  MINI.on = false; MINI.kind = null; CTRL.lock = false; CTRL.cam = null; ROD.visible = false; BOB.visible = false; LINE.visible = false; F.st = 0; hideAct(); A.restoreObj();
+  MINI.on = false; MINI.kind = null; CTRL.lock = false; CTRL.cam = null; ROD.visible = false; BOB.visible = false; LINE.visible = false; F.st = 0; hideAct(); restoreObj();
 }
 function pull() {
   if (F.st === 2) { // erken çekti
@@ -82,12 +87,20 @@ function landFish() {
 TICKS.push((dt, t) => {
   if (!A) return;
   for (let i = RINGS.length - 1; i >= 0; i--) { const r = RINGS[i]; r.t += dt; const k = r.t / (r.big ? 1.1 : .8); r.m.scale.setScalar(1 + k * (r.big ? 9 : 5)); r.m.material.opacity = .8 * (1 - k); if (k >= 1) { scene.remove(r.m); r.m.geometry.dispose(); RINGS.splice(i, 1); } }
+  for (let i = CRUMBS.length - 1; i >= 0; i--) { const c = CRUMBS[i]; c.life -= dt; if (c.m.position.y > .02) { c.vy -= 9.8 * dt; c.m.position.x += c.vx * dt; c.m.position.z += c.vz * dt; c.m.position.y = Math.max(.02, c.m.position.y + c.vy * dt); } if (c.life < 0 || (FEED.eat > 3 && rnd() < dt * 2)) { scene.remove(c.m); CRUMBS.splice(i, 1); } }
   // etkinlik algılama (sadece serbestken)
   if (!MINI.on) {
     const free = !CTRL.lock && A.free();
-    if (free && nearQuay()) showAct('fish', ROD_SVG, 'BALIK TUT', startFish); else if (actKey.startsWith('fish')) hideAct();
+    const dCart = Math.hypot(H.x - CART.x, H.z - CART.z), dTray = Math.hypot(H.x - TRAYMAN.x, H.z - TRAYMAN.z);
+    if (free && nearQuay()) showAct('fish', ROD_SVG, 'BALIK TUT', startFish);
+    else if (free && dTray < 2.8) showAct('tray', TRAY_SVG, 'SİMİT SAT', startSell);
+    else if (free && !hasSimit && dCart < 3.2) showAct('cart', SIMIT_SVG, A.money() >= 5 ? 'SİMİT AL ₺5' : 'PARA YOK', buySimit);
+    else if (free && hasSimit && nearFlock(H.x, H.z) < 7) showAct('feed', SEED_SVG, 'GÜVERCİN BESLE', startFeed);
+    else hideAct();
     return;
   }
+  if (MINI.kind === 'feed') return feedTick(dt, t);
+  if (MINI.kind === 'sell') return sellTick(dt, t);
   if (MINI.kind !== 'fish') return;
   F.t += dt; TIP.getWorldPosition(V);
   if (F.st === 1) { // atış: şamandıra kavisle suya
@@ -117,5 +130,67 @@ TICKS.push((dt, t) => {
   if (BOB.visible) { LINE.visible = true; const p = LINE_G.attributes.position; p.setXYZ(0, V.x, V.y, V.z); p.setXYZ(1, (V.x + BOB.position.x) / 2, Math.min(V.y, BOB.position.y) - .3, (V.z + BOB.position.z) / 2); p.setXYZ(2, BOB.position.x, BOB.position.y + .1, BOB.position.z); p.needsUpdate = true; } else LINE.visible = false;
 });
 
-if (/[?&]dbg/.test(location.search)) window.__F = F;
+
+// ---------- simit: al, güvercinlere at, ya da tablayla kalabalığa sat ----------
+const CART = { x: 12, z: -16 }, TRAYMAN = { x: -30, z: -12 };
+const SIMIT_SVG = '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="4"/></svg>';
+const SEED_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><circle cx="7" cy="15" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="16" cy="14" r="1.6"/><circle cx="10" cy="11" r="1.4"/><circle cx="18" cy="19" r="1.3"/><path d="M5 8c3-4 9-5 14-2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const TRAY_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2"><ellipse cx="12" cy="15" rx="9" ry="3"/><circle cx="8" cy="11" r="2.2"/><circle cx="14" cy="10" r="2.2"/><circle cx="11" cy="7" r="2"/></svg>';
+const simitM = tm(0xc98a4a), simitS = tm(0xe2b56e), sGeo = new THREE.TorusGeometry(.12, .05, 6, 12);
+const HELD = new THREE.Mesh(sGeo, simitM); HELD.position.set(0, -.66, .1); HELD.visible = false; hero.armR.add(HELD);
+let hasSimit = false;
+function buySimit() { if (A.money() < 5) { A.tone(260, 0, .2, 'triangle', .06, 200); return; } A.spend(5); hasSimit = true; HELD.visible = true; A.pick(); A.float('-₺5', CART.x, 2.4, CART.z, 'small'); A.talk('Simitçi', ['Buyur, taze çıktı! Güvercinlere atarsan bayram ederler.']); }
+// kırıntılar
+const CRUMBS = []; const crumbM = tm(0xe2b56e), crumbG = new THREE.BoxGeometry(.06, .04, .06);
+function throwCrumbs() { for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(crumbG, crumbM); m.position.set(H.x, 1.3, H.z); scene.add(m); const a = rnd() * 6.28, sp = 1 + rnd() * 2.2; CRUMBS.push({ m, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, vy: 2 + rnd() * 1.5, life: 6 }); } }
+const FD = { t: 0 };
+function startFeed() {
+  saveObj();
+  MINI.on = true; MINI.kind = 'feed'; CTRL.lock = true; H.vx = H.vz = 0; FD.t = 0; hideAct();
+  const far = innerWidth < innerHeight ? 1.6 : 1; CTRL.cam = { pos: new THREE.Vector3(H.x + 3.2 * far, 1.7 * far, H.z + 3.6 * far), look: new THREE.Vector3(H.x, .5, H.z) };
+  FEED.on = true; FEED.x = H.x; FEED.z = H.z; FEED.eat = 0; hasSimit = false; HELD.visible = false; throwCrumbs(); A.whoosh();
+  A.setObj(SEED_SVG.replace(/#fff/g, '#2a2420'), 'Güvercinler geliyor…'); $('oMeta').textContent = '';
+}
+function feedTick(dt, t) {
+  FD.t += dt;
+  if (FD.t > 1.2 && FD.t - dt <= 1.2) A.coo();
+  if (FD.t > 2.6 && FD.t - dt <= 2.6) A.coo();
+  if (FD.t > 4.2) { FEED.on = false; MINI.on = false; MINI.kind = null; CTRL.lock = false; CTRL.cam = null; restoreObj(); A.gain(0, 3, H.x, 2, H.z); A.float('Güvercinler mutlu +3 XP', H.x, 2.6, H.z, 'big'); A.burstAt(H.x, 1.5, H.z, 30); A.unlock(); A.kick(); }
+}
+// tablayla satış
+const TRAYG = new THREE.Group(); TRAYG.visible = false; TRAYG.position.set(0, 2.05, 0); hero.body.add(TRAYG);
+{ const t = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, .05, 18), tm(0x8a6a4f)); TRAYG.add(t); }
+const TS = [];
+for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(sGeo, i % 2 ? simitM : simitS); const a = i / 10 * 6.28 * (i < 7 ? 1 : 1.4); const r = i < 7 ? .34 : .14; m.position.set(Math.cos(a) * r, .06 + (i < 7 ? 0 : .08), Math.sin(a) * r); m.rotation.x = Math.PI / 2; TRAYG.add(m); TS.push(m); }
+const BUY_TEX = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#FF5B1F'; g.beginPath(); g.arc(48, 44, 40, 0, 7); g.fill(); g.beginPath(); g.moveTo(36, 78); g.lineTo(60, 78); g.lineTo(48, 94); g.fill(); g.strokeStyle = '#c98a4a'; g.lineWidth = 12; g.beginPath(); g.arc(48, 44, 20, 0, 7); g.stroke(); g.fillStyle = '#f7f4ee'; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; g.fillRect(48 + Math.cos(a) * 20 - 1.5, 44 + Math.sin(a) * 20 - 1.5, 3, 3); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const BUYS = []; for (let i = 0; i < 5; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: BUY_TEX, depthTest: false, transparent: true })); s.scale.set(.75, .75, 1); s.renderOrder = 9; s.visible = false; scene.add(s); BUYS.push({ s, p: null }); }
+const SL = { t: 0, left: 0, sold: 0, earned: 0, combo: 0, last: -9 };
+function pickBuyer(b) { const cand = CROWD.filter(p => !BUYS.some(o => o.p === p) && Math.hypot(p.x - H.x, p.z - H.z) > 6 && Math.hypot(p.x - H.x, p.z - H.z) < 45); b.p = cand.length ? cand[Math.floor(rnd() * cand.length)] : null; b.s.visible = !!b.p; }
+function startSell() {
+  saveObj();
+  MINI.on = true; MINI.kind = 'sell'; Object.assign(SL, { t: 60, left: 10, sold: 0, earned: 0, combo: 0, last: -9 }); TRAYG.visible = true; TS.forEach(m => m.visible = true); hideAct();
+  BUYS.forEach(pickBuyer); A.talk('Simitçi Hasan', ['Al şu tablayı! 60 saniyede satabildiğin kadar sat.', 'Turuncu işaretli müşterilere yaklaş, peş peşe satarsan kombo!']);
+  A.setObj(TRAY_SVG.replace(/#fff/g, '#2a2420'), 'Simit sat: 10 kaldı'); $('oMeta').textContent = ''; A.pick();
+}
+function endSell() {
+  MINI.on = false; MINI.kind = null; TRAYG.visible = false; BUYS.forEach(b => { b.p = null; b.s.visible = false; }); A.meterHide(); restoreObj();
+  A.gain(0, SL.sold * 2, H.x, 2, H.z); A.talk('Simitçi Hasan', [SL.sold >= 10 ? `Tablanın hepsi bitti! ₺${SL.earned} kazandın, aslan parçası!` : `${SL.sold} simit, ₺${SL.earned}. Yarın daha çok satarız!`]); A.burstAt(H.x, 2, H.z, 40); A.kick();
+}
+function sellTick(dt, t) {
+  SL.t -= dt; A.meter(`SİMİT ${SL.left}/10 · ${Math.ceil(SL.t)} sn`, SL.t / 60);
+  TRAYG.rotation.y += dt * .3; TRAYG.position.y = 2.05 + Math.abs(Math.sin(t * 9)) * .03 * Math.min(1, H.v / 3);
+  for (const b of BUYS) {
+    if (!b.p) { if (rnd() < dt) pickBuyer(b); continue; }
+    b.s.position.set(b.p.x, 2.55 * (b.p.s || 1) + .35 + Math.sin(t * 4 + b.p.x) * .08, b.p.z);
+    if (Math.hypot(b.p.x - H.x, b.p.z - H.z) < 2.1) {
+      SL.combo = t - SL.last < 4 ? Math.min(3, SL.combo + 1) : 1; SL.last = t; const pay = 6 * SL.combo; SL.left--; SL.sold++; SL.earned += pay; TS[SL.left].visible = false;
+      b.p.wait = 1.2; A.gain(pay, 0, b.p.x, 1.8, b.p.z); A.sale(SL.combo); A.float(SL.combo > 1 ? `+₺${pay} KOMBO x${SL.combo}` : `+₺${pay}`, b.p.x, 2.6, b.p.z, SL.combo > 1 ? 'big' : 'small'); if (SL.combo === 3) { A.burstAt(H.x, 2, H.z, 24); A.kick(); }
+      A.setObj(TRAY_SVG.replace(/#fff/g, '#2a2420'), `Simit sat: ${SL.left} kaldı`); $('oMeta').textContent = '';
+      pickBuyer(b); if (SL.left <= 0) return endSell();
+    }
+  }
+  if (SL.t <= 0) endSell();
+}
+
+if (/[?&]dbg/.test(location.search)) { window.__F = F; window.__SL = SL; window.__BUYS = BUYS; }
 export function initMini(api) { A = api; $('hud').appendChild(act); }

@@ -628,8 +628,10 @@ initMini({
   whoosh: () => tone(900, 0, .25, 'sine', .06, 300), plop: () => { tone(500, 0, .09, 'sine', .12, 160); tone(1200, .04, .05, 'triangle', .04, 700); },
   splash: () => { for (let i = 0; i < 10; i++) tone(300 + Math.random() * 900, i * .02, .08, 'triangle', .045, 120); tone(180, 0, .3, 'sine', .1, 70); },
   alert: () => { tone(1320, 0, .09, 'square', .05); tone(1760, .09, .12, 'square', .05); },
-  restoreObj: () => { if (S.job && S.stage < 2) legShow(leg()); else $('obj').hidden = true; },
   free: () => S.stage !== 3 && !SH.on, moving: () => CTRL.input > .3,
+  money: () => S.tl, spend: v => { S.tl -= v; localStorage.setItem(LS.tl, S.tl); walletSub(); }, pick: () => SFX.pick(), meter: meterSet,
+  coo: () => { for (let i = 0; i < 3; i++) tone(420 - i * 40, i * .16, .14, 'sine', .07, 330 - i * 30); },
+  sale: c => { const b = 660 * Math.pow(1.26, c - 1); tone(b, 0, .1, 'triangle', .1); tone(b * 1.5, .07, .16, 'triangle', .09); },
 });
 openGates(lvOf(S.xp).lv, false); initCrowd(GATES);
 setOnStart(() => {

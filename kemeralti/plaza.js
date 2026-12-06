@@ -85,15 +85,23 @@ for (let i = 0; i < N; i++) { const f = FLOCKS[i % FLOCKS.length]; PG.push({ f, 
 const pBody = mk(bodyG, i => PG[i].c), pHead = mk(headG, i => PG[i].c * 0 + 0x5d6a70), wL = mk(wingG, i => PG[i].c), wR = mk(wingG, i => PG[i].c);
 const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), ZERO = new THREE.Vector3(0, 0, 0);
 let lastHX = 0, lastHZ = 0, flapCool = 0;
+export const FEED = { on: false, x: 0, z: 0, eat: 0 };
+export function nearFlock(x, z) { let best = 1e9; for (const f of FLOCKS) best = Math.min(best, Math.hypot(f[0] - x, f[1] - z)); return best; }
 function safe(x, z) { return Math.hypot(x - TOWER.x, z - TOWER.z) > 9 && x > -42 && x < 38 && Math.abs(z) < 29; }
 TICKS.push((dt, t) => {
   const hv = Math.hypot(H.x - lastHX, H.z - lastHZ) / Math.max(dt, 1e-3); lastHX = H.x; lastHZ = H.z; flapCool -= dt;
   let scared = 0;
   for (let i = 0; i < N; i++) {
     const p = PG[i], d = Math.hypot(p.x - H.x, p.z - H.z);
-    if (p.st === 0) { // yerde
+    const fed = FEED.on && Math.hypot(p.f[0] - FEED.x, p.f[1] - FEED.z) < 16;
+    if (fed && p.st === 0) { // yem: yanına koşup gagalar
+      if (d > 2.6) { const a = Math.atan2(FEED.x - p.x, FEED.z - p.z); p.h = a; p.x += Math.sin(a) * 2.2 * dt; p.z += Math.cos(a) * 2.2 * dt; p.y = Math.abs(Math.sin(t * 12 + p.ph)) * .08; p.tw = 2; }
+      else { p.y = 0; p.tw = Math.min(p.tw, .5); if (rnd() < dt * .8) p.h += (rnd() - .5) * 2; FEED.eat += dt; }
+    } else if (fed && p.st !== 0) { p.st = 2; p.tx = FEED.x + (rnd() - .5) * 4; p.tz = FEED.z + (rnd() - .5) * 4; }
+    if (fed && p.st === 0) {}
+    else if (p.st === 0) { // yerde
       if (d < (hv > 3.5 ? 3.6 : 2.2)) { p.st = 1; const a = Math.atan2(p.x - H.x, p.z - H.z) + (rnd() - .5) * 1.2; p.vx = Math.sin(a) * (4 + rnd() * 3); p.vz = Math.cos(a) * (4 + rnd() * 3); p.vy = 5 + rnd() * 3; p.air = 3 + rnd() * 3; scared++; }
-      else { p.tw -= dt; if (p.tw < 0) { p.tw = .6 + rnd() * 2.5; if (rnd() < .5) { p.h += (rnd() - .5) * 2.5; } } const step = (p.tw > 1.8 ? .5 : 0) * dt; const nx = p.x + Math.sin(p.h) * step, nz = p.z + Math.cos(p.h) * step; if (safe(nx, nz) && Math.hypot(nx - p.f[0], nz - p.f[1]) < 5) { p.x = nx; p.z = nz; } else p.h += 2; }
+      else { p.tw -= dt; if (p.tw < 0) { p.tw = .6 + rnd() * 2.5; if (rnd() < .5) { p.h += (rnd() - .5) * 2.5; } } const step = (p.tw > 1.8 ? .5 : 0) * dt; const nx = p.x + Math.sin(p.h) * step, nz = p.z + Math.cos(p.h) * step; if (safe(nx, nz) && Math.hypot(nx - p.f[0], nz - p.f[1]) < 5) { p.x = nx; p.z = nz; } else if (Math.hypot(p.x - p.f[0], p.z - p.f[1]) > 6) { p.h = Math.atan2(p.f[0] - p.x, p.f[1] - p.z); p.x += Math.sin(p.h) * 1.2 * dt; p.z += Math.cos(p.h) * 1.2 * dt; } else p.h += 2; }
     } else if (p.st === 1) { // havada: kaç, sonra sürüye geri süzül
       p.air -= dt; if (p.air > 0) { p.vy = Math.max(p.vy - 4 * dt, .6); } else { const tx = p.f[0] + (rnd() - .5) * 6, tz = p.f[1] + (rnd() - .5) * 6; p.st = 2; p.tx = tx; p.tz = tz; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.h = Math.atan2(p.vx, p.vz);
@@ -101,7 +109,7 @@ TICKS.push((dt, t) => {
     } else { // inişe süzül
       const dx = p.tx - p.x, dz = p.tz - p.z, dd = Math.hypot(dx, dz); p.h = Math.atan2(dx, dz);
       const sp = Math.min(6, dd * 1.2 + 1); p.x += dx / (dd || 1) * sp * dt; p.z += dz / (dd || 1) * sp * dt; p.y = Math.max(0, p.y - Math.max(1.5, p.y / Math.max(dd, .5) * sp) * dt);
-      if (dd < .3 && p.y < .05) { p.st = 0; p.y = 0; if (!safe(p.x, p.z)) { p.x = p.f[0]; p.z = p.f[1]; } }
+      if (dd < .3 && p.y < .05) { p.st = 0; p.y = 0; if (!safe(p.x, p.z) && !FEED.on) { p.x = p.f[0]; p.z = p.f[1]; } }
     }
     // çiz
     const fly = p.st > 0, peck = !fly && p.tw < .9 ? Math.max(0, Math.sin(t * 14 + p.ph)) : 0;
