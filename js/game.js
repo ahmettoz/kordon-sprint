@@ -349,7 +349,7 @@ const bikeTex = pbrTex(128, 256, (u, v, x, y) => { const n = fbm(u * 6, v * 12, 
 const tactTex = pbrTex(64, 64, (u, v) => { const r = Math.abs(((v * 4) % 1) - .5) < .22; return [...(r ? [.95, .78, .12] : [.82, .64, .08]), r ? 1 : .2]; }, 3);
 ribbon(ROAD + .6, 11.6, .12, new THREE.MeshStandardMaterial({ map: paveTex, roughness: .9, ...pOff(2) }), 5);
 ribbon(11.6, 13.8, .125, new THREE.MeshStandardMaterial({ map: bikeTex, roughness: .8, ...pOff(3) }), 6);
-ribbon(13.8, 24.2, .1, new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, ...pOff(1) }), 10);
+ribbon(13.8, 24.2, .1, new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1, color: TOON ? 0xd2d69a : 0xffffff, ...pOff(1) }), 10);
 ribbon(24.2, COAST, .12, new THREE.MeshStandardMaterial({ map: paveTex, roughness: .9, ...pOff(2) }), 5);
 ribbon(25.6, 26.0, .13, new THREE.MeshStandardMaterial({ map: tactTexP || tactTex, roughness: .6, ...pOff(4) }), 1.2);
 ribbon(COAST - .5, COAST, .42, new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: .85 }), 8); // alçak beton deniz kenarı
@@ -397,7 +397,7 @@ const LEAF_TEX = canvasTex(256, 256, (g, w, h) => {
     g.save(); g.translate(x, y); g.rotate(rot); g.beginPath(); g.ellipse(0, 0, s, s * .45, 0, 0, 6.28); g.fill(); g.restore();
   }
 }, false);
-const LEAF_M = new THREE.MeshStandardMaterial({ map: LEAF_TEX, alphaTest: .45, side: THREE.DoubleSide, roughness: .8 });
+const LEAF_M = new THREE.MeshStandardMaterial({ map: LEAF_TEX, color: TOON ? 0xd6d89c : 0xffffff, alphaTest: .45, side: THREE.DoubleSide, roughness: .8 });
 function leafCrown(r = 1, n = 22, seed = 1) {
   const parts = []; let k = seed * 7.3;
   const core = new THREE.IcosahedronGeometry(r * .72, 1); core.deleteAttribute('normal'); core.deleteAttribute('uv');
@@ -477,7 +477,7 @@ CONNS.forEach(c => LANDMARK_GAPS.push([c - ST_HW - 4, c + ST_HW + 4, -1, 1])); /
     if (!inGap(s, 1) && rnd() < .5) { const p = at(s + 6, 20 + rnd() * 3); add(p.x, p.z, 8 + rnd() * 5); }
   }
   inst(trunkG, new THREE.MeshStandardMaterial({ color: 0xffffff, map: barkTex || null, roughness: .9 }), T);
-  inst(crownG, new THREE.MeshStandardMaterial({ color: 0xffffff, map: frondTex, alphaTest: .4, roughness: .75, side: THREE.DoubleSide }), C);
+  inst(crownG, new THREE.MeshStandardMaterial({ color: TOON ? 0xd8dc9e : 0xffffff, map: frondTex, alphaTest: .4, roughness: .75, side: THREE.DoubleSide }), C);
 }
 // ---------- sokak lambaları + çöp/bank ----------
 {
@@ -503,7 +503,8 @@ CONNS.forEach(c => LANDMARK_GAPS.push([c - ST_HW - 4, c + ST_HW + 4, -1, 1])); /
 }
 
 // ---------- Kordon apartmanları ----------
-const WALLS = [0xf1e9d8, 0xe2b98a, 0xe3a582, 0xd9dad3, 0xb9cfd9, 0xf0d0b8, 0xc4d3b0, 0xe6cf7a, 0xd98c6a, 0xbfc6cc, 0xa9b8a0, 0xf2e2b6, 0xe8b4a8, 0xf6f3ec];
+const WALLS = TOON ? [0xeadbc8, 0xf4ece0, 0xe9d3c0, 0xeec3cf, 0xcfe3ea, 0xdfe3c2, 0xf2e6d0, 0xe5cdb4, 0xf7f2ea, 0xe6b7c6, 0xd4e0e6, 0xe8d9c5, 0xd8dcb4, 0xf0dcd6] // Ege Pastel: kum, açık gök, zeytin, begonvil
+  : [0xf1e9d8, 0xe2b98a, 0xe3a582, 0xd9dad3, 0xb9cfd9, 0xf0d0b8, 0xc4d3b0, 0xe6cf7a, 0xd98c6a, 0xbfc6cc, 0xa9b8a0, 0xf2e2b6, 0xe8b4a8, 0xf6f3ec];
 const SHOPS = [['KAFE', '#1f6f5c'], ['BOYOZ', '#b5432b'], ['ÇAY EVİ', '#7a2e2e'], ['KUMRU', '#c27b12'], ['PASTANE', '#7a4f9e'], ['BALIKÇI', '#1e5f9a'], ['ECZANE', '#c0392b'], ['BÜFE', '#2c3e50'], ['MİDYE', '#0f7a8a'], ['DONDURMA', '#d35f8d'],
   ['BAKKAL', '#2e7d32'], ['BERBER', '#263238'], ['KUAFÖR', '#ad1457'], ['SİMİTÇİ', '#a1662f'], ['LOKANTA', '#8e2b1f'], ['ÇİÇEKÇİ', '#558b2f'], ['OPTİK', '#1a237e'], ['MANAV', '#689f38'], ['KIRTASİYE', '#0277bd'], ['TERZİ', '#5d4037'], ['KASAP', '#b71c1c'], ['TEKEL', '#37474f'], ['FIRIN', '#bf6c1f'], ['KUYUMCU', '#9e7d1a']];
 // apartman cephesi: her doku farklı pencere düzeni (klasik panjurlu, Fransız balkon, bant pencere, kemerli Levanten, karışık)
@@ -1127,7 +1128,7 @@ const tagged = tag => { const S = new Set(); scene.traverse(o => { if (o.isMesh)
 const WIN_M = tagged('win'), LAMP_M = tagged('lamp');
 const TOD = {
   sunset: { sun: [-0.78, 0.13, 0.5], zen: 0x4d8c9e, mid: 0xfabc75, hor: 0xff9e42, glow: 0xff9438, disc: 0xffd180, sz: .9965, sc: 0xffb472, si: 2.8, hs: 0xe6dcd2, hg: 0x8a7a70, hi: 1.75, fc: 0xffc89a, fi: 1.1, fog: 0xf3ad6e, sea: 0x2a9fb3, spec: 0xffb877, cl: 0xffd2a8, ce: 0xff9a5a, win: 0, lamp: .55, exp: 1, stars: 0 },
-  day: { sun: [-0.45, 0.72, 0.35], zen: 0x3f86d6, mid: 0x9cc8ec, hor: 0xd9ecf5, glow: 0xfff3d6, disc: 0xffffff, sz: .9975, sc: 0xfff4e0, si: 2.45, hs: 0xe9eef2, hg: 0x9a9384, hi: 1.9, fc: 0xffffff, fi: .7, fog: 0xc9e0ef, sea: 0x1f8fb8, spec: 0xffffff, cl: 0xffffff, ce: 0x9ab8d0, win: 0, lamp: 0, exp: 1, stars: 0 },
+  day: { sun: [-0.45, 0.72, 0.35], zen: TOON ? 0x68acd4 : 0x3f86d6, mid: TOON ? 0xa8d5e2 : 0x9cc8ec, hor: TOON ? 0xeef0e4 : 0xd9ecf5, glow: 0xfff3d6, disc: 0xffffff, sz: .9975, sc: 0xfff4e0, si: 2.45, hs: 0xe9eef2, hg: 0x9a9384, hi: 1.9, fc: 0xffffff, fi: .7, fog: TOON ? 0xe2ebe6 : 0xc9e0ef, sea: TOON ? 0x63b6c9 : 0x1f8fb8, spec: 0xffffff, cl: 0xffffff, ce: 0x9ab8d0, win: 0, lamp: 0, exp: 1, stars: 0 },
   night: { sun: [0.35, 0.55, -0.4], zen: 0x070d24, mid: 0x14204a, hor: 0x2b3a6e, glow: 0x5a6aa8, disc: 0xf2f0ff, sz: .9988, sc: 0x9fb4ff, si: .55, hs: 0x5a6aa8, hg: 0x2a2630, hi: .95, fc: 0xffb070, fi: .35, fog: 0x1a2448, sea: 0x163a5c, spec: 0xffd090, cl: 0x2a3560, ce: 0x101830, win: 1, lamp: 2.4, exp: 1.05, stars: 1 },
 };
 function applyTime(tm) {
@@ -2554,9 +2555,9 @@ function tick() {
 
 // ---------- son işlem: bloom + renk ayarı + hız bulanıklığı + vinyet ----------
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uVig: { value: .32 }, uSat: { value: STYLE_FLAT ? 1.24 : 1.16 }, uCon: { value: 1.12 }, uWarm: { value: new THREE.Vector3(1.03, 1, .96) }, uT: { value: 0 }, uTaps: { value: 6 } },
+  uniforms: { tDiffuse: { value: null }, uSpeed: { value: 0 }, uVig: { value: .32 }, uSat: { value: TOON ? .9 : STYLE_FLAT ? 1.24 : 1.16 }, uCon: { value: TOON ? .97 : 1.12 }, uLift: { value: TOON ? .07 : 0 }, uWarm: { value: new THREE.Vector3(1.03, 1, .96) }, uT: { value: 0 }, uTaps: { value: 6 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uSpeed, uVig, uSat, uCon, uT; uniform int uTaps; uniform vec3 uWarm; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uSpeed, uVig, uSat, uCon, uT, uLift; uniform int uTaps; uniform vec3 uWarm; varying vec2 vUv;
   void main(){
     vec2 c = vUv - .5; float r = length(c * vec2(1.6, 1.));
     float bl = uSpeed * smoothstep(.25, .9, r);
@@ -2570,7 +2571,8 @@ const GRADE = {
     col = mix(vec3(l), col, uSat);
     col = (col - .5) * uCon + .5;
     col *= mix(vec3(1.), uWarm, smoothstep(.35, 1., l));
-    col *= 1. - uVig * smoothstep(.45, 1.15, r);
+    col = mix(col, vec3(.97, .93, .88), uLift); // pastel: siyahları kaldır, sıcak kağıt tonu
+    col *= 1. - uVig * (1. - uLift * 4.) * smoothstep(.45, 1.15, r);
     float n = fract(sin(dot(vUv * 1000. + uT, vec2(12.9898, 78.233))) * 43758.5453);
     col += (n - .5) * .018;
     gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
