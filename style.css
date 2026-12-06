@@ -245,3 +245,19 @@ body.roam #place{top:74px}
   #objPill{top:12px;max-width:calc(100vw - 260px);padding:6px 14px 6px 7px}#oTxt{font-size:13px}#oIc{width:24px;height:24px}body.roam #place{top:54px}
 }
 @media (prefers-reduced-motion:reduce){#objPill.new,#wallet.bump,#flash.on{animation:none}}
+/* yuvarlak harita + sade hız (hedef görsel) */
+#rmap,#spd{display:none}
+body.roam #rmap{display:block}body.roam #spd{display:flex}
+body.roam #mini,body.roam #gauge{display:none}
+#rmap{position:absolute;right:max(108px,calc(env(safe-area-inset-right) + 96px));bottom:max(22px,env(safe-area-inset-bottom));width:200px;height:200px;border-radius:50%;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#spd{position:absolute;right:max(26px,env(safe-area-inset-right));bottom:max(40px,calc(env(safe-area-inset-bottom) + 18px));flex-direction:column;align-items:flex-end;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+#spd b{font-size:46px;font-weight:500;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+#spd span{font-size:11px;letter-spacing:.1em;opacity:.8;margin-top:3px}
+body.roam #gaugeW{width:auto;bottom:max(14px,env(safe-area-inset-bottom));right:max(20px,env(safe-area-inset-right))}
+body.roam #nos{width:84px;padding:0;margin:0}body.roam #nos span{display:none}
+@media (pointer:coarse),(max-height:500px){
+  #rmap{width:118px;height:118px;right:max(10px,env(safe-area-inset-right));bottom:auto;top:max(10px,env(safe-area-inset-top))}
+  #spd{right:max(140px,calc(env(safe-area-inset-right) + 134px));bottom:auto;top:max(14px,env(safe-area-inset-top))}#spd b{font-size:30px}
+  body.roam #gaugeW{bottom:auto;top:max(136px,calc(env(safe-area-inset-top) + 130px))}
+  #objPill{max-width:calc(100vw - 330px)}
+}

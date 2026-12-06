@@ -2236,6 +2236,42 @@ function misHud(dt) {
   if (MIS.job === 'food' && MIS.st === 'drop') parts.push(LANG === 'tr' ? '%' + Math.round(MIS.cond) : Math.round(MIS.cond) + '%');
   const om = $('oMeta'); om.textContent = parts.join('  ·  '); om.classList.toggle('low', MIS.st === 'drop' && (MIS.t < 10 || (MIS.job === 'food' && MIS.cond < 50)));
 }
+// ---------- serbest sürüş: yuvarlak harita (araç yönü yukarı) + rota ----------
+const RM = (() => {
+  const road = new Path2D(), street = new Path2D(), sea = new Path2D();
+  for (let i = 0; i <= N; i += 2) i ? road.lineTo(PX[i], PZ[i]) : road.moveTo(PX[i], PZ[i]);
+  DETOURS.forEach(([a, b]) => { for (let q = a - ST_HW; q <= b + ST_HW; q += 4) { const p = at(q, BACK_D); q === a - ST_HW ? street.moveTo(p.x, p.z) : street.lineTo(p.x, p.z); } });
+  CONNS.forEach(c => { const p = at(c, 0), q = at(c, BACK_D); street.moveTo(p.x, p.z); street.lineTo(q.x, q.z); });
+  for (let q = -400; q <= TOTAL + 400; q += 20) { const p = at(clamp(q, 0, TOTAL), 24); const e = at(clamp(q, 0, TOTAL), 0); const x = p.x + (q < 0 ? Math.sin(e.h) * q : q > TOTAL ? Math.sin(e.h) * (q - TOTAL) : 0), z = p.z + (q < 0 ? Math.cos(e.h) * q : q > TOTAL ? Math.cos(e.h) * (q - TOTAL) : 0); q === -400 ? sea.moveTo(x, z) : sea.lineTo(x, z); }
+  for (let q = TOTAL + 400; q >= -400; q -= 40) { const p = at(clamp(q, 0, TOTAL), 1500); sea.lineTo(p.x, p.z); } sea.closePath();
+  return { road, street, sea, cv: $('rmap'), g: $('rmap').getContext('2d') };
+})();
+function drawRMap() {
+  const { cv, g } = RM, W = cv.width, C = W / 2, R = C - 4, k = W / 440; // ~220 m yarıçap
+  const h = player.h, a = -Math.cos(h), b = -Math.sin(h), c = Math.sin(h), d = -Math.cos(h);
+  const toC = (x, z) => [C + k * (a * (x - player.x) + c * (z - player.z)), C + k * (b * (x - player.x) + d * (z - player.z))];
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W);
+  g.save(); g.beginPath(); g.arc(C, C, R, 0, 7); g.clip();
+  g.fillStyle = 'rgba(28,31,38,.86)'; g.fillRect(0, 0, W, W);
+  g.setTransform(a * k, b * k, c * k, d * k, C - k * (a * player.x + c * player.z), C - k * (b * player.x + d * player.z));
+  g.fillStyle = 'rgba(40,92,126,.9)'; g.fill(RM.sea);
+  g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#6b717c'; g.lineWidth = 17; g.stroke(RM.road); g.lineWidth = 9; g.stroke(RM.street);
+  g.strokeStyle = '#8c929c'; g.lineWidth = 1.2; g.setLineDash([5, 6]); g.stroke(RM.road); g.setLineDash([]);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const tg = MIS.st === 'pick' ? MIS.from : MIS.st === 'drop' ? MIS.to : null;
+  if (tg) {
+    let [X, Y] = toC(tg.x, tg.z); const dd = Math.hypot(X - C, Y - C), lim = R - 30; if (dd > lim) { X = C + (X - C) / dd * lim; Y = C + (Y - C) / dd * lim; }
+    g.strokeStyle = '#FF5B1F'; g.lineWidth = 4 * (W / 200); g.setLineDash([2, 9 * (W / 200)]); g.beginPath(); g.moveTo(C, C); g.lineTo(X, Y); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#FF5B1F'; g.beginPath(); g.arc(X, Y - 7 * k * 1.7, 7 * k * 1.7, Math.PI, 0); g.lineTo(X, Y); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y - 7 * k * 1.7, 2.6 * k * 1.7, 0, 7); g.fill();
+  }
+  { const [X, Y] = toC(RACE_PT.x, RACE_PT.z); if (Math.hypot(X - C, Y - C) < R - 8) { g.fillStyle = '#fff'; g.fillRect(X - 1.5, Y - 14, 3, 16); g.fillRect(X + 1.5, Y - 14, 10, 7); } }
+  g.fillStyle = '#fff'; g.beginPath(); const u = W / 200; g.moveTo(C, C - 11 * u); g.lineTo(C + 8 * u, C + 9 * u); g.lineTo(C, C + 4 * u); g.lineTo(C - 8 * u, C + 9 * u); g.closePath(); g.fill();
+  g.restore();
+  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2 * u; g.beginPath(); g.arc(C, C, R, 0, 7); g.stroke();
+  const nx = c * -1, ny = d * -1, nl = Math.hypot(nx, ny) || 1; const NX = C + nx / nl * (R - 1), NY = C + ny / nl * (R - 1); // kuzey = -z
+  g.fillStyle = '#0b0c10'; g.beginPath(); g.arc(NX, NY, 11 * u, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `600 ${13 * u}px Geist,system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', NX, NY + .5);
+  $('spd').firstChild.textContent = Math.round(Math.abs(player.vf || 0) * 3.6);
+}
 function hudTick(dt) {
   const st = standings(); const pos = st.indexOf(player) + 1;
   const lap = clamp(Math.floor((player.s - START_R) / LOOP_L) + 1, 1, LAPS);
@@ -2252,7 +2288,7 @@ function hudTick(dt) {
   if (near !== lastLm) { lastLm = near; if (near) { $('place').textContent = '📍 ' + T('lm')[near]; $('place').classList.add('on'); lmT = 3.5; } }
   lmT -= dt; if (lmT <= 0) $('place').classList.remove('on');
   if (ROAM) misHud(dt);
-  drawMini(); drawGauge(dt);
+  if (ROAM) drawRMap(); else { drawMini(); drawGauge(dt); }
   $('nos').querySelector('i').style.width = (NOS.v * 100).toFixed(1) + '%'; $('nos').classList.toggle('full', NOS.v > .98); $('nos').classList.toggle('on', !!NOS.on);
 }
 
@@ -2304,7 +2340,7 @@ function startGameNow(roam) {
   if (ROAM) { state = 'race'; $('count').hidden = true; }
 }
 function startRoam() {
-  if (curtainBusy) return; setRace(RACES[0]); if (!muted) audioInit();
+  if (curtainBusy) return; setRace(RACES[0]); if (RUN.time.id !== 'day') applyTime(TIMES[1]); if (!muted) audioInit();
   if (REDUCED) return startGameNow(true);
   curtainBusy = true; const c = $('curtain'); c.className = ''; void c.offsetWidth; c.className = 'in';
   setTimeout(() => { startGameNow(true); c.className = 'out'; setTimeout(() => { c.className = ''; curtainBusy = false; }, 950); }, 720);
@@ -2442,7 +2478,7 @@ $('bFull').addEventListener('click', e => { if (!CFG.fullGameUrl) e.preventDefau
 
 // ---------- başlat ----------
 buildProps();
-setMute(muted); applyLang(); setRace(RACES[0]); applyTime(TIMES[0]); resetRace(); applyQuality();
+setMute(muted); applyLang(); setRace(RACES[0]); applyTime(TIMES[1]); resetRace(); applyQuality();
 try { renderer.compile(scene, camera); } catch (e) { }
 // geliştirici ekran görüntüsü yardımcısı (?dbg)
 if (/[?&]dbg/.test(location.search)) window.__dbg = { mis: () => ({ job: MIS.job, cond: MIS.cond, st: MIS.st, from: MIS.from && MIS.from.tr, to: MIS.to && MIS.to.tr, t: MIS.t, tl: MIS.tl }), tp: (o) => { player.x = o.x; player.z = o.z; player.vx = player.vz = 0; player.vf = 0; player.widx = 0; }, spots: () => SPOTS, food: () => FOOD, rp: RACE_PT, nz: () => NZ.map(o => [o.x, o.y, o.z, o.got]), M: MIS, ext: () => ({ g: player.gear, rpm: Math.round(player.rpm || 0), ai: ais.map(a => Math.round(a.s - START_R)) }), p: () => ({ s: +(player.s - START_R).toFixed(1), d: +player.d.toFixed(2), v: +((player.vf || 0) * 3.6).toFixed(0), vl: +(player.vl || 0).toFixed(2), drift: +(player.drift || 0).toFixed(2), r: +(player.r || 0).toFixed(2), nos: +NOS.v.toFixed(2), slip: +slipAmt.toFixed(2), st: state, wrong: player.wrong, rel: +wrapA(player.h - RH[player.idx]).toFixed(3), cv: +curvAt(player.s + 25).toFixed(4), cv2: +curvAt(player.s + 50).toFixed(4), lap: Math.floor((player.s - START_R) / LOOP_L) + 1, t: +raceT.toFixed(1) }), fps: () => renderer.info.render.frame, menu(t = 5, o) { menuT = t; if (o !== undefined) orbitA = o; }, spin() { spin(); }, end() { player.finished = true; player.ft = 83.4; ais.forEach((a, i) => { a.finished = true; a.ft = 85 + i; }); finishRace(); }, set(k, v) { ({ nos: () => NOS.v = v, q: () => { Q = v; applyQuality(); } })[k](); }, go(s, d = 0) { startGameNow(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; player.gear = 4; player.r = 0; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], ramps: () => RAMPS.map(r => [Math.round(((r.s - START_R) % LOOP_L + LOOP_L) % LOOP_L), r.d0]), noTraffic() { TRAFFIC_OFF = true; }, cp: () => CPG.map(g => [g.visible, Math.round(g.position.x), Math.round(g.position.z), Math.round(player.x), Math.round(player.z), state]), props: () => PROPS.filter(p => p.big || p.awake).map(p => [p.big ? 'L' : 'p', p.awake, +p.obj.position.x.toFixed(1), +p.obj.position.y.toFixed(2), +p.obj.position.z.toFixed(1)]), traffic: () => TRAFFIC.map(t => [t.opp ? 'O' : 'n', Math.round(t.s), +t.d.toFixed(1), Math.round(Math.hypot(t.x - player.x, t.z - player.z)), t.car.visible]), raw: () => ({ wd: player.widx !== undefined ? +frame(player.widx, player.x, player.z).d.toFixed(2) : null, gs: +(player.gs || 0).toFixed(1), gd: +(player.gd || 0).toFixed(2), x: player.x, z: player.z, vx: player.vx, vz: player.vz, h: player.h, dm: player.dm, air: player.air, y: player.y, vy: player.vy, fin: player.finished, st: state }), act: () => ({ ...ACT, inAir: player.air, y: +(player.y || 0).toFixed(2), dm: player.dm, nos: NOS.v }), mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
