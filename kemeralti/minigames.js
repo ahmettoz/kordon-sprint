@@ -62,6 +62,7 @@ const V = new THREE.Vector3(), V2 = new THREE.Vector3();
 function nearQuay() { if (H.x > X0 + 2.4 || Math.abs(H.z) > 30) return false; for (const s of SOLIDS) if (Math.abs(s[0] - (X0 + 1.3)) < .1 && Math.hypot(s[0] - H.x, s[1] - H.z) < 1.8) return false; return true; }
 function startFish() {
   saveObj();
+  if (CTRL.bike) bikeOff();
   MINI.on = true; MINI.kind = 'fish'; CTRL.lock = true; H.vx = H.vz = 0; H.h = -Math.PI / 2; H.x = Math.min(H.x, X0 + 1.6);
   const far = innerWidth < innerHeight ? 1.8 : 1; CTRL.cam = { pos: new THREE.Vector3(H.x + 3.4 * far, 2.6 + far - 1, H.z + 4.2 * far), look: new THREE.Vector3(H.x - 5, .2, H.z - .6) };
   ROD.visible = true; F.st = 1; F.t = 0; F.bx = H.x - 6.5 - rnd() * 1.5; F.bz = H.z + (rnd() - .5) * 2;
@@ -91,14 +92,19 @@ TICKS.push((dt, t) => {
   // etkinlik algılama (sadece serbestken)
   if (!MINI.on) {
     const free = !CTRL.lock && A.free();
-    const dCart = Math.hypot(H.x - CART.x, H.z - CART.z), dTray = Math.hypot(H.x - TRAYMAN.x, H.z - TRAYMAN.z);
-    if (free && nearQuay()) showAct('fish', ROD_SVG, 'BALIK TUT', startFish);
+    const dCart = Math.hypot(H.x - CART.x, H.z - CART.z), dTray = Math.hypot(H.x - TRAYMAN.x, H.z - TRAYMAN.z), dStand = Math.hypot(H.x - STAND.x, H.z - STAND.z);
+    if (CTRL.bike && !A.free()) bikeOff();
+    if (CTRL.bike) { if (free && dStand < 4.5) showAct('race', FLAG_SVG, RC.best ? `ÇARŞI TURU · ${RC.best} sn` : 'ÇARŞI TURU', startRace); else if (dStand < 4.5 || !free) hideAct(); else if (H.v < .5) showAct('off', BIKE_SVG, 'İN', bikeOff); else hideAct(); }
+    else if (free && dStand < 4) showAct('bike', BIKE_SVG, 'BİSİKLETE BİN', bikeOn);
+    else if (free && nearQuay()) showAct('fish', ROD_SVG, 'BALIK TUT', startFish);
     else if (free && dTray < 2.8) showAct('tray', TRAY_SVG, 'SİMİT SAT', startSell);
     else if (free && !hasSimit && dCart < 3.2) showAct('cart', SIMIT_SVG, A.money() >= 5 ? 'SİMİT AL ₺5' : 'PARA YOK', buySimit);
     else if (free && hasSimit && nearFlock(H.x, H.z) < 7) showAct('feed', SEED_SVG, 'GÜVERCİN BESLE', startFeed);
     else hideAct();
     return;
   }
+  if (MYBIKE.visible) { const sp = H.v * dt / .32; MYBIKE.userData.wb.rotation.x -= sp; MYBIKE.userData.wf.rotation.x -= sp; }
+  if (MINI.kind === 'race') return raceTick(dt, t);
   if (MINI.kind === 'feed') return feedTick(dt, t);
   if (MINI.kind === 'sell') return sellTick(dt, t);
   if (MINI.kind !== 'fish') return;
@@ -146,6 +152,7 @@ function throwCrumbs() { for (let i = 0; i < 14; i++) { const m = new THREE.Mesh
 const FD = { t: 0 };
 function startFeed() {
   saveObj();
+  if (CTRL.bike) bikeOff();
   MINI.on = true; MINI.kind = 'feed'; CTRL.lock = true; H.vx = H.vz = 0; FD.t = 0; hideAct();
   const far = innerWidth < innerHeight ? 1.6 : 1; CTRL.cam = { pos: new THREE.Vector3(H.x + 3.2 * far, 1.7 * far, H.z + 3.6 * far), look: new THREE.Vector3(H.x, .5, H.z) };
   FEED.on = true; FEED.x = H.x; FEED.z = H.z; FEED.eat = 0; hasSimit = false; HELD.visible = false; throwCrumbs(); A.whoosh();
@@ -168,6 +175,7 @@ const SL = { t: 0, left: 0, sold: 0, earned: 0, combo: 0, last: -9 };
 function pickBuyer(b) { const cand = CROWD.filter(p => !BUYS.some(o => o.p === p) && Math.hypot(p.x - H.x, p.z - H.z) > 6 && Math.hypot(p.x - H.x, p.z - H.z) < 45); b.p = cand.length ? cand[Math.floor(rnd() * cand.length)] : null; b.s.visible = !!b.p; }
 function startSell() {
   saveObj();
+  if (CTRL.bike) bikeOff();
   MINI.on = true; MINI.kind = 'sell'; Object.assign(SL, { t: 60, left: 10, sold: 0, earned: 0, combo: 0, last: -9 }); TRAYG.visible = true; TS.forEach(m => m.visible = true); hideAct();
   BUYS.forEach(pickBuyer); A.talk('Simitçi Hasan', ['Al şu tablayı! 60 saniyede satabildiğin kadar sat.', 'Turuncu işaretli müşterilere yaklaş, peş peşe satarsan kombo!']);
   A.setObj(TRAY_SVG.replace(/#fff/g, '#2a2420'), 'Simit sat: 10 kaldı'); $('oMeta').textContent = ''; A.pick();
@@ -192,5 +200,60 @@ function sellTick(dt, t) {
   if (SL.t <= 0) endSell();
 }
 
-if (/[?&]dbg/.test(location.search)) { window.__F = F; window.__SL = SL; window.__BUYS = BUYS; }
+// ---------- bisiklet: duraktan al, hızlı git; durakta "Çarşı turu" yarışı ----------
+const STAND = { x: 35, z: 18 };
+const BIKE_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l2 8h-6M14 5h3"/></svg>';
+const FLAG_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5" fill="#fff"/></svg>';
+function bikeMesh(col) {
+  const B = new THREE.Group(), fm = tm(col), dk = tm(0x2f3b45), tire = tm(0x23272c);
+  for (const z of [-.55, .55]) { const w = new THREE.Mesh(new THREE.TorusGeometry(.32, .05, 6, 18), tire); w.rotation.y = Math.PI / 2; w.position.set(0, .34, z); B.add(w); const hub = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .1, 6), dk); hub.rotation.z = Math.PI / 2; hub.position.copy(w.position); B.add(hub); B.userData[z < 0 ? 'wb' : 'wf'] = w; }
+  const bar = (len, x, y, z, rx) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, len, 6), fm); m.position.set(x, y, z); m.rotation.x = rx; B.add(m); return m; };
+  bar(.9, 0, .62, 0, Math.PI / 2); bar(.5, 0, .56, -.32, -.5); bar(.55, 0, .6, .45, .35); bar(.62, 0, .48, -.1, .9);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(.16, .06, .28), dk); seat.position.set(0, .86, -.3); B.add(seat);
+  const hb = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .55, 6), dk); hb.rotation.z = Math.PI / 2; hb.position.set(0, .92, .55); B.add(hb);
+  const bask = new THREE.Mesh(new THREE.BoxGeometry(.34, .2, .26), tm(0xb98a5e)); bask.position.set(0, .78, .78); B.add(bask);
+  return B;
+}
+// durak: 3 park halinde bisiklet + direk tabela
+{
+  const G = new THREE.Group(); G.position.set(STAND.x, 0, STAND.z); G.rotation.y = Math.PI / 2; scene.add(G);
+  [0x6f9fb3, 0xd96c9a, 0x9baa6b].forEach((c, i) => { const b = bikeMesh(c); b.position.set(-1.1 + i * 1.1, 0, 0); b.rotation.y = 0; b.scale.setScalar(.95); G.add(b); });
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2.4, 6), tm(0x3a3f46)); post.position.set(2, 1.2, 0); G.add(post);
+  const sg = document.createElement('canvas'); sg.width = 256; sg.height = 96; const g = sg.getContext('2d'); g.fillStyle = '#FF5B1F'; g.beginPath(); g.roundRect(0, 0, 256, 96, 46); g.fill(); g.fillStyle = '#fff'; g.font = '600 38px Geist, Arial'; g.textAlign = 'center'; g.fillText('BİSİKLET', 128, 62);
+  const st = new THREE.CanvasTexture(sg); st.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .52), new THREE.MeshBasicMaterial({ map: st, transparent: true, side: THREE.DoubleSide })); sign.position.set(2, 2.5, 0); sign.rotation.y = Math.PI / 2; G.add(sign);
+  SOLIDS.push([STAND.x, STAND.z, 1.4]);
+}
+const MYBIKE = bikeMesh(0xff5b1f); MYBIKE.visible = false; hero.G.add(MYBIKE);
+function bikeOn() { CTRL.bike = true; MYBIKE.visible = true; A.pick(); A.whoosh(); A.float('Bisiklet!', H.x, 2.4, H.z, 'small'); A.ring(); }
+function bikeOff() { CTRL.bike = false; MYBIKE.visible = false; A.pick(); }
+// yarış
+const RACE_PTS = [[24, 25], [-6, 26], [-35, 12], [-37, -14], [-8, -26], [16, -23], [41, -4.5], [78, -5], [42, -3.5]];
+const GATES3 = RACE_PTS.map(() => { const g = new THREE.Group(); const t = new THREE.Mesh(new THREE.TorusGeometry(1.9, .16, 8, 32), new THREE.MeshBasicMaterial({ color: 0xff5b1f, transparent: true, opacity: .9 })); t.position.y = 1.9; g.add(t); const base = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.9, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5b1f, transparent: true, opacity: .45, depthWrite: false })); base.position.y = .05; g.add(base); g.visible = false; scene.add(g); return g; });
+const RC = { i: 0, t: 0, el: 0, best: +localStorage.getItem('km-best') || 0 };
+function startRace() {
+  saveObj(); MINI.on = true; MINI.kind = 'race'; Object.assign(RC, { i: 0, t: 22, el: 0 }); hideAct(); A.marks(false);
+  GATES3.forEach((g, k) => { g.position.set(RACE_PTS[k][0], 0, RACE_PTS[k][1]); const n = RACE_PTS[k + 1] || RACE_PTS[k - 1]; g.rotation.y = Math.atan2(n[0] - RACE_PTS[k][0], n[1] - RACE_PTS[k][1]); g.visible = k < 2; g.children[0].material.opacity = k === 0 ? .95 : .35; });
+  A.setObj(FLAG_SVG.replace(/#fff/g, '#2a2420'), `Çarşı turu · 1/${RACE_PTS.length}`); $('oMeta').textContent = ''; A.talk('Bisikletçi Cem', ['Çarşı turu! Halkalardan geç, her halka +3 saniye. Hadi bakalım!']); A.unlock(); A.kick();
+}
+function endRace(won) {
+  MINI.on = false; MINI.kind = null; GATES3.forEach(g => g.visible = false); A.meterHide(); restoreObj(); A.marks(true);
+  if (won) { const tm2 = Math.round(RC.el * 10) / 10, rec = !RC.best || tm2 < RC.best; if (rec) { RC.best = tm2; localStorage.setItem('km-best', tm2); } const pay = 20 + Math.round(RC.t * 2);
+    A.gain(pay, 8, H.x, 2, H.z); A.float(rec ? `YENİ REKOR ${tm2} sn` : `${tm2} sn`, H.x, 2.8, H.z, 'big'); setTimeout(() => A.float(`+₺${pay}`, H.x, 2.4, H.z, 'small'), 400); A.burstAt(H.x, 2.2, H.z, 70); A.unlock(); A.kick(); A.talk('Bisikletçi Cem', [rec ? `Rekor! ${tm2} saniye, çarşının en hızlısı sensin.` : `${tm2} saniye. Rekor ${RC.best} sn, bir daha dene!`]); }
+  else { A.float('Süre bitti!', H.x, 2.6, H.z, 'big'); A.tone(300, 0, .4, 'sawtooth', .06, 140); A.talk('Bisikletçi Cem', ['Az kaldı! Durağa gel, bir daha deneriz.']); }
+}
+function raceTick(dt, t) {
+  RC.t -= dt; RC.el += dt; A.meter(`SÜRE ${Math.max(0, RC.t).toFixed(1)} sn`, Math.min(1, RC.t / 22));
+  const g = GATES3[RC.i]; g.children[0].rotation.z = t * 2; g.children[0].scale.setScalar(1 + Math.sin(t * 6) * .04);
+  if (Math.hypot(H.x - g.position.x, H.z - g.position.z) < 2.5) {
+    g.visible = false; A.chime(RC.i); A.burstAt(g.position.x, 1.9, g.position.z, 22); RC.i++;
+    if (RC.i >= RACE_PTS.length) return endRace(true);
+    RC.t += 3; A.float('+3 sn', H.x, 2.4, H.z, 'small');
+    GATES3[RC.i].children[0].material.opacity = .95; if (GATES3[RC.i + 1]) { GATES3[RC.i + 1].visible = true; GATES3[RC.i + 1].children[0].material.opacity = .35; }
+    A.setObj(FLAG_SVG.replace(/#fff/g, '#2a2420'), `Çarşı turu · ${RC.i + 1}/${RACE_PTS.length}`); $('oMeta').textContent = '';
+  }
+  if (RC.t <= 0) endRace(false);
+}
+
+if (/[?&]dbg/.test(location.search)) { window.__RC = RC; window.__F = F; window.__SL = SL; window.__BUYS = BUYS; }
 export function initMini(api) { A = api; $('hud').appendChild(act); }

@@ -348,18 +348,19 @@ function heroTick(dt, t) {
   const mag = Math.min(1, Math.hypot(ix, iy)), run = keys.ShiftLeft || keys.ShiftRight || (joy.on && mag > .92);
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = -fz, rz = fx; // kameranın baktığı yön
   let mx = (fx * iy + rx * ix), mz = (fz * iy + rz * ix); const ml = Math.hypot(mx, mz); if (ml > 1e-3) { mx /= ml; mz /= ml; }
-  const vmax = (run ? 6.6 : 3.9) * mag;
+  const vmax = (CTRL.bike ? 9.6 : run ? 6.6 : 3.9) * mag;
   const tvx = mx * vmax, tvz = mz * vmax, a = 1 - Math.exp(-dt * (mag > .05 ? 9 : 12));
   H.vx = lerp(H.vx, tvx, a); H.vz = lerp(H.vz, tvz, a); H.v = Math.hypot(H.vx, H.vz);
   let nx = H.x + H.vx * dt, nz = H.z + H.vz * dt;
   if (!walkable(nx, nz)) { if (walkable(nx, H.z)) nz = H.z; else if (walkable(H.x, nz)) nx = H.x; else { nx = H.x; nz = H.z; } }
   [nx, nz] = collide(nx, nz); if (walkable(nx, nz)) { H.x = nx; H.z = nz; }
-  if (H.v > .3) { const th = Math.atan2(H.vx, H.vz); H.h += wrapA(th - H.h) * (1 - Math.exp(-dt * 12)); }
+  if (H.v > .3) { const th = Math.atan2(H.vx, H.vz), dh = wrapA(th - H.h) * (1 - Math.exp(-dt * (CTRL.bike ? 7 : 12))); H.h += dh; H.turn = dh / Math.max(dt, 1e-3); } else H.turn = 0;
   // yürüme animasyonu
   H.ph += dt * H.v * 2.6; const sw = Math.sin(H.ph) * Math.min(1, H.v / 3) * .75;
   hero.legL.rotation.x = sw; hero.legR.rotation.x = -sw; hero.armL.rotation.x = -sw * .8; hero.armR.rotation.x = sw * .8;
   hero.body.position.y = Math.abs(Math.cos(H.ph)) * .07 * Math.min(1, H.v / 3) + (H.v < .2 ? Math.sin(t * 2) * .012 : 0);
   hero.body.rotation.x = Math.min(.18, H.v * .025);
+  if (CTRL.bike) { const pd = H.ph * .9; hero.legL.rotation.x = -1.05 + Math.sin(pd) * .45; hero.legR.rotation.x = -1.05 - Math.sin(pd) * .45; hero.armL.rotation.x = hero.armR.rotation.x = -1.15; hero.body.position.y = .38; hero.body.rotation.x = .22; hero.body.rotation.z = Math.max(-.2, Math.min(.2, -(H.turn || 0) * .05)); } else hero.body.rotation.z = 0;
   hero.G.position.set(H.x, 0, H.z); hero.G.rotation.y = H.h;
 }
 // kamera: arkadan yumuşak takip, sürüklenince serbest
