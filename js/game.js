@@ -1202,6 +1202,7 @@ function placeCar(c) {
   if (c !== player) { const p = rat(c.s, c.d); c.x = p.x; c.z = p.z; c.h = p.h + (c.dd || 0) + (c.spin || 0); c.idx = wrapI(Math.round(c.s / RSTEP)); }
   const y = c.y || 0; c.car.rotation.order = 'YXZ';
   c.car.position.set(c.x, y, c.z); c.car.rotation.y = c.h; c.car.rotation.x = -(c.pitch || 0);
+  if (STYLE_FLAT) { const k = Math.sin(clamp((c.land || 0) / .35, 0, 1) * Math.PI), st = c.air ? clamp((c.vy || 0) * .015, -.06, .1) : 0; c.car.userData.body.scale.set(1 + k * .1 - st * .5, 1 - k * .17 + st, 1 + k * .05); } // Bruno tarzı: inişte ezilme, havada uzama
   const bl = c.car.userData.blob; if (bl) { bl.position.y = .05 - y + groundAt(c.s, c.d).h; bl.material.opacity = .35 * clamp(1 - (y - groundAt(c.s, c.d).h) / 4, .1, 1); }
 }
 
