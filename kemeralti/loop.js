@@ -1,6 +1,7 @@
 // Kemeraltı teslimat döngüsü: dükkândan al → müşteriye götür → ₺ kazan → kıyafet aç
 import * as THREE from '../js/three.module.min.js';
-import { STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, lerp, clamp, REDUCED, setOnStart } from './k.js';
+import { CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart } from './k.js';
+const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 const ACC = 0xff5b1f;
 const LS = { tl: 'km-tl', n: 'km-n', xp: 'km-xp' };
@@ -89,7 +90,7 @@ function burst(x, y, z, n = 46) {
   for (let i = 0; i < n; i++) { const m = new THREE.Mesh(confGeo, CONF[i % CONF.length]); m.position.set(x, y, z); const a = rnd() * 6.28, s = 2 + rnd() * 3.5; m.userData = { vx: Math.cos(a) * s, vy: 4 + rnd() * 4, vz: Math.sin(a) * s, rx: rnd() * 10, ry: rnd() * 10, life: 1.6 + rnd() }; scene.add(m); PARTS.push(m); }
 }
 function partsTick(dt) {
-  for (let i = PARTS.length - 1; i >= 0; i--) { const m = PARTS[i], u = m.userData; u.life -= dt; u.vy -= 9 * dt; u.vx *= .985; u.vz *= .985; if (u.vy < -1.5) u.vy = -1.5 - (u.vy + 1.5) * .5; m.position.x += u.vx * dt; m.position.y = Math.max(.03, m.position.y + u.vy * dt); m.position.z += u.vz * dt; m.rotation.x += u.rx * dt; m.rotation.y += u.ry * dt; if (u.life <= 0) { scene.remove(m); PARTS.splice(i, 1); } }
+  for (let i = PARTS.length - 1; i >= 0; i--) { const m = PARTS[i], u = m.userData; u.life -= dt; if (u.steam) { m.scale.multiplyScalar(1 + dt * 1.5); m.material.opacity = .6 * u.life / .7; } else u.vy -= 9 * dt; u.vx *= .985; u.vz *= .985; if (u.vy < -1.5) u.vy = -1.5 - (u.vy + 1.5) * .5; m.position.x += u.vx * dt; m.position.y = Math.max(.03, m.position.y + u.vy * dt); m.position.z += u.vz * dt; m.rotation.x += u.rx * dt; m.rotation.y += u.ry * dt; if (u.life <= 0) { scene.remove(m); PARTS.splice(i, 1); } }
 }
 const v3 = new THREE.Vector3();
 function toScreen(x, y, z) { v3.set(x, y, z).project(camera); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight]; }
@@ -163,6 +164,7 @@ const SHOP = { x: 27, z: -29.5 }, ABI_P = { x: 27, z: -26.4 }, PICK = { x: 27, z
   const sT = new THREE.CanvasTexture(sg); sT.colorSpace = THREE.SRGBColorSpace;
   add(new THREE.PlaneGeometry(5, .94), tm(0xffffff, { map: sT }), 0, 4.3, 1.5);
   for (let x = -2.6; x <= 2.6; x += .9) SOLIDS.push([SHOP.x + x, SHOP.z + .6, 1.5]);
+  CAMBOX.push({ x: SHOP.x, z: SHOP.z + .9, ry: 0, hw: 3.4, hd: 2.3, h: 4.8 });
 }
 // Rıza Abi: göbekli, bıyıklı, önlüklü (bizim karakterimiz)
 const ABI = (() => {
@@ -224,62 +226,135 @@ function openGates(lv, fx) {
 const PEOPLE = [{ ad: 'Nuri Amca', c: 0x6f9fb3, hair: 0xcfcfcf }, { ad: 'Leyla Abla', c: 0xd96c9a, hair: 0x3a2c25 }, { ad: 'Kemal Dayı', c: 0x9baa6b, hair: 0x5a4a3e }, { ad: 'Sevgi Teyze', c: 0xe9c46a, hair: 0xbdbdbd }, { ad: 'Selim', c: 0xa8d5e2, hair: 0x2a2420 }, { ad: 'Ayşe Hanım', c: 0xd08a6a, hair: 0x6b3e2e }];
 const THANKS = ['Eline sağlık evlat!', 'Mis gibi, sıcacık!', 'Rıza\'ya selam söyle!', 'Aferin, tez geldin!', 'Oh, tam vaktinde!'];
 
-// ---------- işler ----------
+// Türkçe ekler: ünlü uyumu (Teyze'yi, Abla'yı, Selim'i, Teyze'ye, Hanım'a)
+function lastV(w) { const m = w.toLowerCase().match(/[aeıioöuü](?=[^aeıioöuü]*$)/); return m ? m[0] : 'e'; }
+const endsV = w => /[aeıioöuü]$/i.test(w);
+function acc(w) { const v = lastV(w), s = { a: 'ı', ı: 'ı', e: 'i', i: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' }[v]; return `${w}'${endsV(w) ? 'y' : ''}${s}`; }
+function dat(w) { const v = lastV(w), s = 'aıou'.includes(v) ? 'a' : 'e'; return `${w}'${endsV(w) ? 'y' : ''}${s}`; }
+// ---------- görev çeşitleri ----------
+// normal: götür · sicak: soğumadan yetiştir · cay: dökmeden taşı · bul: müşteriyi kendin bul · malzeme: aktardan al getir
+const CAY_SVG = '<svg viewBox="0 0 24 24"><path d="M8 5h8l-1.2 3.2c.9 1 1.2 2.4 1 4L15 19H9l-.8-6.8c-.2-1.6.1-3 1-4z" fill="#c0392b" opacity=".85"/><path d="M8 5h8" stroke="#2a2420" stroke-width="1.4"/><rect x="6" y="19" width="12" height="2" rx="1" fill="#b9a88f"/></svg>';
+const SUSAM_SVG = '<svg viewBox="0 0 24 24"><path d="M7 7h10l2 13H5z" fill="#e5cdb4"/><path d="M7 7c1-3 9-3 10 0" fill="none" stroke="#8a6440" stroke-width="1.6"/><g fill="#8a6440"><ellipse cx="10" cy="13" rx=".8" ry="1.3"/><ellipse cx="13.5" cy="12" rx=".8" ry="1.3"/><ellipse cx="12" cy="16" rx=".8" ry="1.3"/></g></svg>';
+const FIND_SVG = '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#2a2420" stroke-width="2.4"/><path d="M15 15l5 5" stroke="#2a2420" stroke-width="2.6" stroke-linecap="round"/></svg>';
+const ABI_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="#2a2420"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7z" fill="#2a2420"/></svg>';
+ITEMS.cay = { ad: 'Çay', pay: 50, col: 0xc0392b, svg: CAY_SVG }; ITEMS.susam = { ad: 'Susam', pay: 40, col: 0xe5cdb4, svg: SUSAM_SVG };
+TEX.cay = iconTex(CAY_SVG, '#FF5B1F'); TEX.susam = iconTex(SUSAM_SVG, '#FF5B1F'); TEX.find = iconTex(FIND_SVG, '#FF5B1F');
+// çay tepsisi (iki elde, gövdenin önünde)
+const TRAY = new THREE.Group(); TRAY.position.set(0, 1.08, .42); TRAY.visible = false; hero.body.add(TRAY);
+{ const t = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .03, 20), tm(0xb9a88f)); TRAY.add(t);
+  TRAY.glasses = [-1, 0, 1].map(i => { const g = new THREE.Mesh(new THREE.CylinderGeometry(.045, .035, .13, 10), new THREE.MeshToonMaterial({ color: 0xc0392b, transparent: true, opacity: .85 })); g.position.set(i * .13, .08, i === 0 ? -.08 : .05); TRAY.add(g); return g; }); }
+// HUD ölçer (sıcaklık / çay)
+const meter = document.createElement('div'); meter.id = 'meter'; meter.hidden = true; meter.innerHTML = '<span id="mL"></span><i><b id="mB"></b></i>'; $('hud').appendChild(meter);
+function meterSet(label, v) { meter.hidden = false; $('mL').textContent = label; $('mB').style.transform = `scaleX(${clamp(v, 0, 1)})`; meter.classList.toggle('low', v < .3); }
+// geniş arama halkası (bul görevi)
+const SEARCH = new THREE.Mesh(new THREE.RingGeometry(9.4, 10, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: .35, depthWrite: false })); SEARCH.position.y = .06; SEARCH.visible = false; scene.add(SEARCH);
+
 const FIRST_DROP = { x: 5, z: -13, name: 'SAAT KULESİ' };
 function plazaSpots() { return [[-14, -18], [-18, 8], [12, 20], [-6, 22], [-34, -8], [-34, 10], [16, -22]].map(([x, z]) => ({ x, z, name: 'MEYDAN' })); }
-function pickDrop(lv) {
-  const pool = [...SHOP_SPOTS.filter(s => !s.court && walkable(s.x, s.z, .2)), ...plazaSpots()].map(mid).filter(s => areaLv(s.x, s.z) <= lv);
-  const c = pool.map(s => ({ s, d: Math.hypot(s.x - PICK.x, s.z - PICK.z) })).filter(o => o.d > 18 && o.d < 70 + lv * 15);
-  // yeni açılan bölgeye öncelik
-  const fresh = c.filter(o => areaLv(o.s.x, o.s.z) === lv && lv > 1);
-  const arr = fresh.length && rnd() < .6 ? fresh : c;
+function mid(p) { const c = streetCenter(p.x, p.z); if (c && c[2] < 5 && !walkable(p.x, p.z, 1.6)) { const k = Math.max(0, (c[2] - .6) / c[2]); return { ...p, x: lerp(p.x, c[0], k), z: lerp(p.z, c[1], k) }; } return p; }
+function spots(lv) { return [...SHOP_SPOTS.filter(s => !s.court && walkable(s.x, s.z, .2)), ...plazaSpots()].map(mid).filter(s => areaLv(s.x, s.z) <= lv); }
+function pickDrop(lv, min = 18, max = 70 + lv * 15) {
+  const c = spots(lv).map(s => ({ s, d: Math.hypot(s.x - PICK.x, s.z - PICK.z) })).filter(o => o.d > min && o.d < max);
+  const fresh = c.filter(o => areaLv(o.s.x, o.s.z) === lv && lv > 1), arr = fresh.length && rnd() < .6 ? fresh : c;
   return arr.length ? arr[Math.floor(rnd() * arr.length)].s : FIRST_DROP;
 }
-function mid(p) { const c = streetCenter(p.x, p.z); if (c && c[2] < 5 && !walkable(p.x, p.z, 1.6)) { const k = Math.max(0, (c[2] - .6) / c[2]); return { ...p, x: lerp(p.x, c[0], k), z: lerp(p.z, c[1], k) }; } return p; }
+const ABI_LEG = { ...PICK, kind: 'abi' };
+const ORDER = ['normal', 'sicak', 'cay', 'bul', 'malzeme'];
 function newJob() {
-  const lv = lvOf(S.xp).lv;
-  const item = S.n === 0 || lv < 2 ? 'boyoz' : ['boyoz', 'kumru', 'boyoz', 'paket'][S.n % 4];
-  const who = PEOPLE[S.n % PEOPLE.length];
-  return { item, who, to: S.n === 0 ? FIRST_DROP : pickDrop(lv) };
+  const lv = lvOf(S.xp).lv, n = S.n;
+  const mode = n < ORDER.length ? ORDER[n] : pick(['normal', 'sicak', 'sicak', 'cay', 'bul', 'malzeme', 'normal']);
+  const who = PEOPLE[n % PEOPLE.length];
+  if (mode === 'malzeme') {
+    const ak = spots(lv).filter(s => s.name === 'AKTAR' || s.name === 'BAHARAT'); const src = ak.length ? pick(ak) : pickDrop(lv, 15, 60);
+    return { mode, item: 'susam', who: { ad: 'Rıza Abi' }, legs: [ABI_LEG, { ...src, kind: 'shop' }, { ...ABI_LEG, kind: 'abiEnd' }] };
+  }
+  const item = mode === 'cay' ? 'cay' : n === 0 || lv < 2 ? 'boyoz' : pick(['boyoz', 'kumru', 'paket', 'boyoz']);
+  const to = n === 0 ? FIRST_DROP : mode === 'cay' ? pickDrop(lv, 18, 55) : pickDrop(lv);
+  return { mode, item, who, legs: [ABI_LEG, { ...to, kind: 'cust' }] };
 }
-function target() { return S.stage === 0 ? PICK : S.job.to; }
+const leg = () => S.job.legs[S.leg];
+function target() { return leg(); }
 let pendingLines = null;
 function begin() {
-  S.job = newJob(); S.stage = 0;
-  MK.sp.material.map = TEX[S.job.item]; MK.G.visible = true; MK.G.position.set(PICK.x, 0, PICK.z);
-  CUST.G.visible = false;
-  setObj('<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="#2a2420"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7z" fill="#2a2420"/></svg>', 'Rıza Abi\'ye git');
+  S.job = newJob(); S.leg = 0; S.stage = 0;
+  MK.sp.material.map = TEX[S.job.item] || TEX.boyoz; MK.G.visible = true; MK.G.position.set(PICK.x, 0, PICK.z); MK.G.scale.setScalar(1);
+  CUST.G.visible = false; meter.hidden = true; SEARCH.visible = false;
+  setObj(ABI_SVG, 'Rıza Abi\'ye git');
 }
-function picked() {
-  const it = ITEMS[S.job.item], w = S.job.who; S.stage = 1; S.t0 = performance.now(); SFX.pick(); burst(H.x, 1.2, H.z, 18);
-  HAND.material = tm(it.col); HAND.visible = true; abiWave = 1.2;
-  const to = S.job.to; MK.G.position.set(to.x, 0, to.z); MK.sp.material.map = TEX.pin;
-  CUST.G.position.set(to.x, 0, to.z); CUST.G.visible = true; CUST.shirt.forEach(m => m.material = tm(w.c)); CUST.hair.material = tm(w.hair);
-  const lines = pendingLines || [];
-  pendingLines = null;
-  if (S.n === 0) lines.push(`Al bakalım, ilk boyozun! ${w.ad} Saat Kulesi'nin dibinde bekliyor.`, 'Soğutmadan götür, hadi!');
-  else lines.push(pickLine(it, w));
-  talk('Rıza Abi', lines);
-  setObj(PIN, `${it.ad}: ${w.ad}`);
+function assignLines(j) {
+  const w = j.who.ad, it = ITEMS[j.item], spot = j.legs[1].name;
+  if (S.n === 0) return [`Al bakalım, ilk boyozun! ${w} Saat Kulesi'nin dibinde bekliyor.`, 'Soğutmadan götür, hadi!'];
+  switch (j.mode) {
+    case 'sicak': return [`Fırından yeni çıktı! ${w} sıcak istiyor, soğumadan yetiştir!`];
+    case 'cay': return [`${w} çay söyledi. Tepsiyi al, koşma sakın, dökersin!`];
+    case 'bul': return [`${w} ${it.ad.toLowerCase()} istedi ama adres vermedi.`, spot === 'MEYDAN' ? 'Meydanda bir yerlerde, bulursun.' : `${spot} dükkânının oralarda bir yerde. Gözünü dört aç!`];
+    case 'malzeme': return [`Eyvah, susam bitti! ${spot === 'AKTAR' ? 'Aktardan' : spot + ' dükkânından'} bir torba alıp gel.`];
+    default: return [pick([`${it.ad} hazır. ${w} bekliyor, koş!`, `Şunu ${dat(w)} götür evlat.`, `${w} yine ${it.ad.toLowerCase()} istemiş, hadi bakalım.`])];
+  }
 }
-function pickLine(it, w) { const o = [`${it.ad} hazır. ${w.ad} bekliyor, koş!`, `Şunu ${w.ad}'ya götür evlat.`, `${w.ad} yine ${it.ad.toLowerCase()} istemiş, hadi bakalım.`, `Sıcak sıcak, ${w.ad}'ya. Yolda yeme ha!`]; return o[S.n % o.length]; }
-function delivered() {
-  const it = ITEMS[S.job.item], secs = (performance.now() - S.t0) / 1000, d0 = Math.hypot(S.job.to.x - PICK.x, S.job.to.z - PICK.z);
-  const fast = secs < d0 / 3.2 + 6, tip = fast ? Math.round(it.pay * .4 / 5) * 5 : 0, gain = it.pay + tip;
-  const L0 = lvOf(S.xp), before = S.tl; S.tl += gain; S.n++; S.xp += 10 + (fast ? 5 : 0);
+function showCust(p, w) { CUST.G.position.set(p.x, 0, p.z); CUST.G.visible = true; CUST.shirt.forEach(m => m.material = tm(w.c)); CUST.hair.material = tm(w.hair); }
+function arrive() {
+  const j = S.job, L = leg(), it = ITEMS[j.item];
+  if (L.kind === 'abi') { // iş alındı
+    S.leg = 1; S.t0 = performance.now(); SFX.pick(); burst(H.x, 1.2, H.z, 18); abiWave = 1.2;
+    const lines = (pendingLines || []).concat(assignLines(j)); pendingLines = null; talk('Rıza Abi', lines);
+    const nx = leg();
+    if (j.mode === 'malzeme') { MK.G.position.set(nx.x, 0, nx.z); MK.sp.material.map = TEX.susam; setObj(SUSAM_SVG, `Susam al: ${nx.name}`); return; }
+    if (j.mode === 'cay') { TRAY.visible = true; TRAY.glasses.forEach(g => g.visible = true); j.glasses = 3; j.spill = 0; j.lh = H.h; }
+    else { HAND.material = tm(it.col); HAND.visible = true; }
+    if (j.mode === 'sicak') { const d = Math.hypot(nx.x - H.x, nx.z - H.z); j.T = d / 3.6 + 9; j.heat = 1; }
+    showCust(nx, j.who);
+    if (j.mode === 'bul') { MK.G.visible = false; SEARCH.visible = true; const a = rnd() * 6.28, r = 3 + rnd() * 4; j.cx = nx.x + Math.cos(a) * r; j.cz = nx.z + Math.sin(a) * r; SEARCH.position.set(j.cx, .06, j.cz); setObj(FIND_SVG, `${acc(j.who.ad)} bul`); }
+    else { MK.G.position.set(nx.x, 0, nx.z); MK.sp.material.map = TEX.pin; setObj(PIN, `${it.ad}: ${j.who.ad}`); }
+    return;
+  }
+  if (L.kind === 'shop') { // malzeme alındı, dükkâna dön
+    S.leg = 2; SFX.pick(); burst(H.x, 1.2, H.z, 18); HAND.material = tm(it.col); HAND.visible = true;
+    talk(L.name === 'AKTAR' ? 'Aktar' : L.name, ['Al evladım, Rıza Usta\'ya selam söyle.']);
+    MK.G.position.set(PICK.x, 0, PICK.z); MK.sp.material.map = TEX.susam; setObj(ABI_SVG, 'Susamı Rıza Abi\'ye götür'); return;
+  }
+  finish(L);
+}
+function finish(L) {
+  const j = S.job, it = ITEMS[j.item], secs = (performance.now() - S.t0) / 1000, d0 = Math.hypot(L.x - PICK.x, L.z - PICK.z);
+  let pay = it.pay, bonus = 0, note = '';
+  if (j.mode === 'sicak') { if (j.heat > .5) { bonus = 25; note = 'sıcacık bonus'; } else if (j.heat <= 0) { pay = Math.round(pay * .5 / 5) * 5; note = 'soğumuş…'; } }
+  else if (j.mode === 'cay') { pay = Math.round(pay * j.glasses / 3 / 5) * 5; if (j.glasses === 3) { bonus = 20; note = 'tek damla dökmedin'; } }
+  else if (j.mode === 'bul') { bonus = 15; note = 'buldun'; }
+  else if (secs < d0 / 3.2 + 6) { bonus = Math.round(pay * .4 / 5) * 5; note = 'hızlı bahşiş'; }
+  const gain = pay + bonus, L0 = lvOf(S.xp), before = S.tl; S.tl += gain; S.n++; S.xp += 10 + (bonus ? 5 : 0);
   localStorage.setItem(LS.tl, S.tl); localStorage.setItem(LS.n, S.n); localStorage.setItem(LS.xp, S.xp);
-  HAND.visible = false; MK.G.visible = false; SFX.coin(); burst(S.job.to.x, 1.6, S.job.to.z); fovKick = 1;
-  floatText(`+₺${gain}`, S.job.to.x, 2.4, S.job.to.z, 'big'); if (tip) setTimeout(() => floatText(`hızlı bahşiş +₺${tip}`, S.job.to.x, 2.2, S.job.to.z, 'small'), 350);
-  coinsToWallet(S.job.to.x, 1.8, S.job.to.z); cheer = 1.4; talk(S.job.who.ad, [THANKS[S.n % THANKS.length]]);
+  HAND.visible = false; TRAY.visible = false; MK.G.visible = false; SEARCH.visible = false; meter.hidden = true; SFX.coin(); burst(L.x, 1.6, L.z); fovKick = 1;
+  floatText(`+₺${gain}`, L.x, 2.4, L.z, 'big'); if (note) setTimeout(() => floatText(bonus ? `${note} +₺${bonus}` : note, L.x, 2.2, L.z, 'small'), 350);
+  coinsToWallet(L.x, 1.8, L.z); cheer = 1.4;
+  if (L.kind === 'abiEnd') { abiWave = 1.5; talk('Rıza Abi', ['Aferin evlat, susamsız boyoz olmaz!']); }
+  else talk(j.who.ad, [j.mode === 'sicak' && j.heat <= 0 ? 'Biraz soğumuş ama olsun…' : j.mode === 'cay' && j.glasses < 3 ? 'Yarısı nerede bunun?' : j.mode === 'bul' ? 'Buldun beni ha! Aferin.' : THANKS[S.n % THANKS.length]]);
   const L1 = lvOf(S.xp); lvHud(); lvEl.animate([{ transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'cubic-bezier(.16,1,.3,1)' });
   let wait = 1800;
   if (L1.lv > L0.lv) { wait = 3600; setTimeout(() => levelUp(L1.lv), 1200); }
   const un = CAPS.find(c => c.at > before && c.at <= S.tl);
   if (un) { wait += 1600; setTimeout(() => { applyCap(); SFX.unlock(); burst(H.x, 2, H.z, 50); setObj('<svg viewBox="0 0 24 24"><path d="M3 15c0-5 4-8 9-8s9 3 9 8z" fill="#2a2420"/><rect x="2" y="15" width="20" height="3" rx="1.5" fill="#2a2420"/></svg>', `Yeni: ${un.ad}`); }, wait - 1600); }
-  walletSub();
+  walletSub(); S.stage = 2;
   setTimeout(() => { if (S.stage === 2) begin(); }, wait);
-  S.stage = 2;
 }
+function failCay() {
+  const j = S.job; TRAY.visible = false; CUST.G.visible = false; S.leg = 0; MK.G.visible = true; MK.G.position.set(PICK.x, 0, PICK.z); MK.sp.material.map = TEX.cay; meter.hidden = true;
+  tone(300, 0, .3, 'sawtooth', .06, 150); talk('Rıza Abi', ['Eyvah, tepsi bomboş kaldı! Gel yenisini doldurayım.']); setObj(ABI_SVG, 'Yeni tepsi al');
+}
+function jobTick(dt, t) {
+  const j = S.job; if (!j || S.stage === 2 || S.leg !== 1) return;
+  if (j.mode === 'sicak') { j.heat = Math.max(0, j.heat - dt / j.T); meterSet(j.heat > 0 ? 'SICAK' : 'SOĞUDU', j.heat); HAND.material = tm(j.heat > .5 ? 0xe9c46a : j.heat > 0 ? 0xd9c08a : 0xc9c3b0); if (j.heat > 0 && rnd() < dt * 8) steam(); }
+  if (j.mode === 'cay') {
+    const turn = Math.abs(wrapA(H.h - j.lh)) / Math.max(dt, .001); j.lh = H.h;
+    j.spill += (H.v > 4.6 ? (H.v - 4.6) * .55 : 0) * dt + (turn > 5 && H.v > 2 ? .9 * dt : 0) - .18 * dt; j.spill = Math.max(0, j.spill);
+    TRAY.rotation.z = Math.sin(t * 9) * j.spill * .25; TRAY.rotation.x = Math.sin(t * 7) * j.spill * .2;
+    if (j.spill >= 1) { j.spill = 0; j.glasses--; TRAY.glasses[j.glasses].visible = false; tone(1800, 0, .08, 'triangle', .06); tone(1300, .05, .1, 'triangle', .05); floatText('Çay döküldü!', H.x, 2, H.z, 'small'); if (j.glasses <= 0) return failCay(); }
+    meterSet(`ÇAY ${j.glasses}/3`, 1 - j.spill);
+  }
+  if (j.mode === 'bul') { const d = Math.hypot(j.cx - H.x, j.cz - H.z); SEARCH.material.opacity = .25 + Math.sin(t * 3) * .1; if (Math.hypot(leg().x - H.x, leg().z - H.z) < 7 && !MK.G.visible) { MK.G.visible = true; MK.G.position.set(leg().x, 0, leg().z); MK.sp.material.map = TEX.pin; SFX.pick(); floatText('İşte orada!', leg().x, 2.6, leg().z, 'small'); } }
+}
+const STEAM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6, depthWrite: false });
+function steam() { const p = new THREE.Vector3(); HAND.getWorldPosition(p); const m = new THREE.Mesh(new THREE.SphereGeometry(.06, 6, 4), STEAM); m.position.copy(p).add(new THREE.Vector3(0, .15, 0)); m.userData = { vx: (rnd() - .5) * .3, vy: 1.4, vz: (rnd() - .5) * .3, rx: 0, ry: 0, life: .7, steam: 1 }; scene.add(m); PARTS.push(m); }
 function levelUp(lv) {
   SFX.unlock(); burst(H.x, 2.2, H.z, 80); fovKick = 1;
   const el = document.createElement('div'); el.className = 'lvup'; el.innerHTML = `<small>SEVİYE ATLADIN</small><b>${lv}</b><span>${TITLE(lv)}</span>`; document.body.appendChild(el);
@@ -294,21 +369,22 @@ let cheer = 0, abiWave = 0;
 // ---------- her kare ----------
 let lastTick = 0;
 TICKS.push((dt, t) => {
-  partsTick(dt);
-  sayTick();
+  partsTick(dt); sayTick();
   if (Math.abs(S.shown - S.tl) > .5) { const prev = Math.round(S.shown); S.shown = lerp(S.shown, S.tl, 1 - Math.exp(-dt * 3.2)); if (Math.abs(S.shown - S.tl) < .6) S.shown = S.tl; money(); if (Math.round(S.shown) !== prev && t - lastTick > .05) { SFX.tick(); lastTick = t; } }
   fovKick = Math.max(0, fovKick - dt * 2.2); const baseF = camera.aspect < 1 ? 68 : 55; camera.fov = baseF - Math.sin(fovKick * Math.PI) * 3; camera.updateProjectionMatrix();
-  // Rıza Abi: oyuncuya bakar, nefes alır, iş verirken el sallar
-  { const dx = H.x - ABI_P.x, dz = H.z - ABI_P.z; ABI.G.rotation.y = lerp(ABI.G.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-dt * 4)); ABI.b.scale.y = 1 + Math.sin(t * 2) * .015; abiWave = Math.max(0, abiWave - dt); ABI.aR.rotation.z = abiWave > 0 || (S.stage === 0 && Math.hypot(dx, dz) < 14) ? 2.4 + Math.sin(t * 8) * .35 : lerp(ABI.aR.rotation.z, .1, .1); }
+  { const dx = H.x - ABI_P.x, dz = H.z - ABI_P.z; ABI.G.rotation.y = lerp(ABI.G.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-dt * 4)); ABI.b.scale.y = 1 + Math.sin(t * 2) * .015; abiWave = Math.max(0, abiWave - dt); const callMe = S.job && S.stage !== 2 && (leg().kind === 'abi' || leg().kind === 'abiEnd') && Math.hypot(dx, dz) < 14; ABI.aR.rotation.z = abiWave > 0 || callMe ? 2.4 + Math.sin(t * 8) * .35 : lerp(ABI.aR.rotation.z, .1, .1); }
   if (!S.job) return;
+  jobTick(dt, t);
   const pulse = (t * .9) % 1; MK.pulse.scale.setScalar(1 + pulse * .9); MK.pulse.material.opacity = .6 * (1 - pulse);
   MK.sp.position.y = 3 + Math.sin(t * 3) * .18; MK.ring.rotation.y = t * .6;
   if (CUST.G.visible) { const wave = Math.sin(t * 8); CUST.armR.rotation.z = 2.5 + wave * .35; CUST.armL.rotation.z = cheer > 0 ? -2.5 - wave * .35 : -.1; CUST.b.position.y = cheer > 0 ? Math.abs(Math.sin(t * 10)) * .35 : 0; cheer = Math.max(0, cheer - dt); const dx = H.x - CUST.G.position.x, dz = H.z - CUST.G.position.z; CUST.G.rotation.y = Math.atan2(dx, dz); }
   if (S.stage === 2) { ARROW.visible = false; return; }
-  const tg = target(), dx = tg.x - H.x, dz = tg.z - H.z, d = Math.hypot(dx, dz);
-  $('oMeta').textContent = Math.max(0, Math.round(d)) + ' m';
-  ARROW.visible = d > 5; if (ARROW.visible) { const a = Math.atan2(dx, dz); ARROW.position.set(H.x + Math.sin(a) * 1.6, .08, H.z + Math.cos(a) * 1.6); ARROW.rotation.y = a + Math.PI; ARROW.material.opacity = .55 + Math.sin(t * 6) * .25; }
-  if (d < (S.stage === 0 ? 1.8 : 2.1)) S.stage === 0 ? picked() : delivered();
+  const L = leg(), hunting = S.job.mode === 'bul' && S.leg === 1 && !MK.G.visible;
+  const tx = hunting ? S.job.cx : L.x, tz = hunting ? S.job.cz : L.z, dx = tx - H.x, dz = tz - H.z, d = Math.hypot(dx, dz);
+  $('oMeta').textContent = hunting ? (d < 10 ? 'yakında' : Math.round(d) + ' m') : Math.max(0, Math.round(d)) + ' m';
+  ARROW.visible = hunting ? d > 10 : d > 5; if (ARROW.visible) { const a = Math.atan2(dx, dz); ARROW.position.set(H.x + Math.sin(a) * 1.6, .08, H.z + Math.cos(a) * 1.6); ARROW.rotation.y = a + Math.PI; ARROW.material.opacity = .55 + Math.sin(t * 6) * .25; }
+  const dl = Math.hypot(L.x - H.x, L.z - H.z);
+  if (dl < (L.kind === 'cust' ? 2.1 : 1.8)) arrive();
 });
 
 openGates(lvOf(S.xp).lv, false);
@@ -317,4 +393,4 @@ setOnStart(() => {
   setTimeout(() => { begin(); if (S.n === 0) talk('Rıza Abi', ['Hoş geldin evlat! Ben Rıza, Kemeraltı\'nın boyozcusu.', 'Bugünden itibaren benim çırağımsın. Gel bakalım tezgâha!']); else talk('Rıza Abi', ['Geldin mi evlat? Hadi iş başına!']); }, 500);
 });
 document.addEventListener('pointerdown', audio, { once: true });
-if (/[?&]dbg/.test(location.search)) window.__L = { S, begin, target: () => S.job && target(), areaLv, GATES, lvOf };
+if (/[?&]dbg/.test(location.search)) window.__L = { S, begin, target: () => S.job && (S.job.mode === 'bul' && S.leg === 1 && !MK.G.visible ? { x: S.job.cx, z: S.job.cz } : leg()), areaLv, GATES, lvOf, leg: () => S.job && leg() };

@@ -105,7 +105,9 @@ function walkable(x, z, m = .35) {
   return false;
 }
 function streetCenter(x, z) { let best = null, bd = 1e9; for (const s of STREETS) for (let i = 0; i < s.p.length - 1; i++) { const [ax, az] = s.p[i], [bx, bz] = s.p[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz); if (d < bd) { bd = d; best = [px, pz, d, s.n, i]; } } return best; }
-const SOLIDS = []; // daire engeller (kule, ağaç, tezgâh): [x, z, r]
+const SOLIDS = [];
+const CAMBOX = []; // kamera engelleri: bina + tente kutuları {x,z,ry,hw,hd,h}
+function rayBoxes(ox, oy, oz, tx, ty, tz) { let best = 1; const dx = tx - ox, dy = ty - oy, dz = tz - oz; for (const b of CAMBOX) { const qx = ox - b.x, qz = oz - b.z; if (qx * qx + qz * qz > 1600) continue; const c = Math.cos(b.ry), s = Math.sin(b.ry); const lx = qx * c - qz * s, lz = qx * s + qz * c, ldx = dx * c - dz * s, ldz = dx * s + dz * c; let t0 = 0, t1 = best; for (const [o, d, lo, hi] of [[lx, ldx, -b.hw, b.hw], [lz, ldz, -b.hd, b.hd], [oy, dy, 0, b.h]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 2; break; } continue; } let a = (lo - o) / d, e = (hi - o) / d; if (a > e) [a, e] = [e, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, e); if (t0 > t1) break; } if (t0 <= t1 && t0 > 0 && t0 < best) best = t0; } return best; } // daire engeller (kule, ağaç, tezgâh): [x, z, r]
 
 // ---------- zemin ----------
 {
@@ -200,6 +202,7 @@ function building(x, z, ry, w, d, h, shopI) {
   if (rnd() < .35) addMesh(new THREE.PlaneGeometry(.7, 1.6), tm(pick([0xd96c9a, 0x6f9fb3, 0xe9c46a, 0x9baa6b]), { side: THREE.DoubleSide }), w * .38, 1.4, fz + .3, 0, G);
   // üst kat balkon ya da cumba
   if (h > 7 && rnd() < .5) { box(w * .5, .14, .9, parM, 0, 4.6, fz + .45, 0, G); box(w * .5, .7, .05, darkM, 0, 5, fz + .88, 0, G); }
+  CAMBOX.push({ x: x + Math.sin(ry) * .65, z: z + Math.cos(ry) * .65, ry, hw: w / 2 + .1, hd: d / 2 + .7, h: h + 1.2 });
   G.updateMatrixWorld(true); const door = new THREE.Vector3(0, 0, fz + 1.6).applyMatrix4(G.matrixWorld);
   SHOP_SPOTS.push({ x: door.x, z: door.z, name: SHOPS[si], si, ry });
   return G;
@@ -353,6 +356,9 @@ function camTick(dt) {
   if (!walkable(wx, wz, 1.5)) { want.y = Math.max(want.y, 4.4); const c = streetCenter(wx, wz); if (c && c[2] < 6) { want.x = lerp(wx, c[0], .7); want.z = lerp(wz, c[1], .7); } } // tentelerin üstünden, sokak ortasından bak
   const look = new THREE.Vector3(H.x, 1.35, H.z);
   if (!camInit) { camP.copy(want); camL.copy(look); camInit = true; }
+  { const t = rayBoxes(look.x, look.y, look.z, want.x, want.y, want.z); if (t < 1) want.lerpVectors(look, want, Math.max(.12, t - .06));
+    // çok yakına çekildiyse kamerayı açık tarafa doğru yavaşça döndür
+    if (t < .6 && performance.now() - lastDrag > 600) { const tr = y => rayBoxes(look.x, look.y, look.z, H.x + Math.sin(y) * cr, want.y, H.z + Math.cos(y) * cr); const a = tr(camYaw + .6), b = tr(camYaw - .6); if (Math.max(a, b) > t + .1) camYaw += (a >= b ? 1 : -1) * dt * 3.5; } }
   camP.lerp(want, 1 - Math.exp(-dt * 8)); camL.lerp(look, 1 - Math.exp(-dt * 12));
   camera.position.copy(camP); camera.lookAt(camL);
   sun.position.set(H.x - 40, 70, H.z + 30); sun.target.position.set(H.x, 0, H.z);
@@ -404,6 +410,6 @@ function loop() {
 { let n = 0; const el = $('lpct'); const iv = setInterval(() => { n = Math.min(100, n + 7 + Math.floor(Math.random() * 9)); el.textContent = String(n).padStart(3, '0'); if (n >= 100) { clearInterval(iv); setTimeout(() => $('load').classList.add('out'), 200); } }, 40); }
 loop();
 
-export { streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
+export { CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
 if (DBG) window.__k = { H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render };
 export function setOnStart(f) { onStart = f; }

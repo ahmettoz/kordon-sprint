@@ -54,3 +54,9 @@ body.intro #hud{opacity:0}
 .lvup b{font-size:120px;font-weight:600;line-height:1;letter-spacing:-.03em}
 .lvup span{font:500 15px "Geist Mono",monospace;letter-spacing:.3em;background:var(--acc);border-radius:999px;padding:6px 16px}
 @media (pointer:coarse){#obj{top:max(70px,calc(env(safe-area-inset-top) + 64px))}}
+#meter{position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 62px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(27,29,33,.82);backdrop-filter:blur(8px);border-radius:999px;padding:7px 14px}
+#meter span{font:500 11px "Geist Mono",monospace;letter-spacing:.12em;min-width:62px}
+#meter i{display:block;width:120px;height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+#meter b{display:block;height:100%;background:#fff;transform-origin:left;transition:transform .2s var(--e-io)}
+#meter.low b{background:var(--acc)}
+@media (pointer:coarse){#meter{top:max(122px,calc(env(safe-area-inset-top) + 116px))}}
