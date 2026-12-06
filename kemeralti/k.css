@@ -83,3 +83,6 @@ body.shift #say{bottom:calc(var(--safe-b) + 186px)}
 .up button{border:0;border-radius:999px;background:var(--acc);color:#fff;font:500 14px Geist,sans-serif;padding:10px 16px;cursor:pointer;min-width:78px;transition:transform .3s var(--e-out)}
 .up button:active{transform:scale(.95)}.up button:disabled{background:#d8cfc3;color:#fff;cursor:default}
 .up.done button{background:#1b1d21}
+
+#muteBtn{background:rgba(27,29,33,.82);backdrop-filter:blur(8px);position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));pointer-events:auto;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%}
+#shopBtn{right:calc(max(14px,env(safe-area-inset-right)) + 54px)}

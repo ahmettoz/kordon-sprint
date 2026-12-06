@@ -1,6 +1,7 @@
 // Kemeraltı teslimat döngüsü: dükkândan al → müşteriye götür → ₺ kazan → kıyafet aç
 import * as THREE from '../js/three.module.min.js';
 import { initCrowd, crowdGatesChanged } from './crowd.js';
+import { startAmbient } from './ambient.js';
 import { CTRL, CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart } from './k.js';
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -29,9 +30,13 @@ function applyCap() { const best = CAPS.filter(c => c.at <= S.tl).pop(), sc = lo
 applyCap();
 
 // ---------- ses (WebAudio, sentez) ----------
-let AC = null;
-function audio() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (AC && AC.state === 'suspended') AC.resume(); }
-function tone(f, t0, d, type = 'sine', g = .14, f2) { if (!AC) return; const o = AC.createOscillator(), v = AC.createGain(), t = AC.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .012); v.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(v).connect(AC.destination); o.start(t); o.stop(t + d + .05); }
+let AC = null, MASTER = null, MUTED = localStorage.getItem('km-mute') === '1';
+function audio() { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); MASTER = AC.createGain(); MASTER.gain.value = MUTED ? 0 : 1; MASTER.connect(AC.destination); } catch (e) {} if (AC && AC.state === 'suspended') AC.resume(); }
+const SPK = m => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/>${m ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'}</svg>`;
+const muteBtn = document.createElement('button'); muteBtn.id = 'muteBtn'; muteBtn.className = 'pill'; muteBtn.hidden = true; muteBtn.setAttribute('aria-label', 'Ses'); muteBtn.innerHTML = SPK(MUTED);
+function setMute(m) { MUTED = m; localStorage.setItem('km-mute', m ? '1' : '0'); muteBtn.innerHTML = SPK(m); if (MASTER) MASTER.gain.setTargetAtTime(m ? 0 : 1, AC.currentTime, .08); muteBtn.animate([{ transform: 'scale(.85)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.16,1,.3,1)' }); }
+muteBtn.addEventListener('click', e => { e.stopPropagation(); audio(); setMute(!MUTED); }); addEventListener('keydown', e => { if (e.code === 'KeyM') { audio(); setMute(!MUTED); } });
+function tone(f, t0, d, type = 'sine', g = .14, f2) { if (!AC) return; const o = AC.createOscillator(), v = AC.createGain(), t = AC.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .012); v.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(v).connect(MASTER); o.start(t); o.stop(t + d + .05); }
 const SFX = {
   pick() { tone(520, 0, .12, 'triangle', .16, 880); tone(990, .07, .14, 'sine', .1); },
   coin() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * .07, .22, 'triangle', .12)); tone(196, 0, .25, 'sine', .12, 98); },
@@ -537,7 +542,7 @@ const UPS = [
 ];
 const UP_IC = { firin: '<svg viewBox="0 0 24 24"><path d="M3 20V11a9 9 0 0 1 18 0v9z" fill="#b9a88f"/><path d="M7 20v-6a5 5 0 0 1 10 0v6z" fill="#2a2420"/><path d="M9 20c0-3 1.5-4 3-6 1.5 2 3 3 3 6z" fill="#FF5B1F"/></svg>', kurye: '<svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3.2" fill="#2a2420"/><path d="M6 21c0-6 2.5-9 6-9s6 3 6 9z" fill="#FF5B1F"/><rect x="13" y="13" width="7" height="6" rx="1" fill="#b98a5e"/></svg>', cay: CAY_SVG, sube: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="16" fill="#e5cdb4"/><circle cx="12" cy="7" r="2" fill="#fff" stroke="#2a2420"/><rect x="5" y="19" width="14" height="2" fill="#b9a88f"/></svg>' };
 const rate = () => ((U.ups.kurye || 0) * 24 + (U.ups.cay ? 18 : 0)) * (U.ups.sube ? 2 : 1); // ₺/dk
-const shopBtn = document.createElement('button'); shopBtn.id = 'shopBtn'; shopBtn.className = 'pill'; shopBtn.hidden = true; shopBtn.innerHTML = 'DÜKKÂN'; $('hud').appendChild(shopBtn);
+const shopBtn = document.createElement('button'); shopBtn.id = 'shopBtn'; shopBtn.className = 'pill'; shopBtn.hidden = true; shopBtn.innerHTML = 'DÜKKÂN'; $('hud').appendChild(shopBtn); $('hud').appendChild(muteBtn);
 const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.hidden = true; document.body.appendChild(sheet);
 shopBtn.addEventListener('click', () => openSheet()); addEventListener('keydown', e => { if (e.code === 'KeyB' && U.own) sheet.hidden ? openSheet() : closeSheet(); if (e.code === 'Escape') closeSheet(); });
 function openSheet() {
@@ -612,7 +617,7 @@ TICKS.push((dt, t) => {
 openGates(lvOf(S.xp).lv, false); initCrowd(GATES);
 setOnStart(() => {
   const off = offlineIncome(); S.shown = S.tl - off;
-  audio(); $('wallet').hidden = false; lvEl.hidden = false; money(); walletSub(); lvHud();
+  audio(); startAmbient(AC, MASTER); muteBtn.hidden = false; $('wallet').hidden = false; lvEl.hidden = false; money(); walletSub(); lvHud();
   if (U.own) shopBtn.hidden = false;
   setTimeout(() => { begin(); if (S.n === 0) talk('Rıza Abi', ['Hoş geldin evlat! Ben Rıza, Kemeraltı\'nın boyozcusu.', 'Bugünden itibaren benim çırağımsın. Gel bakalım tezgâha!']); else if (off) talk('Rıza Abi', [`Hoş geldin ustam! Sen yokken kuryeler ₺${off} kazandı.`]); else talk('Rıza Abi', [U.own ? 'Hoş geldin ustam, dükkân seni bekliyor!' : 'Geldin mi evlat? Hadi iş başına!']); }, 500);
 });
