@@ -517,7 +517,7 @@ function boxUV(w, h, d, fx, fy) { // fx: metre/tekrar yatay, fy: kat
   return g;
 }
 // modern Kordon cephesi (1 kat, 3 pencere aralığı): sürgülü cam kapılar, yarı inik bej panjur (stor), klima, beton döşeme bandı
-const KWALLS = [0xf5f2ea, 0xf1ebdf, 0xece6da, 0xf3efe6, 0xe9e1d2, 0xe4e6e2, 0xf0e6d6];
+const KWALLS = STYLE_FLAT ? [0xf7f3ea, 0xf6dcc8, 0xf3efe6, 0xd8eee0, 0xf7ecc4, 0xdbe8f2, 0xf1e4d6] : [0xf5f2ea, 0xf1ebdf, 0xece6da, 0xf3efe6, 0xe9e1d2, 0xe4e6e2, 0xf0e6d6];
 function kordonTex(wall) {
   const lit = [];
   const t = canvasTex(512, 256, (g, w, h) => {
@@ -1645,7 +1645,7 @@ function buildProps() {
   // kasa piramitleri (yol kenarında, istersen dal)
   const spots = []; for (let s = START_R + 260; s < START_R + LOOP_L - 100; s += 330) spots.push(s);
   spots.forEach((s, n) => { if (RAMPS.some(R => Math.abs(((s - R.s) % LOOP_L + LOOP_L) % LOOP_L) < 40)) return; const d = n % 2 ? -2.9 : 2.9; const base = rat(s, d), grp = {};
-    [[-1, 0], [0, 0], [1, 0], [-.5, 1], [.5, 1], [0, 2]].forEach(([i, j]) => { const x = base.x + Math.sin(base.h) * i * .95, z = base.z + Math.cos(base.h) * i * .95; addProp(new THREE.Mesh(CRATE_G, CRATE_M), x, z, base.h + (Math.random() - .5) * .1, [.45, .45, .45], 15, { y0: j * .9, grp }); }); });
+    [[-1, 0], [0, 0], [1, 0], [-.5, 1], [.5, 1], [0, 2]].forEach(([i, j]) => { const x = base.x - Math.cos(base.h) * i * .95, z = base.z + Math.sin(base.h) * i * .95; addProp(new THREE.Mesh(CRATE_G, CRATE_M), x, z, base.h + (Math.random() - .5) * .1, [.45, .45, .45], 15, { y0: j * .9, grp }); }); });
   // dev İZMİR harfleri: start düzlüğünde, deniz tarafı kaldırım kenarı
   const LM = [0xff5b1f, 0xffffff, 0x1f8bff, 0xffffff, 0xff5b1f].map(c => realMat(new THREE.MeshStandardMaterial({ color: c, roughness: .35, metalness: .05 })));
   [['I', 1], ['Z'], ['M'], ['I', 1], ['R']].forEach(([ch, dot], i) => { const g = letterGeo(ch, dot); const bb = g.boundingBox, he = [(bb.max.x - bb.min.x) / 2, (bb.max.y - bb.min.y) / 2, .23];
