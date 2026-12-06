@@ -2068,6 +2068,39 @@ const FOOD = [
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); scene.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x2a2a2a })));
   }
 }
+// ---------- hedef görsel: direklerde Türk bayrakları, yön tabelaları, bisiklet yolu işaretleri ----------
+{
+  const flagT = canvasTex(256, 512, g => { // dikey flama: kırmızı zemin, ay-yıldız
+    g.fillStyle = '#e30a17'; g.fillRect(0, 0, 256, 512);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(118, 190, 64, 0, 7); g.fill(); g.fillStyle = '#e30a17'; g.beginPath(); g.arc(134, 190, 51, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 11 : 27, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(188 + Math.cos(a) * r, 190 + Math.sin(a) * r); } g.fill();
+    g.fillStyle = 'rgba(0,0,0,.08)'; for (let x = 0; x < 256; x += 32) g.fillRect(x, 0, 12, 512);
+  }, false);
+  const P = [], F = [];
+  for (let s = START_S + 40; s < FINISH_S - 60; s += 38) { if (inGap(s, -1) || nearConn(s, s, 6)) continue; const p = at(s, -ROAD - 1.1); P.push({ x: p.x, z: p.z }); F.push({ x: p.x, y: 6.1, z: p.z, ry: p.h }); }
+  inst(new THREE.CylinderGeometry(.06, .08, 8.2, 8).translate(0, 4.1, 0), new THREE.MeshStandardMaterial({ color: 0xd8dadc, metalness: .6, roughness: .35 }), P, false);
+  inst(new THREE.PlaneGeometry(1.05, 2.1).translate(.62, 0, 0), new THREE.MeshStandardMaterial({ map: flagT, side: THREE.DoubleSide, roughness: .85 }), F, false);
+  // yön tabelaları (Konak / Alsancak / Karşıyaka)
+  const signT = (rows) => canvasTex(512, 384, g => {
+    rows.forEach(([txt, dir], i) => { const y = i * 128; g.fillStyle = '#2f3338'; g.fillRect(0, y + 4, 512, 120); g.strokeStyle = '#fff'; g.lineWidth = 5; g.strokeRect(10, y + 14, 492, 100);
+      g.fillStyle = '#fff'; g.font = '600 58px Arial'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(txt, 34, y + 66);
+      g.save(); g.translate(452, y + 64); if (dir < 0) g.scale(-1, 1); g.beginPath(); g.moveTo(-30, -7); g.lineTo(6, -7); g.lineTo(6, -22); g.lineTo(32, 0); g.lineTo(6, 22); g.lineTo(6, 7); g.lineTo(-30, 7); g.closePath(); g.fill(); g.restore(); });
+  }, false);
+  const tA = signT([['Konak', 1], ['Alsancak', -1], ['Karşıyaka', -1]]), tB = signT([['Alsancak', 1], ['Konak', -1], ['Pasaport', -1]]);
+  const pm = new THREE.MeshStandardMaterial({ color: 0x3a3e44, metalness: .5, roughness: .5 });
+  [[START_S + 70, tA, 0], [700, tA, 0], [1180, tA, 0], [FINISH_S - 120, tB, 1]].forEach(([s0, tex, back]) => {
+    const p = at(s0, back ? ROAD + 1.3 : -ROAD - 1.3), G = new THREE.Group(); G.position.set(p.x, 0, p.z); G.rotation.y = p.h + (back ? 0 : Math.PI); scene.add(G);
+    mesh(new THREE.CylinderGeometry(.08, .08, 4.6, 8), pm, 0, 2.3, 0, 0, G);
+    const bm = new THREE.MeshStandardMaterial({ map: tex, roughness: .6 }); mesh(new THREE.BoxGeometry(2.3, 1.72, .06), [pm, pm, pm, pm, bm, bm], 0, 3.45, .1, 0, G);
+  });
+  // bisiklet yolu işaretleri
+  const bikeT = canvasTex(256, 256, g => { g.clearRect(0, 0, 256, 256); g.strokeStyle = '#fff'; g.lineWidth = 14; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.arc(68, 160, 44, 0, 7); g.stroke(); g.beginPath(); g.arc(190, 160, 44, 0, 7); g.stroke();
+    g.beginPath(); g.moveTo(68, 160); g.lineTo(108, 92); g.lineTo(170, 92); g.lineTo(190, 160); g.moveTo(108, 92); g.lineTo(128, 160); g.lineTo(170, 92); g.moveTo(96, 76); g.lineTo(124, 76); g.moveTo(170, 92); g.lineTo(162, 66); g.lineTo(184, 62); g.stroke(); }, false);
+  const BK = []; for (let s = 30; s < FINISH_S - 30; s += 46) { if (inGap(s, 1)) continue; const p = at(s, 12.7); BK.push({ x: p.x, y: .135, z: p.z, ry: p.h + Math.PI / 2, rx: -Math.PI / 2 }); }
+  const bkM = new THREE.MeshStandardMaterial({ map: bikeT, transparent: true, depthWrite: false, roughness: .9, polygonOffset: true, polygonOffsetFactor: -4 });
+  const bkG = new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2); inst(bkG, bkM, BK.map(o => ({ ...o, rx: 0 })), false);
+}
 // dükkan tabelası: teslimat dükkanları haritada belli olsun
 FOOD.forEach(o => {
   const sd = (o.d < BACK_D || (o.d > -20 && o.d < 0)) ? -1 : 1, p = at(o.s, o.d + sd * 2.6), lbl = o.item.toUpperCase(), col = { boyoz: '#c8102e', kumru: '#e07a00', gevrek: '#8a5a20' }[o.item];
