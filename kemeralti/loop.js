@@ -3,6 +3,7 @@ import * as THREE from '../js/three.module.min.js';
 import { initCrowd, crowdGatesChanged } from './crowd.js';
 import { startAmbient } from './ambient.js';
 import './seaside.js';
+import './plaza.js';
 import { CTRL, CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart } from './k.js';
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -42,6 +43,7 @@ const SFX = {
   pick() { tone(520, 0, .12, 'triangle', .16, 880); tone(990, .07, .14, 'sine', .1); },
   coin() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * .07, .22, 'triangle', .12)); tone(196, 0, .25, 'sine', .12, 98); },
   tick() { tone(1400, 0, .03, 'square', .025); },
+  flap(n = 3) { for (let i = 0; i < 8 + n * 2; i++) tone(140 + Math.random() * 160, i * .028 + Math.random() * .02, .045, 'triangle', .05, 90); },
   unlock() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .09, .35, 'triangle', .1)); },
 };
 
@@ -623,4 +625,5 @@ setOnStart(() => {
   setTimeout(() => { begin(); if (S.n === 0) talk('Rıza Abi', ['Hoş geldin evlat! Ben Rıza, Kemeraltı\'nın boyozcusu.', 'Bugünden itibaren benim çırağımsın. Gel bakalım tezgâha!']); else if (off) talk('Rıza Abi', [`Hoş geldin ustam! Sen yokken kuryeler ₺${off} kazandı.`]); else talk('Rıza Abi', [U.own ? 'Hoş geldin ustam, dükkân seni bekliyor!' : 'Geldin mi evlat? Hadi iş başına!']); }, 500);
 });
 document.addEventListener('pointerdown', audio, { once: true });
+addEventListener('km-flap', e => SFX.flap(e.detail));
 if (/[?&]dbg/.test(location.search)) window.__L = { S, SH, SP, U, buy, openSheet,  serve, force: m => { FORCE = m; }, begin, target: () => S.job && (S.job.mode === 'bul' && S.leg === 1 && !MK.G.visible ? { x: S.job.cx, z: S.job.cz } : leg()), areaLv, GATES, lvOf, leg: () => S.job && leg() };
