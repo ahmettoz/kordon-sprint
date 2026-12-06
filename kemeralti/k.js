@@ -180,7 +180,8 @@ for (const [x, z] of [[-38, -26], [-38, 26], [-30, -26], [-30, 26], [22, -26], [
 const roofM = tm(0xd08a6a), parM = tm(0xefe6d6), darkM = tm(0x3b3632), shopIn = tm(0x4a3f38), poleM = tm(0x5a4a3e);
 const AW_M = AWN.map(([a, b]) => tm(0xffffff, { map: canvasTex(64, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = hex(i % 2 ? b : a); g.fillRect(i * 8, 0, 8, h); } }), side: THREE.DoubleSide }));
 const GOODS = [0xe9c46a, 0xd96c9a, 0xd08a6a, 0x9baa6b, 0xc0392b, 0xf2e6d0, 0x6f9fb3];
-const SHOP_SPOTS = []; // dükkân kapıları: teslimat/alış noktaları için
+const SHOP_SPOTS = [];
+const BG_PINK = tm(0xd96c9a), BG_LEAF = tm(0x7f9a5a), BG_GEO = [new THREE.IcosahedronGeometry(.42, 0), new THREE.IcosahedronGeometry(.32, 0), new THREE.IcosahedronGeometry(.26, 0)]; // dükkân kapıları: teslimat/alış noktaları için
 function building(x, z, ry, w, d, h, shopI) {
   const G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = ry; STAT.add(G);
   const fm = pick(FACADES); const b = box(w, h, d, [fm, fm, parM, parM, fm, fm], 0, h / 2, 0, 0, G);
@@ -198,6 +199,10 @@ function building(x, z, ry, w, d, h, shopI) {
   addMesh(new THREE.PlaneGeometry(w * .9, .28), aw, 0, 2.27, fz + 1.12, 0, G);
   // mallar: kasalar + renkli toplar (meyve/baharat)
   if (rnd() < .75) for (let k = -1; k <= 1; k += 2) { if (rnd() < .3) continue; const cx = k * w * .25; box(1.1, .5, .6, tm(0xb98a5e), cx, .25, fz + .55, 0, G); const gc = tm(pick(GOODS)); for (let q = 0; q < 4; q++) addMesh(new THREE.SphereGeometry(.16, 8, 6), gc, cx - .36 + q * .24, .58, fz + .55 + (q % 2) * .12 - .06, 0, G); }
+  // begonvil: duvardan sarkan pembe çiçek kümesi (Ege sokağı)
+  if (rnd() < .38) { const side = rnd() < .5 ? -1 : 1, bx = side * (w / 2 - .5), top = Math.min(h - .4, 6.5);
+    for (let q = 0; q < 9; q++) { const yy = top - rnd() * (top - 2.9), xx = bx + (rnd() - .5) * 1.4 - side * rnd() * .6; addMesh(BG_GEO[q % 3], q % 4 === 0 ? BG_LEAF : BG_PINK, xx, yy, fz + .2 + rnd() * .25, rnd() * 3, G); }
+    addMesh(BG_GEO[0], BG_PINK, bx - side * .9, top + .1, fz + .2, 0, G); }
   // asılı kumaş/halı
   if (rnd() < .35) addMesh(new THREE.PlaneGeometry(.7, 1.6), tm(pick([0xd96c9a, 0x6f9fb3, 0xe9c46a, 0x9baa6b]), { side: THREE.DoubleSide }), w * .38, 1.4, fz + .3, 0, G);
   // üst kat balkon ya da cumba
@@ -386,7 +391,7 @@ class InkPass extends ShaderPass {
       }` });
   }
   render(r, w, rb, dt, m) { this.uniforms.tDepth.value = rb.depthTexture; super.render(r, w, rb, dt, m); }
-  setSize(w, h) { this.uniforms.uRes.value.set(w, h); this.uniforms.uK.value = Math.max(1.4, w / 900); }
+  setSize(w, h) { this.uniforms.uRes.value.set(w, h); this.uniforms.uK.value = Math.max(1.8, w / 700); }
 }
 const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: isTouch ? 0 : 2 }); rt.depthTexture = new THREE.DepthTexture(1, 1);
 const composer = new EffectComposer(renderer, rt); composer.renderTarget2.depthTexture = new THREE.DepthTexture(1, 1);
