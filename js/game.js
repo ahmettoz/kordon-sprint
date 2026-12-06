@@ -1188,13 +1188,16 @@ if (STYLE_FLAT) CAR_RINGS_GT.splice(0, CAR_RINGS_GT.length,
   [1.8, .29, .95, .8, .8, .9], [2.3, .34, .84, .66, .64, .74]);
 // Şehir hatchback'i (hedef görsel: turuncu gövde, beyaz tavan, dik bagaj kapağı) — kendi tasarımımız
 const HATCH_RINGS = [
-  [-1.96, .34, .82, .86, .72, .94], [-1.92, .3, .86, .93, .74, 1.4], [-1.62, .28, .88, .97, .72, 1.5],
-  [-.4, .28, .88, .97, .71, 1.53], [.45, .28, .88, .96, .72, 1.46], [1.02, .28, .87, .9, .8, 1.03],
-  [1.58, .3, .84, .82, .78, .9], [1.97, .36, .76, .66, .6, .74]];
+  [-1.96, .34, .82, .86, .72, .94], [-1.78, .3, .86, .97, .74, 1.24], [-1.25, .28, .88, 1.0, .72, 1.42],
+  [-.4, .28, .88, 1.0, .71, 1.45], [.35, .28, .88, 1.0, .72, 1.4], [.95, .28, .87, .95, .82, 1.02],
+  [1.55, .3, .84, .84, .78, .9], [1.97, .36, .76, .66, .6, .74]];
+const SEDAN_RINGS = [
+  [-2.25, .36, .8, .84, .7, .95], [-1.95, .32, .86, .92, .78, 1.06], [-1.45, .3, .88, .95, .76, 1.1], [-.75, .3, .88, .96, .7, 1.45],
+  [.2, .3, .88, .96, .7, 1.45], [.85, .3, .88, .96, .74, 1.1], [1.4, .3, .88, .95, .76, 1.03], [2.12, .32, .86, .9, .74, .96], [2.25, .36, .78, .78, .66, .86]];
 // Pürüzsüz gövde: kesit halkaları z boyunca Catmull-Rom ile inceltilir, her halka 16 noktalı profil.
 // Dönüş: { body: indeksli pürüzsüz gövde (köşe renkli), glass: ayrı cam yüzeyleri }
 function carShell(pal, opt = {}) {
-  const CAR_RINGS = opt.hatch ? HATCH_RINGS : CAR_RINGS_GT, HB = !!opt.hatch, cRoof = new THREE.Color(opt.roof ?? pal[0]);
+  const CAR_RINGS = opt.hatch ? HATCH_RINGS : opt.sedan ? SEDAN_RINGS : CAR_RINGS_GT, HB = !!opt.hatch, SD = !!opt.sedan, cRoof = new THREE.Color(opt.roof ?? pal[0]);
   const NR = 26, HP = 9; // halka sayısı, yarım profil noktası
   const cr = (k, t) => { const A = CAR_RINGS, i = Math.min(A.length - 2, Math.floor(t)), f = t - i, p0 = A[Math.max(0, i - 1)][k], p1 = A[i][k], p2 = A[i + 1][k], p3 = A[Math.min(A.length - 1, i + 2)][k];
     return .5 * (2 * p1 + (-p0 + p2) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (-p0 + 3 * p1 - 3 * p2 + p3) * f * f * f); };
@@ -1209,7 +1212,7 @@ function carShell(pal, opt = {}) {
       pos.push(x, y, z);
       const pi = j <= 8 ? 8 - j : j - 8; // profil indisi: 0 alt orta … 8 tavan ortası
       if (pi <= 1) c.copy(cDark); else if (pi === 2) c.copy(cLow);
-      else if (HB && pi >= 6 && z > -1.86) c.copy(cRoof); else if (!HB && pi === 8 && z > -1.6 && z < 2.2) c.copy(cStripe); else c.copy(cBody);
+      else if (HB && opt.roof !== undefined && pi >= 6 && z > -1.86) c.copy(cRoof); else if (SD && pi === 2) c.copy(cBody); else if (!HB && pi === 8 && z > -1.6 && z < 2.2) c.copy(cStripe); else c.copy(cBody);
       col.push(c.r, c.g, c.b);
     });
   }
@@ -1218,7 +1221,7 @@ function carShell(pal, opt = {}) {
   // uç kapaklar (merkez noktası)
   for (const [r, flip] of [[0, true], [NR - 1, false]]) {
     let cx = 0, cy = 0; for (let j = 0; j < RW; j++) { cy += pos[(r * RW + j) * 3 + 1]; } cy /= RW;
-    const ci = pos.length / 3; pos.push(cx, cy, ringZ[r] + (flip ? -.04 : .04)); c.copy(HB ? cBody : cDark); col.push(c.r, c.g, c.b);
+    const ci = pos.length / 3; pos.push(cx, cy, ringZ[r] + (flip ? -.04 : .04)); c.copy(HB || SD ? cBody : cDark); col.push(c.r, c.g, c.b);
     for (let j = 0; j < RW - 1; j++) { const a = r * RW + j, b = a + 1; flip ? idx.push(ci, a, b) : idx.push(ci, b, a); }
     idx.push(...(flip ? [ci, r * RW + RW - 1, r * RW] : [ci, r * RW, r * RW + RW - 1]));
   }
@@ -1229,13 +1232,13 @@ function carShell(pal, opt = {}) {
   const gi = [], gp = [], P3 = body.attributes.position, N3 = body.attributes.normal; const map = new Map();
   const vtx = i => { if (!map.has(i)) { map.set(i, gp.length / 3); gp.push(P3.getX(i) + N3.getX(i) * .008, P3.getY(i) + N3.getY(i) * .008, P3.getZ(i) + N3.getZ(i) * .008); } return map.get(i); };
   for (let r = 0; r < NR - 1; r++) {
-    const zc = (ringZ[r] + ringZ[r + 1]) / 2; if (HB ? (zc < -2.1 || zc > 1.0) : (zc < -1.55 || zc > 1.25)) continue;
-    const windscreen = HB ? (zc > .5 || zc < -1.62) : (zc > .55 || (zc < -1.0 && zc > -1.45));
+    const zc = (ringZ[r] + ringZ[r + 1]) / 2; if (HB ? (zc < -2.1 || zc > 1.0) : SD ? (zc < -1.42 || zc > .84) : (zc < -1.55 || zc > 1.25)) continue;
+    const windscreen = HB ? (zc > .42 || zc < -1.45) : SD ? (zc > .3 || zc < -.82) : (zc > .55 || (zc < -1.0 && zc > -1.45));
     for (let j = 0; j < RW - 1; j++) {
       const band = Math.min(j <= 8 ? 8 - j : j - 8, (j + 1) <= 8 ? 7 - j : j - 7), side = band === 5 || band === 6, top = band === 7;
-      const sideOk = side && (HB ? zc > -1.6 && zc < .8 : zc > -1.25 && zc < .85);
-      const rearWin = HB && zc < -1.66 && band >= 4;
-      if (!(sideOk || rearWin || (top && windscreen) || (side && zc > .55))) continue;
+      const sideOk = side && (HB ? zc > -1.38 && zc < .8 && Math.abs(zc + .3) > .07 : SD ? zc > -1.3 && zc < .7 && Math.abs(zc + .2) > .07 : zc > -1.25 && zc < .85);
+      const rearWin = HB && zc < -1.5 && band >= 4;
+      if (!(sideOk || rearWin || (top && windscreen) || (!SD && side && zc > .55))) continue;
       const a = r * RW + j, b = a + 1, cc = a + RW, d = cc + 1; gi.push(vtx(a), vtx(cc), vtx(b), vtx(b), vtx(cc), vtx(d));
     }
   }
@@ -1255,7 +1258,7 @@ function makeCar(pal, opt = {}) {
   const sh = carShell(pal, opt); mesh(sh.body, shellM, 0, 0, 0, 0, body); mesh(sh.glass, glassM, 0, 0, 0, 0, body);
   const dark = PBR ? new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: .55, metalness: .2 }) : new THREE.MeshLambertMaterial({ color: 0x17191d });
   const W = 1.86;
-  const HB = !!opt.hatch, LF = HB ? 1.97 : 2.33, LR = HB ? 1.96 : 2.33;
+  const SD = !!opt.sedan, HB = !!opt.hatch || SD, WSC = HB ? 1.1 : 1, LF = SD ? 2.25 : HB ? 1.97 : 2.33, LR = SD ? 2.25 : HB ? 1.96 : 2.33;
   // yan hava girişi
   if (!HB) for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.06, .2, .7), dark, s * .955, .62, -.95, 0, body);
   if (opt.spoiler) { mesh(new THREE.BoxGeometry(W - .1, .06, .36), dark, 0, 1.2, -2.08, 0, body); [-.6, .6].forEach(x => mesh(new THREE.BoxGeometry(.06, .26, .2), dark, x, 1.05, -2.02, 0, body)); }
@@ -1271,7 +1274,7 @@ function makeCar(pal, opt = {}) {
     mesh(new THREE.BoxGeometry(.9, .1, .07), dark, 0, .62, LF, 0, body); // ön ızgara
     mesh(new THREE.CylinderGeometry(.045, .045, .14, 10).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: .9, roughness: .3 }), -.5, .34, -LR - .02, 0, body);
     mesh(new THREE.BoxGeometry(.12, .03, .03), dark, 0, .84, -LR - .01, 0, body); // bagaj kolu
-    for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.22, .13, .12), new THREE.MeshPhysicalMaterial({ color: opt.roof ?? 0xffffff, roughness: .35, clearcoat: 1 }), s * .97, 1.05, .78, s * .25, body); // aynalar (tavan rengi)
+    for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.22, .13, .12), new THREE.MeshPhysicalMaterial({ color: opt.roof ?? pal[0], roughness: .35, clearcoat: 1 }), s * .97, 1.05, SD ? .9 : .78, s * .25, body); // aynalar (tavan rengi)
     for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.04, .04, .22), dark, s * .89, .92, -.1, 0, body); // kapı kolları
   } else {
   for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.42, .07, .06), hl, s * .5, .62, 2.29, 0, body).rotation.z = s * .12;
@@ -1285,7 +1288,7 @@ function makeCar(pal, opt = {}) {
   mesh(new THREE.BoxGeometry(1.3, .14, .08), dark, 0, .4, 2.3, 0, body);               // ön ızgara
   }
   mesh(new THREE.PlaneGeometry(.56, .14), new THREE.MeshBasicMaterial({ map: plateTex(opt.plate || '35 KS 35'), color: 0xbdbdbd }), 0, HB ? .66 : .58, -LR - .05, Math.PI, body);
-  if (opt.taxi) { const tt = canvasTex(128, 32, gg => { gg.fillStyle = '#111'; gg.fillRect(0, 0, 128, 32); gg.fillStyle = '#ffd23f'; gg.font = 'bold 22px Arial'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText('TAKSİ', 64, 17); }, false); mesh(new THREE.BoxGeometry(.7, .22, .3), [dark, dark, dark, dark, new THREE.MeshBasicMaterial({ map: tt }), new THREE.MeshBasicMaterial({ map: tt })], 0, 1.42, -.45, 0, body); }
+  if (opt.taxi) { const tt = canvasTex(128, 32, gg => { gg.fillStyle = '#111'; gg.fillRect(0, 0, 128, 32); gg.fillStyle = '#ffd23f'; gg.font = 'bold 22px Arial'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText('TAKSİ', 64, 17); }, false); mesh(new THREE.BoxGeometry(.7, .22, .3), [dark, dark, dark, dark, new THREE.MeshBasicMaterial({ map: tt }), new THREE.MeshBasicMaterial({ map: tt })], 0, SD ? 1.56 : 1.42, SD ? -.25 : -.45, 0, body); }
   // tekerler: yuvarlak omuzlu lastik, 5 kollu metal jant, fren diski ve kaliper
   if (!CAR_WHEEL.tire) {
     const pts = []; for (let i = 0; i <= 12; i++) { const a = -Math.PI / 2 + i / 12 * Math.PI; pts.push(new THREE.Vector2(.25 + Math.cos(a) * .1 + .0, Math.sin(a) * .13)); }
@@ -1301,8 +1304,8 @@ function makeCar(pal, opt = {}) {
   const discM = new THREE.MeshStandardMaterial({ color: 0x77797c, roughness: .4, metalness: .8 }), calM = new THREE.MeshStandardMaterial({ color: opt.cal || 0xd42a1e, roughness: .4 });
   [rimM, tireM, discM, calM].forEach(m => m.userData.rz = 1);
   const wheels = [];
-  (HB ? [[.84, 1.28], [-.84, 1.28], [.84, -1.25], [-.84, -1.25]] : [[.86, 1.4], [-.86, 1.4], [.86, -1.4], [-.86, -1.4]]).forEach(([x, z]) => {
-    const WS = STYLE_FLAT ? 1.3 : 1;
+  (SD ? [[.84, 1.42], [-.84, 1.42], [.84, -1.4], [-.84, -1.4]] : HB ? [[.84, 1.28], [-.84, 1.28], [.84, -1.25], [-.84, -1.25]] : [[.86, 1.4], [-.86, 1.4], [.86, -1.4], [-.86, -1.4]]).forEach(([x, z]) => {
+    const WS = STYLE_FLAT ? 1.3 : WSC;
     const piv = new THREE.Group(); piv.position.set(x * (STYLE_FLAT ? 1.04 : 1), .36 * WS, z); g.add(piv);
     const w = new THREE.Group(); piv.add(w); w.scale.setScalar(WS); const sd = Math.sign(x);
     mesh(CAR_WHEEL.tire, tireM, 0, 0, 0, 0, w);
@@ -1679,14 +1682,14 @@ function makeBus(mini) {
   g.userData = { body, brake: tl, wheels: [] }; scene.add(g); return g;
 }
 const TRAFFIC = [
-  ...[0, 1, 2].map(i => ({ car: makeCar([0xffc61a, 0x2a2a2a, 0x222222], { taxi: true, plate: '35 T ' + (210 + i * 37), rim: 0x333333 }), hl: 2.3, hw: .95, vmax: 17 + i })),
-  { car: makeCar([0xdfe3e6, 0x4a4f55, 0xdfe3e6], { plate: '35 AB 482' }), hl: 2.3, hw: .95, vmax: 18 },
-  { car: makeCar([0x8f1d25, 0x3a1215, 0x8f1d25], { plate: '35 KR 77' }), hl: 2.3, hw: .95, vmax: 16 },
+  ...[0, 1, 2].map(i => ({ car: makeCar([0xffc61a, 0x2a2a2a, 0x222222], { taxi: true, sedan: true, plate: '35 T ' + (210 + i * 37), rim: 0x9a9ea4 }), hl: 2.3, hw: .95, vmax: 17 + i })),
+  { car: makeCar([0xc9ccd0, 0x4a4f55, 0xc9ccd0], { sedan: true, plate: '35 AB 482' }), hl: 2.3, hw: .95, vmax: 18 },
+  { car: makeCar([0xb3202a, 0x3a1215, 0xb3202a], { hatch: true, plate: '35 KR 77' }), hl: 2.3, hw: .95, vmax: 16 },
   { car: makeBus(false), hl: 5.9, hw: 1.25, vmax: 13, heavy: 1 },
   { car: makeBus(true), hl: 2.8, hw: 1.0, vmax: 15 },
   // karşı şeritten gelenler (oyuncu karşıya geçerse kafa kafaya)
-  { car: makeCar([0xffc61a, 0x2a2a2a, 0x222222], { taxi: true, plate: '35 T 904', rim: 0x333333 }), hl: 2.3, hw: .95, vmax: 18, opp: 1 },
-  { car: makeCar([0x2b4c7e, 0x1a2333, 0x2b4c7e], { plate: '35 EG 315' }), hl: 2.3, hw: .95, vmax: 17, opp: 1 },
+  { car: makeCar([0xffc61a, 0x2a2a2a, 0x222222], { taxi: true, sedan: true, plate: '35 T 904', rim: 0x9a9ea4 }), hl: 2.3, hw: .95, vmax: 18, opp: 1 },
+  { car: makeCar([0x2b4c7e, 0x1a2333, 0x2b4c7e], { hatch: true, roof: 0x2b4c7e, plate: '35 EG 315' }), hl: 2.3, hw: .95, vmax: 17, opp: 1 },
   { car: makeBus(false), hl: 5.9, hw: 1.25, vmax: 13, heavy: 1, opp: 1 },
 ].filter((t, i) => (Q > 0 || i % 2 === 0 || (t.opp && !t.heavy)) || (scene.remove(t.car), false)).map(t => ({ ...t, s: 0, d: 0, v: 0, lane: 1.4, crash: 0, spin: 0, spinV: 0, side: 0, prev: 1, x: 0, z: 0, h: 0, y: 0 }));
 function trafficReset() {
@@ -2575,7 +2578,7 @@ function applyBloomTime() { if (!bloom) return; const n = RUN.time.id === 'night
 let speedFx = 0;
 let FERCAM = false;
 function render(dt = 0) {
-  if (FERCAM) { const f = ferries[0].position; camera.position.set(f.x + 45, 12, f.z - 30); camera.lookAt(f.x, 4, f.z); }
+  if (FERCAM) { const o = FERCAM.isObject3D ? FERCAM : ferries[0], f = o.position, k = FERCAM.isObject3D ? .16 : 1; camera.position.set(f.x + 45 * k, 12 * k + (k < 1 ? 1 : 0), f.z - 30 * k); camera.lookAt(f.x, 4 * k, f.z); }
   if (!composer) { renderer.render(scene, camera); return; }
   const v = (state === 'race' || state === 'end') ? Math.hypot(player.vx, player.vz) : 0;
   speedFx = lerp(speedFx, clamp((v - 25) / 35, 0, 1) * .8 + NOS.fx * .6, 1 - Math.exp(-dt * 4));
@@ -2601,7 +2604,7 @@ buildProps();
 setMute(muted); applyLang(); setRace(RACES[0]); applyTime(TIMES[1]); resetRace(); applyQuality();
 try { renderer.compile(scene, camera); } catch (e) { }
 // geliştirici ekran görüntüsü yardımcısı (?dbg)
-if (/[?&]dbg/.test(location.search)) window.__dbg = { kafe: () => KAFE.map(p => [Math.round(p.x), Math.round(p.z)]), fer: () => ferries.map(f => [Math.round(f.position.x), Math.round(f.position.z)]), ferCam: () => { FERCAM = true; }, cam: () => [camera.position.x, camera.position.z, camera.getWorldDirection(new THREE.Vector3()).toArray()], mis: () => ({ job: MIS.job, cond: MIS.cond, st: MIS.st, from: MIS.from && MIS.from.tr, to: MIS.to && MIS.to.tr, t: MIS.t, tl: MIS.tl }), tp: (o) => { player.x = o.x; player.z = o.z; player.vx = player.vz = 0; player.vf = 0; player.widx = 0; }, spots: () => SPOTS, food: () => FOOD, rp: RACE_PT, nz: () => NZ.map(o => [o.x, o.y, o.z, o.got]), M: MIS, ext: () => ({ g: player.gear, rpm: Math.round(player.rpm || 0), ai: ais.map(a => Math.round(a.s - START_R)) }), p: () => ({ s: +(player.s - START_R).toFixed(1), d: +player.d.toFixed(2), v: +((player.vf || 0) * 3.6).toFixed(0), vl: +(player.vl || 0).toFixed(2), drift: +(player.drift || 0).toFixed(2), r: +(player.r || 0).toFixed(2), nos: +NOS.v.toFixed(2), slip: +slipAmt.toFixed(2), st: state, wrong: player.wrong, rel: +wrapA(player.h - RH[player.idx]).toFixed(3), cv: +curvAt(player.s + 25).toFixed(4), cv2: +curvAt(player.s + 50).toFixed(4), lap: Math.floor((player.s - START_R) / LOOP_L) + 1, t: +raceT.toFixed(1) }), fps: () => renderer.info.render.frame, menu(t = 5, o) { menuT = t; if (o !== undefined) orbitA = o; }, spin() { spin(); }, end() { player.finished = true; player.ft = 83.4; ais.forEach((a, i) => { a.finished = true; a.ft = 85 + i; }); finishRace(); }, set(k, v) { ({ nos: () => NOS.v = v, q: () => { Q = v; applyQuality(); } })[k](); }, go(s, d = 0) { startGameNow(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; player.gear = 4; player.r = 0; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], ramps: () => RAMPS.map(r => [Math.round(((r.s - START_R) % LOOP_L + LOOP_L) % LOOP_L), r.d0]), noTraffic() { TRAFFIC_OFF = true; }, cp: () => CPG.map(g => [g.visible, Math.round(g.position.x), Math.round(g.position.z), Math.round(player.x), Math.round(player.z), state]), props: () => PROPS.filter(p => p.big || p.awake).map(p => [p.big ? 'L' : 'p', p.awake, +p.obj.position.x.toFixed(1), +p.obj.position.y.toFixed(2), +p.obj.position.z.toFixed(1)]), traffic: () => TRAFFIC.map(t => [t.opp ? 'O' : 'n', Math.round(t.s), +t.d.toFixed(1), Math.round(Math.hypot(t.x - player.x, t.z - player.z)), t.car.visible]), raw: () => ({ wd: player.widx !== undefined ? +frame(player.widx, player.x, player.z).d.toFixed(2) : null, gs: +(player.gs || 0).toFixed(1), gd: +(player.gd || 0).toFixed(2), x: player.x, z: player.z, vx: player.vx, vz: player.vz, h: player.h, dm: player.dm, air: player.air, y: player.y, vy: player.vy, fin: player.finished, st: state }), act: () => ({ ...ACT, inAir: player.air, y: +(player.y || 0).toFixed(2), dm: player.dm, nos: NOS.v }), mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
+if (/[?&]dbg/.test(location.search)) window.__dbg = { kafe: () => KAFE.map(p => [Math.round(p.x), Math.round(p.z)]), fer: () => ferries.map(f => [Math.round(f.position.x), Math.round(f.position.z)]), ferCam: () => { FERCAM = true; }, carCam: (i) => { FERCAM = TRAFFIC[i].car; }, cam: () => [camera.position.x, camera.position.z, camera.getWorldDirection(new THREE.Vector3()).toArray()], mis: () => ({ job: MIS.job, cond: MIS.cond, st: MIS.st, from: MIS.from && MIS.from.tr, to: MIS.to && MIS.to.tr, t: MIS.t, tl: MIS.tl }), tp: (o) => { player.x = o.x; player.z = o.z; player.vx = player.vz = 0; player.vf = 0; player.widx = 0; }, spots: () => SPOTS, food: () => FOOD, rp: RACE_PT, nz: () => NZ.map(o => [o.x, o.y, o.z, o.got]), M: MIS, ext: () => ({ g: player.gear, rpm: Math.round(player.rpm || 0), ai: ais.map(a => Math.round(a.s - START_R)) }), p: () => ({ s: +(player.s - START_R).toFixed(1), d: +player.d.toFixed(2), v: +((player.vf || 0) * 3.6).toFixed(0), vl: +(player.vl || 0).toFixed(2), drift: +(player.drift || 0).toFixed(2), r: +(player.r || 0).toFixed(2), nos: +NOS.v.toFixed(2), slip: +slipAmt.toFixed(2), st: state, wrong: player.wrong, rel: +wrapA(player.h - RH[player.idx]).toFixed(3), cv: +curvAt(player.s + 25).toFixed(4), cv2: +curvAt(player.s + 50).toFixed(4), lap: Math.floor((player.s - START_R) / LOOP_L) + 1, t: +raceT.toFixed(1) }), fps: () => renderer.info.render.frame, menu(t = 5, o) { menuT = t; if (o !== undefined) orbitA = o; }, spin() { spin(); }, end() { player.finished = true; player.ft = 83.4; ais.forEach((a, i) => { a.finished = true; a.ft = 85 + i; }); finishRace(); }, set(k, v) { ({ nos: () => NOS.v = v, q: () => { Q = v; applyQuality(); } })[k](); }, go(s, d = 0) { startGameNow(); state = 'race'; countT = 0; $('count').hidden = true; s = START_R + s; ais.forEach((c, i) => { c.s = s + [40, 65, -35][i]; c.d = [-1.5, 1.5, 1.5][i]; c.v = 40; }); const p = rat(s, d); player.s = s; player.lapBase = s - (((s % LOOP_L) + LOOP_L) % LOOP_L); player.d = d; player.x = p.x; player.z = p.z; player.h = p.h; player.idx = wrapI(Math.round(s / RSTEP)); player.vx = Math.sin(p.h) * 40; player.vz = Math.cos(p.h) * 40; player.gear = 4; player.r = 0; camPos.set(p.x - Math.sin(p.h) * 7.8, 2.1, p.z - Math.cos(p.h) * 7.8); camLook.set(p.x + Math.sin(p.h) * 7, 1.45, p.z + Math.cos(p.h) * 7); camInit = true; }, L: () => [LOOP_L, START_R], ramps: () => RAMPS.map(r => [Math.round(((r.s - START_R) % LOOP_L + LOOP_L) % LOOP_L), r.d0]), noTraffic() { TRAFFIC_OFF = true; }, cp: () => CPG.map(g => [g.visible, Math.round(g.position.x), Math.round(g.position.z), Math.round(player.x), Math.round(player.z), state]), props: () => PROPS.filter(p => p.big || p.awake).map(p => [p.big ? 'L' : 'p', p.awake, +p.obj.position.x.toFixed(1), +p.obj.position.y.toFixed(2), +p.obj.position.z.toFixed(1)]), traffic: () => TRAFFIC.map(t => [Math.round(t.x), Math.round(t.z), t.opp ? 'O' : 'n', Math.round(t.s), +t.d.toFixed(1), Math.round(Math.hypot(t.x - player.x, t.z - player.z)), t.car.visible]), raw: () => ({ wd: player.widx !== undefined ? +frame(player.widx, player.x, player.z).d.toFixed(2) : null, gs: +(player.gs || 0).toFixed(1), gd: +(player.gd || 0).toFixed(2), x: player.x, z: player.z, vx: player.vx, vz: player.vz, h: player.h, dm: player.dm, air: player.air, y: player.y, vy: player.vy, fin: player.finished, st: state }), act: () => ({ ...ACT, inAir: player.air, y: +(player.y || 0).toFixed(2), dm: player.dm, nos: NOS.v }), mode(ri, ti, li = 1) { setRace(RACES[ri]); applyTime(TIMES[ti]); RUN.lvl = LEVELS[li]; }, fps: () => renderer.info.render, tris() { const L = []; scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); L.push([Math.round(t), o.isInstancedMesh ? 'I' + o.count : 'M', o.material.type || 'arr', o.castShadow]); }); return L.sort((a, b) => b[0] - a[0]).slice(0, 25); } };
 tick();
 // Lusion tarzı giriş: sayaç 100 olunca siyah perde eğik açılır, başlık kelime kelime yükselir
 window.__loaded = () => { const l = $('load'); setTimeout(() => { l.classList.add('out'); document.body.classList.add('shown'); menuT = 0; setTimeout(() => l.remove(), 1200); }, 220); };
