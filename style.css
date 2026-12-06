@@ -204,3 +204,12 @@ body:not(.inMenu) #credit{display:none}
 /* serbest sürüş: yarış göstergeleri gizli */
 body.roam #hudL, body.roam #prog { display: none; }
 #bRace { margin-left: 10px; }
+#roamHud{display:none;position:absolute;left:max(26px,env(safe-area-inset-left));top:22px;width:250px;padding:12px 14px;border-radius:var(--r);background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-shadow:0 1px 10px rgba(0,0,0,.35)}
+body.roam #roamHud{display:block}
+.rTop{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:8px}
+.rTop label{opacity:.75}
+#rMoney{font-size:26px;font-weight:600;letter-spacing:-.03em;color:#3ddc84}
+#rObj{font-size:15px;font-weight:600;line-height:1.3}
+.rRow{display:flex;justify-content:space-between;margin-top:6px;opacity:.85}
+#rTime{color:#ffd23f}#rTime.low{color:#ff5b5b}
+@media (max-width:760px),(max-height:500px){#roamHud{left:max(12px,env(safe-area-inset-left));top:12px;width:178px;padding:8px 10px}#rMoney{font-size:19px}#rObj{font-size:12px}}
