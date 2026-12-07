@@ -3,6 +3,7 @@ import * as THREE from '../js/three.module.min.js';
 import { scene, tm, H, hero, CTRL, TICKS, PLAZA, SOLIDS, $, rnd, isTouch, REDUCED } from './k.js';
 import { FEED, nearFlock } from './plaza.js';
 import { P as CROWD } from './crowd.js';
+import { carAct, inCar } from './cars.js';
 
 export const MINI = { on: false, kind: null };
 let A = null, SAVED = null;
@@ -59,7 +60,7 @@ function fishMesh(f) {
 
 const F = { st: 0, t: 0, wait: 0, win: 0, fish: null, mesh: null, bx: 0, bz: 0, tease: 0, caught: +localStorage.getItem('km-fish') || 0 };
 const V = new THREE.Vector3(), V2 = new THREE.Vector3();
-function nearQuay() { if (H.x > X0 + 2.4 || Math.abs(H.z) > 30) return false; for (const s of SOLIDS) if (Math.abs(s[0] - (X0 + 1.3)) < .1 && Math.hypot(s[0] - H.x, s[1] - H.z) < 1.8) return false; return true; }
+function nearQuay() { if (H.x > X0 + 2.4 || H.z > 30 || H.z < -415) return false; for (const s of SOLIDS) if (Math.abs(s[0] - (X0 + 1.3)) < .1 && Math.hypot(s[0] - H.x, s[1] - H.z) < 1.8) return false; return true; }
 function startFish() {
   saveObj();
   if (CTRL.bike) bikeOff();
@@ -94,7 +95,9 @@ TICKS.push((dt, t) => {
     const free = !CTRL.lock && A.free();
     const dCart = Math.hypot(H.x - CART.x, H.z - CART.z), dTray = Math.hypot(H.x - TRAYMAN.x, H.z - TRAYMAN.z), dStand = Math.hypot(H.x - STAND.x, H.z - STAND.z);
     if (CTRL.bike && !A.free()) bikeOff();
+    const ca = carAct(); if (inCar()) { ca ? showAct(...ca) : hideAct(); return; }
     if (CTRL.bike) { if (free && dStand < 4.5) showAct('race', FLAG_SVG, RC.best ? `ÇARŞI TURU · ${RC.best} sn` : 'ÇARŞI TURU', startRace); else if (dStand < 4.5 || !free) hideAct(); else if (H.v < .5) showAct('off', BIKE_SVG, 'İN', bikeOff); else hideAct(); }
+    else if (free && ca) showAct(...ca);
     else if (free && dStand < 4) showAct('bike', BIKE_SVG, 'BİSİKLETE BİN', bikeOn);
     else if (free && nearQuay()) showAct('fish', ROD_SVG, 'BALIK TUT', startFish);
     else if (free && dTray < 2.8) showAct('tray', TRAY_SVG, 'SİMİT SAT', startSell);

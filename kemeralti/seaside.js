@@ -34,7 +34,7 @@ const seaMat = new THREE.ShaderMaterial({
       #include <fog_fragment>
     }`,
 });
-{ const sea = new THREE.Mesh(new THREE.PlaneGeometry(700, 900, 70, 90).rotateX(-Math.PI / 2), seaMat); sea.position.set(X0 - 350, -.9, 0); G.add(sea); }
+{ const sea = new THREE.Mesh(new THREE.PlaneGeometry(700, 1400, 70, 140).rotateX(-Math.PI / 2), seaMat); sea.position.set(X0 - 350, -.9, -250); G.add(sea); }
 
 // ---------- rıhtım: taş kenar, demir babalar, zincir ----------
 const stoneM = tm(0xcfc1a8), stoneD = tm(0xa8987e), ironM = tm(0x3a3f46);

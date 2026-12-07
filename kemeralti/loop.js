@@ -4,7 +4,9 @@ import { initCrowd, crowdGatesChanged } from './crowd.js';
 import { startAmbient } from './ambient.js';
 import './seaside.js';
 import './plaza.js';
+import './kordon.js';
 import { MINI, initMini } from './minigames.js';
+import { initCars } from './cars.js';
 import { CTRL, CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart, inkHull } from './k.js';
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -622,7 +624,7 @@ TICKS.push((dt, t) => {
 
 // ---------- mini oyunlar için araç kutusu ----------
 function gainMoney(tl, xp, x, y, z) { const L0 = lvOf(S.xp), before = S.tl; S.tl += tl; S.xp += xp; localStorage.setItem(LS.tl, S.tl); localStorage.setItem(LS.xp, S.xp); coinsToWallet(x, y, z, Math.min(9, 3 + Math.round(tl / 8))); lvHud(); walletSub(); const L1 = lvOf(S.xp); if (L1.lv > L0.lv) setTimeout(() => levelUp(L1.lv), 1400); const un = CAPS.find(c => c.at > before && c.at <= S.tl); if (un) setTimeout(() => { applyCap(); SFX.unlock(); }, 1200); }
-initMini({
+const API = ({
   audio, tone, coin: () => SFX.coin(), tick: () => SFX.tick(), unlock: () => SFX.unlock(), talk, setObj,
   float: floatText, burstAt: burst, kick: () => { fovKick = 1; }, gain: gainMoney, meterHide: () => { meter.hidden = true; },
   whoosh: () => tone(900, 0, .25, 'sine', .06, 300), plop: () => { tone(500, 0, .09, 'sine', .12, 160); tone(1200, .04, .05, 'triangle', .04, 700); },
@@ -636,6 +638,7 @@ initMini({
   coo: () => { for (let i = 0; i < 3; i++) tone(420 - i * 40, i * .16, .14, 'sine', .07, 330 - i * 30); },
   sale: c => { const b = 660 * Math.pow(1.26, c - 1); tone(b, 0, .1, 'triangle', .1); tone(b * 1.5, .07, .16, 'triangle', .09); },
 });
+initMini(API); initCars({ ...API, ctx: () => [AC, MASTER] });
 openGates(lvOf(S.xp).lv, false); initCrowd(GATES);
 setOnStart(() => {
   const off = offlineIncome(); S.shown = S.tl - off;

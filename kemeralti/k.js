@@ -100,7 +100,10 @@ const STREETS = [
 ];
 const COURTS = [{ n: 'Han avlusu', x: 90, z: 33, hw: 11 }, { n: 'Küçük meydan', x: 72, z: -58, hw: 8 }];
 function segDist(px, pz, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, t = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(px - ax - dx * t, pz - az - dz * t); }
+// büyük bölgeler (Kordon, ileride Alsancak): dikdörtgen yürünebilir/sürülebilir alanlar
+const ZONES = [{ n: 'Kordon', x0: PLAZA.x0, x1: -8, z0: -420, z1: PLAZA.z0 + 2 }];
 function walkable(x, z, m = .35) {
+  for (const r of ZONES) if (x > r.x0 + m && x < r.x1 - m && z > r.z0 + m && z < r.z1 - m) return true;
   if (x > PLAZA.x0 + m && x < PLAZA.x1 + 2 && z > PLAZA.z0 + m && z < PLAZA.z1 - m) return true;
   for (const c of COURTS) if (Math.abs(x - c.x) < c.hw - m && Math.abs(z - c.z) < c.hw - m) return true;
   for (const s of STREETS) for (let i = 0; i < s.p.length - 1; i++) if (segDist(x, z, ...s.p[i], ...s.p[i + 1]) < s.w / 2 - m) return true;
@@ -165,8 +168,8 @@ const TOWER = { x: 0, z: 0 };
 }
 // meydan süsleri: palmiyeler, banklar, lambalar
 const leafM = tm(0x9baa6b, { side: THREE.DoubleSide }), trunkM = tm(0x9c7a5a);
-function palm(x, z, h = 7) {
-  const G = new THREE.Group(); G.position.set(x, 0, z); STAT.add(G);
+function palm(x, z, h = 7, parent = STAT) {
+  const G = new THREE.Group(); G.position.set(x, 0, z); parent.add(G);
   const tr = cyl(.22, .32, h, 7, trunkM, 0, h / 2, 0, G); tr.rotation.z = (rnd() - .5) * .1;
   for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; const f = new THREE.Mesh(new THREE.ConeGeometry(.5, 3.6, 4, 1).rotateX(Math.PI / 2).translate(0, 0, 1.7).scale(1, .25, 1), leafM); f.position.set(0, h, 0); f.rotation.set(-.35 - rnd() * .3, a, 0, 'YXZ'); G.add(f); }
   SOLIDS.push([x, z, .5]);
@@ -304,15 +307,15 @@ for (let z = PLAZA.z0 + 1; z < PLAZA.z1 - 1;) { const w = 6 + rnd() * 3, d = 9, 
   }
 }
 // birleştir: malzemeye göre tek mesh (çizim çağrısı az → telefonda akıcı)
-function mergeStatic() {
-  STAT.updateMatrixWorld(true); const by = new Map();
-  STAT.traverse(o => { if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
+function mergeStatic(root = STAT) {
+  root.updateMatrixWorld(true); const by = new Map();
+  root.traverse(o => { if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
     if (mats.length > 1) { // grup başına malzeme (bina cepheleri)
       o.geometry.groups.forEach(gr => { const m = mats[gr.materialIndex]; let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); const st = gr.start, ct = gr.count; const pos = g.attributes.position.array.slice(st * 3, (st + ct) * 3), nor = g.attributes.normal.array.slice(st * 3, (st + ct) * 3), uv = g.attributes.uv.array.slice(st * 2, (st + ct) * 2);
         const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.BufferAttribute(pos, 3)); ng.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); ng.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); ng.applyMatrix4(o.matrixWorld); (by.get(m) || by.set(m, []).get(m)).push(ng); });
       return; }
     let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); g.applyMatrix4(o.matrixWorld); (by.get(mats[0]) || by.set(mats[0], []).get(mats[0])).push(g); });
-  scene.remove(STAT); const out = new THREE.Group(); scene.add(out);
+  scene.remove(root); const out = new THREE.Group(); scene.add(out);
   for (const [m, gs] of by) { const g = mergeGeometries(gs); const mesh = new THREE.Mesh(g, m); mesh.castShadow = !m.transparent; mesh.receiveShadow = true; out.add(mesh); }
   return out;
 }
@@ -375,6 +378,7 @@ function heroTick(dt, t) {
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), iy = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
   if (joy.on) { ix = joy.x; iy = -joy.y; }
   CTRL.input = Math.hypot(ix, iy); if (CTRL.lock) { ix = iy = 0; }
+  if (CTRL.car) { hero.G.visible = false; CTRL.car.drive(dt, ix, iy, keys); return; }
   const mag = Math.min(1, Math.hypot(ix, iy)), run = keys.ShiftLeft || keys.ShiftRight || (joy.on && mag > .92);
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = -fz, rz = fx; // kameranın baktığı yön
   let mx = (fx * iy + rx * ix), mz = (fz * iy + rz * ix); const ml = Math.hypot(mx, mz); if (ml > 1e-3) { mx /= ml; mz /= ml; }
@@ -397,8 +401,8 @@ function heroTick(dt, t) {
 const camP = new THREE.Vector3(), camL = new THREE.Vector3(); let camInit = false;
 function camTick(dt) {
   if (CTRL.cam) { camP.lerp(CTRL.cam.pos, 1 - Math.exp(-dt * 4)); camL.lerp(CTRL.cam.look, 1 - Math.exp(-dt * 5)); camera.position.copy(camP); camera.lookAt(camL); camYaw = Math.atan2(camP.x - CTRL.cam.look.x, camP.z - CTRL.cam.look.z); return; }
-  if (H.v > .8 && performance.now() - lastDrag > 1400) camYaw += wrapA(H.h + Math.PI - camYaw) * (1 - Math.exp(-dt * .9)); // yürürken yavaşça arkaya döner
-  const dist = 6.4, ch = Math.sin(camPitch) * dist, cr = Math.cos(camPitch) * dist;
+  if (H.v > .8 && performance.now() - lastDrag > (CTRL.car ? 700 : 1400)) camYaw += wrapA(H.h + Math.PI - camYaw) * (1 - Math.exp(-dt * (CTRL.car ? 3.2 : .9))); // yürürken yavaşça arkaya döner
+  const dist = CTRL.car ? 9.5 + Math.min(3, H.v * .12) : 6.4, ch = Math.sin(camPitch) * dist, cr = Math.cos(camPitch) * dist;
   const tx = H.x + Math.sin(camYaw) * cr, tz = H.z + Math.cos(camYaw) * cr;
   // duvar arkasında kalmasın: yürünebilir alanda değilse yaklaş
   let k = 1; for (let i = 0; i < 6; i++) { const px = lerp(H.x, tx, k), pz = lerp(H.z, tz, k); if (walkable(px, pz, -.6) || ch * k > 9) break; k *= .78; }
@@ -465,6 +469,6 @@ function loop() {
 { let n = 0; const el = $('lpct'); const iv = setInterval(() => { n = Math.min(100, n + 7 + Math.floor(Math.random() * 9)); el.textContent = String(n).padStart(3, '0'); if (n >= 100) { clearInterval(iv); setTimeout(() => $('load').classList.add('out'), 200); } }, 40); }
 loop();
 
-export { inkHull, inflate, INK_M, PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
+export { ZONES, palm, mergeStatic, keys, inkHull, inflate, INK_M, PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
 if (DBG) window.__k = { H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render };
 export function setOnStart(f) { onStart = f; }
