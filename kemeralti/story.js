@@ -46,7 +46,7 @@ const M = [
     intro: ['Evlat, vapur birazdan kalkıyor, yolcular aç!', 'Rıza Usta\'dan boyoz tepsisini kap, vapur kalkmadan getir. Çabuk ol!'],
     start: lastFerry, done: ['Yetiştin! Yolcular dua ediyor sana.', 'Hadi bakalım, düüüüt!'], pay: 140, xp: 25 },
 ];
-const giver = {}; // aktif görev veren
+export const giver = {}; // aktif görev veren
 function showGiver() {
   if (giver.G) { scene.remove(giver.G, giver.b); giver.G = null; }
   const m = M[STORY.i]; if (!m) return;

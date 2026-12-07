@@ -473,3 +473,4 @@ loop();
 export { ZONES, building, palm, mergeStatic, keys, inkHull, inflate, INK_M, PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
 if (DBG) window.__k = { H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render };
 export function setOnStart(f) { onStart = f; }
+export function camYawNow() { return camYaw; }

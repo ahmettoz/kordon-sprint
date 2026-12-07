@@ -106,3 +106,6 @@ body:not(.intro)::after{opacity:0}
 #bust b{font:600 clamp(44px,9vw,96px)/1 Geist,sans-serif;letter-spacing:-.02em}
 #bust small{display:block;margin-top:14px;font:500 13px "Geist Mono",monospace;letter-spacing:.12em;color:#FF5B1F}
 @media (prefers-reduced-motion:reduce){#wanted.blink svg.on{animation:none}}
+#minimap{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(70px,calc(env(safe-area-inset-top) + 66px));border-radius:50%;box-shadow:0 6px 18px rgba(0,0,0,.22);pointer-events:none}
+@media (pointer:coarse){#minimap{top:max(170px,calc(env(safe-area-inset-top) + 160px))}}
+body.intro #minimap{display:none}

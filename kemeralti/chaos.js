@@ -33,7 +33,7 @@ addEventListener('km-ko', e => { const d = e.detail; if (!A) return; A.float(d.s
   if (d.by === 'car') { addHeat(1.05); A.tone(110, 0, .2, 'sawtooth', .1, 50); } else addHeat(.55); });
 
 // ---------- polis ----------
-const COPS = [];
+export const COPS = [];
 const roadPts = () => { const z = Math.max(KORDON.z0 + 20, Math.min(KORDON.z1 - 6, H.z + (rnd() < .5 ? -1 : 1) * (70 + rnd() * 30))); return [rnd() < .5 ? KORDON.laneS : KORDON.laneN, z]; };
 function spawnCop() {
   let x, z; if (H.z < -40) [x, z] = roadPts(); else { const a = rnd() * 6.28; x = H.x + Math.cos(a) * 60; z = H.z + Math.sin(a) * 60; for (let k = 0; k < 20 && !walkable(x, z, 1.2); k++) { const b = rnd() * 6.28; x = H.x + Math.cos(b) * 55; z = H.z + Math.sin(b) * 55; } if (!walkable(x, z, 1.2)) [x, z] = [-22, -40]; }
