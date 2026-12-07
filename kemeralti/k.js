@@ -13,6 +13,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const DBG = /[?&]dbg/.test(location.search);
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const pick = a => a[Math.floor(rnd() * a.length)];
+let seed2 = 91; const drnd = () => { seed2 = (seed2 * 16807) % 2147483647; return (seed2 - 1) / 2147483646; }; // detay için ayrı zar (dünya yerleşimini bozmaz)
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -195,9 +196,32 @@ function goods(G, kind, w, fz) {
   else if (kind === 'TESBİH' || kind === 'KUYUMCU' || kind === 'OYUNCAK') { for (let q = 0; q < 5; q++) nazarString(G, -w * .36 + q * w * .18, fz, 4 + (q % 3)); box(w * .6, .7, .5, tm(0xe9e1d2), 0, .35, fz + .5, 0, G); for (let q = 0; q < 8; q++) addMesh(G_SPH, kind === 'OYUNCAK' ? tm(pick(GOODS)) : NAZAR[q % 3], -w * .25 + q * w * .07, .78, fz + .5, 0, G); }
   else { crates(G, w, fz); if (rnd() < .4) for (let q = 0; q < 2; q++) nazarString(G, (q ? 1 : -1) * w * .4, fz, 5); if ((kind === 'ÇAY OCAĞI' || kind === 'KAHVECİ' || kind === 'LOKANTA') && w > 5) { for (let q = 0; q < 3; q++) box(.34, .42, .34, WOOD2, -w * .2 + q * .6, .21, fz + 1.05, 0, G); } }
 }
+// cephe detayı: korniş, kat silmesi, cumba, saksılar, klima, çatı antenleri
+const SILL_M = tm(0xf6efe4), POT_M = tm(0xc06a45), AC_M = tm(0xeeeeea), ANT_M = tm(0x6b625a), CUMBA_W = WALLS.map(c => tm(c)), GLASS_M = tm(0x46525c), SHUT_M = [0x6f9fb3, 0x9baa6b, 0xb98a5e, 0x7b8fa0].map(c => tm(c));
+const G_POT = new THREE.CylinderGeometry(.16, .12, .26, 7), G_LEAFS = new THREE.IcosahedronGeometry(.2, 0), G_DISH = new THREE.SphereGeometry(.42, 10, 6, 0, Math.PI * 2, 0, 1.1);
+function facadeDetail(G, w, d, h, fz, fi) {
+  // korniş (çatı altı silme) + kat silmesi
+  box(w + .34, .3, d + .34, parM, 0, h - .15, 0, 0, G); box(w + .5, .1, d + .5, SILL_M, 0, h - .32, 0, 0, G);
+  box(w + .12, .16, .16, parM, 0, 3.72, fz + .06, 0, G);
+  const sill = h * .6, cols = [-.31, -.01, .3]; let cumba = false;
+  // cumba: üst katta çıkma (Kemeraltı / Kemeraltı-Ege evleri)
+  if (h > 8.5 && w > 6.6 && drnd() < .4) { cumba = true; const cw = w * .44, cy = sill + 1.1, c = CUMBA_W[fi];
+    box(cw, 2.6, 1.05, c, 0, cy, fz + .52, 0, G); box(cw + .3, .16, 1.35, parM, 0, cy + 1.38, fz + .6, 0, G); box(cw + .1, .2, 1.15, parM, 0, cy - 1.38, fz + .55, 0, G);
+    for (let k = -1; k <= 1; k++) { box(cw * .26, 1.45, .06, GLASS_M, k * cw * .31, cy + .15, fz + 1.06, 0, G); box(cw * .3, .08, .14, SILL_M, k * cw * .31, cy - .62, fz + 1.08, 0, G); }
+    for (const sx of [-1, 1]) { const br = box(.14, .9, .14, parM, sx * cw * .4, cy - 1.75, fz + .3, 0, G); br.rotation.x = -.6; } }
+  // pencere önü saksılar + açık kepenk kanadı
+  for (const u of cols) { if (cumba && Math.abs(u) < .1) continue; const px = u * w;
+    if (drnd() < .45) { for (let q = 0; q < 3; q++) { const xx = px - .3 + q * .3; addMesh(G_POT, POT_M, xx, sill + .14, fz + .14, 0, G); addMesh(G_LEAFS, q === 1 && drnd() < .5 ? BG_PINK : BG_LEAF, xx, sill + .38, fz + .14, drnd() * 3, G); } }
+    else if (drnd() < .3) box(.9, .55, .45, AC_M, px + (drnd() < .5 ? -.55 : .55), sill - .55, fz + .24, 0, G); }
+  // yan duvarda sarkık kepenk kanadı (rastgele)
+  if (drnd() < .35) { const sx = cols[Math.floor(drnd() * 3)] * w + .62; const s = box(.42, 1.9, .06, SHUT_M[Math.floor(drnd() * 4)], sx, sill + 1.05, fz + .32, 0, G); s.rotation.y = -1.1; }
+  // çatı: anten / çanak
+  if (drnd() < .45) { const ax = (drnd() - .5) * w * .6, az = (drnd() - .5) * d * .5; cyl(.04, .04, 2.2, 5, ANT_M, ax, h + 1.1, az, G); box(1.1, .05, .05, ANT_M, ax, h + 1.8, az, 0, G); box(.8, .05, .05, ANT_M, ax, h + 1.45, az, 0, G); }
+  if (drnd() < .3) { const dsh = addMesh(G_DISH, AC_M, (drnd() - .5) * w * .5, h + .7, fz - .6, 0, G); dsh.rotation.x = 1.9; }
+}
 function building(x, z, ry, w, d, h, shopI) {
   const G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = ry; STAT.add(G);
-  const fm = pick(FACADES); const b = box(w, h, d, [fm, fm, parM, parM, fm, fm], 0, h / 2, 0, 0, G);
+  const fi = Math.floor(rnd() * FACADES.length), fm = FACADES[fi]; const b = box(w, h, d, [fm, fm, parM, parM, fm, fm], 0, h / 2, 0, 0, G);
   // çatı: kiremit (eğimli) ya da düz + korkuluk
   if (rnd() < .55) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.01, Math.hypot(w, d) / 2 * 1.02, 1.8, 4, 1).rotateY(Math.PI / 4).scale(w / Math.hypot(w, d) * 1.42, 1, d / Math.hypot(w, d) * 1.42), roofM); r.position.y = h + .9; G.add(r); }
   else { box(w + .2, .5, d + .2, parM, 0, h + .25, 0, 0, G); if (rnd() < .5) cyl(.45, .45, .9, 10, tm(0xf2f2ee), w * .2, h + .95, 0, G); }
@@ -220,6 +244,7 @@ function building(x, z, ry, w, d, h, shopI) {
   if (rnd() < .35) addMesh(new THREE.PlaneGeometry(.7, 1.6), tm(pick([0xd96c9a, 0x6f9fb3, 0xe9c46a, 0x9baa6b]), { side: THREE.DoubleSide }), w * .38, 1.4, fz + .3, 0, G);
   // üst kat balkon ya da cumba
   if (h > 7 && rnd() < .5) { box(w * .5, .14, .9, parM, 0, 4.6, fz + .45, 0, G); box(w * .5, .7, .05, darkM, 0, 5, fz + .88, 0, G); }
+  facadeDetail(G, w, d, h, fz, fi);
   CAMBOX.push({ x: x + Math.sin(ry) * .65, z: z + Math.cos(ry) * .65, ry, hw: w / 2 + .1, hd: d / 2 + .7, h: h + 1.2 });
   G.updateMatrixWorld(true); const door = new THREE.Vector3(0, 0, fz + 1.6).applyMatrix4(G.matrixWorld);
   SHOP_SPOTS.push({ x: door.x, z: door.z, name: SHOPS[si], si, ry });
