@@ -6,6 +6,7 @@ import './seaside.js';
 import './plaza.js';
 import './kordon.js';
 import './alsancak.js';
+import './park.js';
 import './pasaport.js';
 import { MINI, initMini } from './minigames.js';
 import { initCars } from './cars.js';

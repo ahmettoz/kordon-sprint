@@ -6,6 +6,7 @@ import { unlockAlsancak } from './alsancak.js';
 import { HOOKS } from './minigames.js';
 import { PAS, DOCK } from './pasaport.js';
 import { W, setStars } from './chaos.js';
+import { PARK, unlockPark } from './park.js';
 
 let A = null;
 export const STORY = { on: false, i: +(localStorage.getItem('km-hik') || 0) };
@@ -29,7 +30,7 @@ function ringAt(x, z) { const r = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1
 // ---------- görevler ----------
 const NAIL = { ad: 'Komiser Nail', x: 24, z: -246.5, ry: Math.PI }, MERT = { ad: 'Mert', x: -11.5, z: -392, ry: -Math.PI / 2 };
 const HASAN = { ad: 'Vapurcu Hasan', x: -53, z: PAS.z + 2.5, ry: Math.PI / 2 }, RIZA_P = { x: 27, z: -24.6 };
-const SELIM2 = { ad: 'Selim Kaptan', x: -71, z: PAS.z - 2.5, ry: -Math.PI / 2 }, CEMAL = { ad: 'Kumrucu Cemal', x: 46, z: -1.5, ry: Math.PI };
+const SELIM2 = { ad: 'Selim Kaptan', x: -71, z: PAS.z - 2.5, ry: -Math.PI / 2 }, CEMAL = { ad: 'Kumrucu Cemal', x: 46, z: -1.5, ry: Math.PI }, NERMIN = { ad: 'Balonçu Nermin', x: 152, z: -246.5, ry: Math.PI };
 const SELIM = { ad: 'Selim Kaptan', x: -41, z: -56, ry: Math.PI / 2 }, DENIZ = { ad: 'Deniz', x: 50, z: -196, ry: 0 };
 const M = [
   { who: SELIM, title: 'Kaptanın kasası', shirt: 0x2f5d8a, hat: 0xf6f6f2,
@@ -52,7 +53,10 @@ const M = [
     start: escapeRun, done: ['Hah! Bayram kurtuldu evlat!', 'Kemeraltı\'nda Kumrucu Cemal de yardım istiyormuş.'], pay: 180, xp: 35 },
   { who: CEMAL, title: 'Kumru seferi', shirt: 0xe9c46a, hat: 0xd96c9a,
     intro: ['Siparişler yağıyor, yetişemiyorum!', 'Beş kumru, beş adres, sırayla. Bisiklet de olur, araba da. 100 saniye, hadi!'],
-    start: kumruRun, done: ['Sen var ya, İzmir\'in en hızlı kuryesisin!', 'Şimdilik bu kadar, yeni işler yakında!'], pay: 150, xp: 30 },
+    start: kumruRun, done: ['Sen var ya, İzmir\'in en hızlı kuryesisin!', 'Kültürpark açıldı! Alsancak\'ın doğusunda, Balonçu Nermin seni arıyor.'], pay: 150, xp: 30, after: () => unlockPark(true) },
+  { who: NERMIN, title: 'Kaçan balonlar', shirt: 0xa8d5e2, hat: 0xff8a5b,
+    intro: ['Rüzgâr bütün balonlarımı kaçırdı!', 'Parkın dört bir yanına dağıldılar. 90 saniyede 6 balonu topla, çocuklar bekliyor!'],
+    start: balloonRun, done: ['Oh be! Çocuklar çok sevinecek.', 'Şimdilik bu kadar, yeni işler yakında!'], pay: 160, xp: 30 },
 ];
 export const giver = {}; // aktif görev veren
 function showGiver() {
@@ -166,6 +170,19 @@ function kumruRun() {
       if (i >= KUMRU.length) { scene.remove(r, b); A.setObj(STAR_SVG, 'Cemal\'e dön'); KUMRU.done = 1; } else { r.position.set(KUMRU[i][0], .06, KUMRU[i][1]); b.position.set(KUMRU[i][0], 30, KUMRU[i][1]); A.setObj(STAR_SVG, `Kumru ${i + 1}/5`); } }
     if (i >= KUMRU.length) { TGT.x = CEMAL.x; TGT.z = CEMAL.z; giver.b.visible = true; if (Math.hypot(H.x - CEMAL.x, H.z - CEMAL.z) < 4) finish(true); }
     if (T <= 0) { scene.remove(r, b); finish(false); } };
+}
+// -- 8: Kültürpark'ta kaçan 6 balon (90 sn)
+function balloonRun() {
+  const C = [0xd96c9a, 0xff8a5b, 0xa8d5e2, 0xe9c46a, 0x9baa6b, 0xff5b1f], P = [[150, -226], [176, -192], [202, -230], [214, -196], [186, -158], [158, -172]];
+  const B = P.map(([x, z], i) => { const g = new THREE.Group(); g.position.set(x, 0, z); const b = new THREE.Mesh(new THREE.SphereGeometry(.55, 14, 12).scale(1, 1.2, 1), tm(C[i])); b.position.y = 2.6; g.add(b);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, 2, 4), tm(0x2a2420)); st.position.y = 1.1; g.add(st); inkHull(b, .03); scene.add(g); return { g, x, z, ph: i, got: false, bm: beam(x, z) }; });
+  let n = 0, T = 90; A.setObj(STAR_SVG, 'Balon topla · 0/6');
+  const clean = () => B.forEach(o => scene.remove(o.g, o.bm));
+  step = (dt, t) => { T -= dt; A.meter(`BALON ${Math.ceil(T)} sn`, T / 90); let bd = 1e9;
+    for (const o of B) { if (o.got) continue; o.g.position.y = Math.sin(t * 1.6 + o.ph) * .25; o.g.rotation.z = Math.sin(t + o.ph) * .1; const d = Math.hypot(H.x - o.x, H.z - o.z); if (d < bd) { bd = d; TGT.x = o.x; TGT.z = o.z; }
+      if (d < 2.4) { o.got = true; n++; scene.remove(o.g, o.bm); A.pick(); A.chime(n); A.burstAt(o.x, 2.4, o.z, 24); A.float(`Balon ${n}/6`, o.x, 3, o.z, 'small'); A.setObj(STAR_SVG, n < 6 ? `Balon topla · ${n}/6` : 'Nermin\'e dön'); if (n === 6) giver.b.visible = true; } }
+    TGT.on = true; if (n === 6) { TGT.x = NERMIN.x; TGT.z = NERMIN.z; if (Math.hypot(H.x - NERMIN.x, H.z - NERMIN.z) < 4) { clean(); finish(true); return; } }
+    if (T <= 0) { clean(); finish(false); } };
 }
 TICKS.push((dt, t) => { if (!A) return; if (giver.G) { giver.b.material.opacity = .26 + Math.sin(t * 3) * .08; giver.G.rotation.y += Math.atan2(Math.sin(Math.atan2(H.x - giver.m.who.x, H.z - giver.m.who.z) - giver.G.rotation.y), Math.cos(Math.atan2(H.x - giver.m.who.x, H.z - giver.m.who.z) - giver.G.rotation.y)) * Math.min(1, dt * 3); } if (step) { step(dt, t); if (TGT.on) $('oMeta').textContent = Math.round(Math.hypot(H.x - TGT.x, H.z - TGT.z)) + ' m'; } });
 export function initStory(api) { A = api; if (STORY.i >= 1) { localStorage.setItem('km-als', '1'); unlockAlsancak(false); } showGiver(); }

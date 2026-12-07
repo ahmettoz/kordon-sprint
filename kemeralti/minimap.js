@@ -4,7 +4,7 @@ import { KORDON } from './kordon.js';
 import { STORY, TGT, giver } from './story.js';
 import { COPS } from './chaos.js';
 
-const PX = 2, WX0 = -330, WX1 = 150, WZ0 = -440, WZ1 = 70; // dünya → harita (2 px / m)
+const PX = 2, WX0 = -330, WX1 = 232, WZ0 = -440, WZ1 = 70; // dünya → harita (2 px / m)
 const off = document.createElement('canvas'); off.width = (WX1 - WX0) * PX; off.height = (WZ1 - WZ0) * PX;
 const mx = x => (x - WX0) * PX, mz = z => (z - WZ0) * PX;
 function drawBase() {
