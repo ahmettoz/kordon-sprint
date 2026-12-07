@@ -54,7 +54,7 @@ for (let z = -110; z <= 110; z += 6) { if (Math.abs(z) < 34) cy(.18, .22, .55, 8
 }
 
 // ---------- vapurlar: beyaz gövde, mavi şerit, iki güverte, kırmızı bacalı ----------
-function ferry() {
+export function ferry() {
   const F = new THREE.Group(); const w = tm(0xf7f4ee), b = tm(0x3d7fa6), r = tm(0xc96f6f), dk = tm(0x2f3b45);
   bx(5, 1.6, 20, w, 0, .5, 0, F); bx(5.05, .35, 20.05, b, 0, .2, 0, F); bx(5.06, .3, 20.06, dk, 0, -.25, 0, F);
   bx(4.2, 1.5, 15, w, 0, 2, 0, F); bx(4.22, .45, 15.02, dk, 0, 2.15, 0, F); // pencere bandı

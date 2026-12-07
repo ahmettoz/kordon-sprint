@@ -61,7 +61,7 @@ function fishMesh(f) {
 
 const F = { st: 0, t: 0, wait: 0, win: 0, fish: null, mesh: null, bx: 0, bz: 0, tease: 0, caught: +localStorage.getItem('km-fish') || 0 };
 const V = new THREE.Vector3(), V2 = new THREE.Vector3();
-function nearQuay() { if (H.x > X0 + 2.4 || H.z > 30 || H.z < -415) return false; for (const s of SOLIDS) if (Math.abs(s[0] - (X0 + 1.3)) < .1 && Math.hypot(s[0] - H.x, s[1] - H.z) < 1.8) return false; return true; }
+function nearQuay() { if (H.x > X0 + 2.4 || H.z > 30 || H.z < -415 || (H.x < X0 - 1 && H.x > -71)) return false; for (const s of SOLIDS) if (Math.abs(s[0] - (X0 + 1.3)) < .1 && Math.hypot(s[0] - H.x, s[1] - H.z) < 1.8) return false; return true; }
 function startFish() {
   saveObj();
   if (CTRL.bike) bikeOff();

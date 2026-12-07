@@ -4,6 +4,7 @@ import { scene, tm, H, CTRL, TICKS, SHOP_SPOTS, inkHull, walkable, $, rnd, pick 
 import { CARS, addCar, curCar } from './cars.js';
 import { unlockAlsancak } from './alsancak.js';
 import { HOOKS } from './minigames.js';
+import { PAS, DOCK } from './pasaport.js';
 
 let A = null;
 export const STORY = { on: false, i: +(localStorage.getItem('km-hik') || 0) };
@@ -26,6 +27,7 @@ function ringAt(x, z) { const r = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1
 
 // ---------- görevler ----------
 const NAIL = { ad: 'Komiser Nail', x: 24, z: -246.5, ry: Math.PI }, MERT = { ad: 'Mert', x: -11.5, z: -392, ry: -Math.PI / 2 };
+const HASAN = { ad: 'Vapurcu Hasan', x: -53, z: PAS.z + 2.5, ry: Math.PI / 2 }, RIZA_P = { x: 27, z: -24.6 };
 const SELIM = { ad: 'Selim Kaptan', x: -41, z: -56, ry: Math.PI / 2 }, DENIZ = { ad: 'Deniz', x: 50, z: -196, ry: 0 };
 const M = [
   { who: SELIM, title: 'Kaptanın kasası', shirt: 0x2f5d8a, hat: 0xf6f6f2,
@@ -39,7 +41,10 @@ const M = [
     start: chaseThief, done: ['Aferin! Bu sefer kanunun yanındasın.', 'Kordon\'un ucunda Mert diye bir çocuk var, yarışçı. Ona dikkat et!'], pay: 130, xp: 25 },
   { who: MERT, title: 'Kordon yarışı', shirt: 0x1b1d21, hat: 0xff5b1f,
     intro: ['Kemeraltı\'nın kuryesi sen misin? Duydum seni.', 'Arabanla buraya gel, Kordon\'dan Alsancak\'a tur atacağız. 80 saniye!'],
-    start: race, done: ['Vay be… Yendin beni. İzmir senin!', 'Pasaport tarafında yeni işler varmış, kulağına gelir.'], pay: 160, xp: 30 },
+    start: race, done: ['Vay be… Yendin beni. İzmir senin!', 'Pasaport iskelesinde Vapurcu Hasan seni arıyor.'], pay: 160, xp: 30 },
+  { who: HASAN, title: 'Son vapur', shirt: 0xf6f6f2, hat: 0x2f3b45,
+    intro: ['Evlat, vapur birazdan kalkıyor, yolcular aç!', 'Rıza Usta\'dan boyoz tepsisini kap, vapur kalkmadan getir. Çabuk ol!'],
+    start: lastFerry, done: ['Yetiştin! Yolcular dua ediyor sana.', 'Hadi bakalım, düüüüt!'], pay: 140, xp: 25 },
 ];
 const giver = {}; // aktif görev veren
 function showGiver() {
@@ -66,7 +71,7 @@ function finish(ok) {
 function ramThief() {
   const th = addCar(-18.8, -150, Math.PI, { col: 0xc95b4a, traffic: true }); th.vmax = 12.5; th.v = 10; th.thief = true;
   // döngüde oyuncudan uzak bir yere koy
-  th.s = 220; const b = beam(th.x, th.z); b.scale.set(.6, 1, .6); let hits = 0, crate = null, ring = null;
+  th.s = 220; th.loop = undefined; const b = beam(th.x, th.z); b.scale.set(.6, 1, .6); let hits = 0, crate = null, ring = null;
   A.setObj(STAR_SVG, 'Kırmızı kamyoneti durdur · 0/3');
   const onRam = e => { if (e.detail !== th || !step) return; if (performance.now() - (th.lastHit || 0) < 700) return; th.lastHit = performance.now(); hits++; A.float(`${hits}/3`, th.x, 3, th.z, 'big'); A.alert(); A.setObj(STAR_SVG, `Kırmızı kamyoneti durdur · ${hits}/3`);
     if (hits >= 3) { th.traffic = false; th.v = 0; th.G.userData.drv.visible = false; A.talk('Hırsız', ['Tamam tamam! Al kasanı, gidiyorum!']); removeEventListener('km-ram', onRam);
@@ -124,6 +129,14 @@ function race() {
     const [x, z] = RACE[i]; if (Math.hypot(H.x - x, H.z - z) < 6) { i++; A.chime(Math.min(7, i)); A.burstAt(x, 3, z, 26); A.kick();
       if (i >= RACE.length) { scene.remove(gate); finish(true); return; } place(); A.setObj(STAR_SVG, `Kontrol noktası ${i + 1}/${RACE.length}`); }
     if (T <= 0) { scene.remove(gate); finish(false); } };
+}
+// -- 5: Rıza Usta'dan boyoz al, vapur kalkmadan iskeleye yetiştir
+function lastFerry() {
+  let T = 80, got = false; const b = beam(RIZA_P.x, RIZA_P.z), r = ringAt(RIZA_P.x, RIZA_P.z); A.setObj(STAR_SVG, 'Rıza Usta\'dan boyozu al');
+  step = (dt) => { T -= dt; TGT.on = true; A.meter(`VAPUR ${Math.ceil(T)} sn`, T / 80);
+    if (!got) { TGT.x = RIZA_P.x; TGT.z = RIZA_P.z; if (Math.hypot(H.x - RIZA_P.x, H.z - RIZA_P.z) < 3.2) { got = true; scene.remove(b, r); A.pick(); A.chime(3); A.burstAt(H.x, 1.5, H.z, 20); A.talk('Rıza Abi', ['Al evlat, sıcak sıcak! Uç!']); A.setObj(STAR_SVG, 'Boyozu iskeleye yetiştir'); giver.b.visible = true; } }
+    else { TGT.x = HASAN.x; TGT.z = HASAN.z; if (Math.hypot(H.x - HASAN.x, H.z - HASAN.z) < 4) { finish(true); DOCK.leave = .01; A.tone(150, 0, 1.4, 'sawtooth', .06, 140); A.tone(110, .02, 1.4, 'square', .03, 108); } }
+    if (T <= 0) { if (!got) scene.remove(b, r); DOCK.leave = .01; finish(false); } };
 }
 TICKS.push((dt, t) => { if (!A) return; if (giver.G) { giver.b.material.opacity = .26 + Math.sin(t * 3) * .08; giver.G.rotation.y += Math.atan2(Math.sin(Math.atan2(H.x - giver.m.who.x, H.z - giver.m.who.z) - giver.G.rotation.y), Math.cos(Math.atan2(H.x - giver.m.who.x, H.z - giver.m.who.z) - giver.G.rotation.y)) * Math.min(1, dt * 3); } if (step) { step(dt, t); if (TGT.on) $('oMeta').textContent = Math.round(Math.hypot(H.x - TGT.x, H.z - TGT.z)) + ' m'; } });
 export function initStory(api) { A = api; if (STORY.i >= 1) { localStorage.setItem('km-als', '1'); unlockAlsancak(false); } showGiver(); }

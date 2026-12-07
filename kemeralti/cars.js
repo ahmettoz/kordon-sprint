@@ -40,16 +40,18 @@ addCar(-24, -28, Math.PI, { col: 0xa8d5e2 });
 for (let z = KZ1 - 14; z > KZ0; z -= 18 + rnd() * 30) addCar(rnd() < .5 ? KORDON.parkW : KORDON.parkE, z, rnd() < .5 ? 0 : Math.PI, { taxi: rnd() < .2 });
 
 // ---------- trafik: Kordon'da iki şeritli döngü (uçlarda U dönüşü) ----------
-const LZ0 = KORDON.z0 + 14, LZ1 = KORDON.z1 - 10, LL = LZ1 - LZ0, RR = (KORDON.laneN - KORDON.laneS) / 2, CX = (KORDON.laneN + KORDON.laneS) / 2, LOOP = 2 * LL + 2 * Math.PI * RR;
-function loopPos(s) { // 0: güneydeki U dönüşü bitişi, kuzeye çıkış (doğu şeridi)
-  s = ((s % LOOP) + LOOP) % LOOP;
-  if (s < LL) return [KORDON.laneN, LZ1 - s, Math.PI];
+function mkLoop(laneS, laneN, z0, z1) { const LL = z1 - z0, RR = (laneN - laneS) / 2, CX = (laneN + laneS) / 2; return { laneS, laneN, z0, z1, LL, RR, CX, LEN: 2 * LL + 2 * Math.PI * RR }; }
+const LOOPS = [mkLoop(KORDON.laneS, KORDON.laneN, KORDON.z0 + 14, KORDON.z1 - 10), mkLoop(102.4, 107.6, -400, -152)];
+function loopPos(s, L = LOOPS[0]) { // 0: güneydeki U dönüşü bitişi, kuzeye çıkış (doğu şeridi)
+  const { laneS, laneN, z0: LZ0, z1: LZ1, LL, RR, CX, LEN } = L; s = ((s % LEN) + LEN) % LEN;
+  if (s < LL) return [laneN, LZ1 - s, Math.PI];
   s -= LL; if (s < Math.PI * RR) { const a = s / RR; return [CX + Math.cos(a) * RR, LZ0 - Math.sin(a) * RR, Math.PI + a]; }
-  s -= Math.PI * RR; if (s < LL) return [KORDON.laneS, LZ0 + s, 0];
+  s -= Math.PI * RR; if (s < LL) return [laneS, LZ0 + s, 0];
   s -= LL; const a = s / RR; return [CX - Math.cos(a) * RR, LZ1 + Math.sin(a) * RR, a];
 }
 const NT = isTouch ? 7 : 12;
-for (let i = 0; i < NT; i++) { const c = addCar(0, 0, 0, { traffic: true, taxi: rnd() < .3 }); c.s = i / NT * LOOP + rnd() * 10; c.vmax = 8 + rnd() * 3.5; c.v = c.vmax; }
+for (let i = 0; i < NT; i++) { const c = addCar(0, 0, 0, { traffic: true, taxi: rnd() < .3 }); c.s = i / NT * LOOPS[0].LEN + rnd() * 10; c.vmax = 8 + rnd() * 3.5; c.v = c.vmax; }
+const NB = isTouch ? 3 : 5; for (let i = 0; i < NB; i++) { const c = addCar(0, 0, 0, { traffic: true, taxi: rnd() < .4 }); c.loop = LOOPS[1]; c.s = i / NB * LOOPS[1].LEN; c.vmax = 6.5 + rnd() * 2; c.v = c.vmax; }
 
 // ---------- sürüş ----------
 let cur = null, shake = 0, eng = null;
@@ -95,7 +97,7 @@ export function carShake() { return shake; }
 TICKS.push((dt) => {
   const tr = CARS.filter(c => c.traffic);
   for (const c of tr) {
-    const [x, z, h] = loopPos(c.s), fx = Math.sin(h), fz = Math.cos(h);
+    const [x, z, h] = loopPos(c.s, c.loop), fx = Math.sin(h), fz = Math.cos(h);
     let block = false;
     const ahead = (px, pz, d) => { const dx = px - x, dz = pz - z, a = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); return a > 0 && a < d && l < 1.9; };
     if (ahead(H.x, H.z, 9)) block = true;
