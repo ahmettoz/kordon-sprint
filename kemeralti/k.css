@@ -90,3 +90,7 @@ body.shift #say{bottom:calc(var(--safe-b) + 186px)}
 #actBtn kbd{font:500 11px "Geist Mono",monospace;background:rgba(255,255,255,.25);border-radius:6px;padding:3px 7px;margin-left:2px}
 @media (pointer:coarse){#actBtn{right:max(16px,env(safe-area-inset-right));bottom:calc(var(--safe-b) + 90px);padding:18px 26px}}
 body.shift #actBtn{display:none}
+body.intro::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(120% 90% at 0% 100%,rgba(27,29,33,.55),rgba(27,29,33,.18) 45%,transparent 70%);transition:opacity .6s}
+body:not(.intro)::after{opacity:0}
+@media (max-aspect-ratio:1/1){body.intro::after{background:linear-gradient(to top,rgba(27,29,33,.72),rgba(27,29,33,.35) 42%,transparent 62%)}}
+#intro .keys{white-space:nowrap;font-size:11px}

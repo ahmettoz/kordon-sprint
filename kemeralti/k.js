@@ -425,7 +425,7 @@ addEventListener('resize', resize); resize();
 let playing = false, introT = 0;
 function start() { if (playing) return; playing = true; document.body.classList.remove('intro'); camInit = false; camYaw = H.h + Math.PI; onStart(); }
 $('bGo').addEventListener('click', start);
-function introCam(dt) { introT += dt * (REDUCED ? 0 : .06); const a = introT + 1.2, r = 34; camera.position.set(TOWER.x + Math.cos(a) * r, 11, TOWER.z + Math.sin(a) * r); camera.lookAt(TOWER.x, 9, TOWER.z); sun.position.set(-40, 70, 30); sun.target.position.set(0, 0, 0); }
+function introCam(dt) { introT += dt * (REDUCED ? 0 : .06); const a = introT + 1.2, tall = camera.aspect < 1; camera.position.set(TOWER.x + Math.cos(a) * (tall ? 46 : 42), tall ? 27 : 17, TOWER.z + Math.sin(a) * (tall ? 34 : 27)); camera.lookAt(TOWER.x, tall ? 3 : 7, TOWER.z); sun.position.set(-40, 70, 30); sun.target.position.set(0, 0, 0); }
 let onStart = () => {};
 
 // ---------- döngü ----------
