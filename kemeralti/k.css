@@ -15,6 +15,7 @@ body:not(.intro) #intro{opacity:0;transform:translateY(20px);pointer-events:none
 #intro h1{font-size:clamp(52px,9vw,110px);font-weight:500;letter-spacing:-.02em;line-height:1;margin:10px 0 12px;text-shadow:0 2px 24px rgba(0,0,0,.25)}
 .sub{font-size:18px;line-height:1.4;max-width:420px;text-shadow:0 1px 10px rgba(0,0,0,.4);margin-bottom:22px}
 .pill{font:500 17px Geist,sans-serif;color:#fff;background:var(--acc);border:0;border-radius:999px;padding:16px 28px;cursor:pointer;transition:transform .35s var(--e-out)}
+.modes{display:flex;gap:10px;flex-wrap:wrap}.pill.ghost{background:rgba(27,29,33,.55);backdrop-filter:blur(8px)}
 .pill:hover{transform:scale(1.04)}.pill:active{transform:scale(.97)}
 .keys{font-family:"Geist Mono",monospace;font-size:11px;letter-spacing:.1em;margin-top:18px;opacity:.8;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}

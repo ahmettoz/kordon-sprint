@@ -1,4 +1,5 @@
 // Taksi işi: sarı taksiye binince yolcu taşırsın. El sallayan yolcuyu al, hedefe götür; hızlı ve kazasız = bahşiş.
+import { MODE } from './mode.js';
 import * as THREE from '../js/three.module.min.js';
 import { scene, tm, H, CTRL, TICKS, ZONES, walkable, inkHull, $, rnd } from './k.js';
 import { curCar } from './cars.js';
@@ -25,7 +26,7 @@ function nextFare() { const s = pickSpot(40); if (!s) return endShift(); F.st = 
 addEventListener('km-ram', () => { if (F.on && F.st === 2) { F.hits++; A.float('Yavaş be usta!', H.x, 2.6, H.z, 'small'); } });
 TICKS.push((dt, t) => {
   if (!A) return; const c = curCar();
-  if (!F.on) { if (c && c.taxi && !STORY.on) startShift(); return; }
+  if (!F.on) { if (c && c.taxi && !STORY.on && !MODE.exp) startShift(); return; }
   if (!c || !c.taxi) return endShift();
   beamM.opacity = .28 + Math.sin(t * 4) * .08;
   if (F.st === 1) { F.p.userData.arm.rotation.z = -2.6 + Math.sin(t * 9) * .4; F.p.rotation.y = Math.atan2(H.x - F.pos[0], H.z - F.pos[1]);

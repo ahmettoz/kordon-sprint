@@ -454,7 +454,8 @@ addEventListener('resize', resize); resize();
 // ---------- giriş: intro kamerası Saat Kulesi etrafında süzülür ----------
 let playing = false, introT = 0;
 function start() { if (playing) return; playing = true; document.body.classList.remove('intro'); camInit = false; camYaw = H.h + Math.PI; onStart(); }
-$('bGo').addEventListener('click', start);
+import { setMode } from './mode.js';
+$('bGo').addEventListener('click', () => { setMode(true); start(); }); $('bGame').addEventListener('click', () => { setMode(false); start(); });
 function introCam(dt) { introT += dt * (REDUCED ? 0 : .06); const a = introT + 1.2, tall = camera.aspect < 1; camera.position.set(TOWER.x + Math.cos(a) * (tall ? 46 : 42), tall ? 27 : 17, TOWER.z + Math.sin(a) * (tall ? 34 : 27)); camera.lookAt(TOWER.x, tall ? 3 : 7, TOWER.z); sun.position.set(-40, 70, 30); sun.target.position.set(0, 0, 0); }
 let onStart = () => {};
 

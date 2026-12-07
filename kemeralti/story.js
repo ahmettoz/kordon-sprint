@@ -7,6 +7,7 @@ import { HOOKS } from './minigames.js';
 import { PAS, DOCK } from './pasaport.js';
 import { W, setStars } from './chaos.js';
 import { PARK, unlockPark } from './park.js';
+import { MODE } from './mode.js';
 
 let A = null;
 export const STORY = { on: false, i: +(localStorage.getItem('km-hik') || 0) };
@@ -64,7 +65,7 @@ function showGiver() {
   const m = M[STORY.i]; if (!m) return;
   giver.m = m; giver.G = npc(m.shirt, m.hat, m.who.x, m.who.z, m.who.ry); giver.b = beam(m.who.x, m.who.z);
 }
-HOOKS.push(() => { if (STORY.on || !giver.G || curCar()) return null; const m = giver.m; return Math.hypot(H.x - m.who.x, H.z - m.who.z) < 3 ? ['story', TALK_SVG, `${m.who.ad.toLocaleUpperCase('tr')} · KONUŞ`, () => begin(m)] : null; });
+HOOKS.push(() => { if (MODE.exp || STORY.on || !giver.G || curCar()) return null; const m = giver.m; return Math.hypot(H.x - m.who.x, H.z - m.who.z) < 3 ? ['story', TALK_SVG, `${m.who.ad.toLocaleUpperCase('tr')} · KONUŞ`, () => begin(m)] : null; });
 
 let saved = null, cur = null, step = null; export const TGT = { x: 0, z: 0, on: false };
 function begin(m) {

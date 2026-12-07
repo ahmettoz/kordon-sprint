@@ -7,11 +7,16 @@ import './plaza.js';
 import './kordon.js';
 import './alsancak.js';
 import './park.js';
+import './backdrop.js';
+import { MODE } from './mode.js';
+import { initExplore } from './explore.js';
+import { unlockPark } from './park.js';
 import './pasaport.js';
 import { MINI, initMini } from './minigames.js';
 import { initCars } from './cars.js';
 import { initChaos } from './chaos.js';
-import { STORY, TGT, initStory } from './story.js';
+import { STORY, TGT, initStory, giver } from './story.js';
+import { unlockAlsancak } from './alsancak.js';
 import { initMinimap } from './minimap.js';
 import { initTaxi } from './taxi.js';
 import { initGarage } from './garage.js';
@@ -653,6 +658,11 @@ setOnStart(() => {
   const off = offlineIncome(); S.shown = S.tl - off;
   audio(); startAmbient(AC, MASTER); muteBtn.hidden = false; $('wallet').hidden = false; lvEl.hidden = false; money(); walletSub(); lvHud();
   if (U.own) shopBtn.hidden = false;
+  if (MODE.exp) { // keşif: iş, görev, polis baskısı yok; bütün semtler açık
+    openGates(99, false); unlockAlsancak(false); unlockPark(false); MK.G.visible = false; $('obj').hidden = true; initExplore(API);
+    if (giver.G) { giver.G.visible = false; giver.b.visible = false; }
+    setTimeout(() => talk('Rıza Abi', ['Hoş geldin evlat! Bugün acele yok.', 'İzmir\'i gez. Parlayan sarı taşların yanında küçük hikâyeler var.']), 500); return;
+  }
   setTimeout(() => { begin(); if (S.n === 0) talk('Rıza Abi', ['Hoş geldin evlat! Ben Rıza, Kemeraltı\'nın boyozcusu.', 'Bugünden itibaren benim çırağımsın. Gel bakalım tezgâha!']); else if (off) talk('Rıza Abi', [`Hoş geldin ustam! Sen yokken kuryeler ₺${off} kazandı.`]); else talk('Rıza Abi', [U.own ? 'Hoş geldin ustam, dükkân seni bekliyor!' : 'Geldin mi evlat? Hadi iş başına!']); }, 500);
 });
 document.addEventListener('pointerdown', audio, { once: true });
