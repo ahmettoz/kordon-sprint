@@ -10,8 +10,9 @@ const glassM = tm(0x3e4a55), tireM = tm(0x2a2626), hubM = tm(0xdedad2), lightM =
 const G_WHEEL = new THREE.CylinderGeometry(.36, .36, .28, 12).rotateZ(Math.PI / 2), G_HUB = new THREE.CylinderGeometry(.18, .18, .3, 8).rotateZ(Math.PI / 2);
 function part(geo, m, x, y, z, G) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); G.add(o); return o; }
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-function carMesh(col, taxi) {
-  const G = new THREE.Group(), body = tm(taxi ? 0xf2c230 : col);
+const polB = tm(0x2f5d8a), polW = tm(0xf6f6f2), sirR = new THREE.MeshBasicMaterial({ color: 0xff3b3b }), sirB = new THREE.MeshBasicMaterial({ color: 0x3b7bff }), sirOff = tm(0x6b6f75);
+function carMesh(col, taxi, police) {
+  const G = new THREE.Group(), body = police ? polW : tm(taxi ? 0xf2c230 : col);
   part(B(1.86, .62, 4.1), body, 0, .7, 0, G);
   part(B(1.66, .44, 2.1), glassM, 0, 1.22, -.2, G); // cam bant
   part(B(1.7, .14, 2.26), body, 0, 1.5, -.2, G); // tavan
@@ -21,13 +22,14 @@ function carMesh(col, taxi) {
   const wheels = [];
   for (const [x, z] of [[-.88, 1.3], [.88, 1.3], [-.88, -1.3], [.88, -1.3]]) { const w = part(G_WHEEL, tireM, x, .36, z, G); part(G_HUB, hubM, 0, 0, 0, w); wheels.push(w); }
   if (taxi) { part(B(.7, .22, .3), tm(0x2a2420), 0, 1.68, -.2, G); }
+  if (police) { for (const s of [-1, 1]) part(B(.04, .26, 3.6), polB, s * .94, .72, 0, G); part(B(1.88, .1, 1.2), polB, 0, .98, 1.4, G); G.userData.sir = [part(B(.5, .2, .32), sirR, -.3, 1.66, -.2, G), part(B(.5, .2, .32), sirB, .3, 1.66, -.2, G)]; }
   const drv = part(new THREE.SphereGeometry(.2, 10, 8), skinM, -.38, 1.28, -.1, G); // şoför kafası
   inkHull(G, .035);
   G.userData.wheels = wheels; G.userData.drv = drv; return G;
 }
-function addCar(x, z, h, o = {}) {
-  const G = carMesh(o.col ?? pick(COLS), o.taxi); G.position.set(x, 0, z); G.rotation.y = h; scene.add(G);
-  const c = { G, x, z, h, v: 0, steer: 0, traffic: !!o.traffic, s: 0, wait: 0, honk: 0, mine: false };
+export function addCar(x, z, h, o = {}) {
+  const G = carMesh(o.col ?? pick(COLS), o.taxi, o.police); G.position.set(x, 0, z); G.rotation.y = h; scene.add(G);
+  const c = { G, x, z, h, v: 0, steer: 0, traffic: !!o.traffic, police: !!o.police, s: 0, wait: 0, honk: 0, mine: false };
   G.userData.drv.visible = c.traffic; CARS.push(c); return c;
 }
 
@@ -104,7 +106,7 @@ TICKS.push((dt) => {
     c.s += c.v * dt; c.x = x; c.z = z; c.h = h;
     c.G.position.set(x, 0, z); c.G.rotation.y = h; const wr = c.v * dt / .36; for (const w of c.G.userData.wheels) w.rotation.x += wr;
   }
-  for (const c of CARS) if (!c.traffic && c !== cur && Math.abs(c.v) > .05) { // çarpılan park arabası kayar
+  for (const c of CARS) if (!c.traffic && !c.police && c !== cur && Math.abs(c.v) > .05) { // çarpılan park arabası kayar
     c.x += Math.sin(c.hd) * c.v * dt; c.z += Math.cos(c.hd) * c.v * dt; c.v *= Math.exp(-dt * 2.5); if (!walkable(c.x, c.z, .9)) c.v = 0; c.G.position.set(c.x, 0, c.z); }
   // yaya: arabalar içinden geçilmez
   if (!CTRL.car) for (const c of CARS) { const dx = H.x - c.x, dz = H.z - c.z, L = Math.hypot(dx, dz); if (L < 1.7 && L > 1e-4) { H.x = c.x + dx / L * 1.7; H.z = c.z + dz / L * 1.7; } }
@@ -114,9 +116,12 @@ TICKS.push((dt) => {
 const CAR_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-4l2-5h12l2 5v4z"/><circle cx="7.5" cy="16.5" r="1.8" fill="#fff"/><circle cx="16.5" cy="16.5" r="1.8" fill="#fff"/></svg>';
 export function carAct() {
   if (cur) return Math.abs(cur.v) < 2.5 ? ['carout', CAR_SVG, 'ARABADAN İN', exit] : null;
-  let best = null, bd = 3.4; for (const c of CARS) { const d = Math.hypot(H.x - c.x, H.z - c.z); if (d < bd) { bd = d; best = c; } }
+  let best = null, bd = 3.4; for (const c of CARS) { if (c.police) continue; const d = Math.hypot(H.x - c.x, H.z - c.z); if (d < bd) { bd = d; best = c; } }
   return best ? ['car', CAR_SVG, best.traffic ? 'ARABAYI AL' : 'ARABAYA BİN', () => enter(best)] : null;
 }
 export function inCar() { return !!cur; }
+export function curCar() { return cur; }
+export { exit as leaveCar, sirOff };
+export function removeCar(c) { scene.remove(c.G); const i = CARS.indexOf(c); if (i >= 0) CARS.splice(i, 1); }
 export function initCars(api) { A = api; }
 if (location.search.includes('dbg')) window.__cars = { CARS, enter: i => enter(CARS[i]), exit, place: (x, z, h) => { if (cur) { cur.x = x; cur.z = z; cur.h = h; } } };

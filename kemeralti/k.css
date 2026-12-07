@@ -94,3 +94,15 @@ body.intro::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:
 body:not(.intro)::after{opacity:0}
 @media (max-aspect-ratio:1/1){body.intro::after{background:linear-gradient(to top,rgba(27,29,33,.72),rgba(27,29,33,.35) 42%,transparent 62%)}}
 #intro .keys{white-space:nowrap;font-size:11px}
+/* aranma yıldızları + yumruk + yakalandın */
+#wanted{position:absolute;left:50%;transform:translateX(-50%);top:max(66px,calc(env(safe-area-inset-top) + 58px));display:flex;gap:4px;pointer-events:none}
+@media (pointer:coarse){#wanted{top:max(122px,calc(env(safe-area-inset-top) + 116px))}}
+#wanted svg{width:22px;height:22px;fill:rgba(27,29,33,.35);stroke:#fff;stroke-width:1.4;transition:fill .3s}
+#wanted svg.on{fill:#FF5B1F}
+#wanted.blink svg.on{animation:wblink .6s steps(2) infinite}
+@keyframes wblink{50%{fill:rgba(255,255,255,.85)}}
+#punchBtn{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:calc(var(--safe-b) + 170px);width:64px;height:64px;border-radius:50%;border:0;background:rgba(27,29,33,.82);backdrop-filter:blur(8px);display:grid;place-items:center;pointer-events:auto;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+#bust{position:fixed;inset:0;z-index:40;display:grid;place-content:center;text-align:center;background:rgba(27,29,33,.72);color:#fff;pointer-events:none}
+#bust b{font:600 clamp(44px,9vw,96px)/1 Geist,sans-serif;letter-spacing:-.02em}
+#bust small{display:block;margin-top:14px;font:500 13px "Geist Mono",monospace;letter-spacing:.12em;color:#FF5B1F}
+@media (prefers-reduced-motion:reduce){#wanted.blink svg.on{animation:none}}
