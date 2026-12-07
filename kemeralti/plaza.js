@@ -1,6 +1,6 @@
 // Konak meydanı hayatı: güvercin sürüleri (yaklaşınca havalanır), simitçi, mısırcı, balonçu, çınar ağaçları
 import * as THREE from '../js/three.module.min.js';
-import { scene, tm, H, TICKS, SOLIDS, TOWER, rnd, pick, isTouch, inkHull } from './k.js';
+import { scene, tm, H, TICKS, SOLIDS, TOWER, rnd, pick, isTouch, inkHull, mergeStatic } from './k.js';
 
 const G = new THREE.Group(); scene.add(G);
 function bx(w, h, d, m, x, y, z, p = G, ry = 0) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.y = ry; p.add(o); return o; }
@@ -66,9 +66,9 @@ const BAL = new THREE.Group();
 const FLOWER = new THREE.IcosahedronGeometry(.16, 0), FLOWER_M = [tm(0xd96c9a), tm(0xe9c46a), tm(0xf6efe2), tm(0xc96f6f)];
 // ---------- çınar ağaçları: geniş, yuvarlak taç ----------
 {
-  const leaf = [tm(0x9baa6b), tm(0x8b9c5c), tm(0xa9b874)], trunk = tm(0x9c8a72);
+  const leaf = [tm(0x9baa6b), tm(0x8b9c5c), tm(0xa9b874)], trunk = tm(0x9c8a72), TG = new THREE.Group(); scene.add(TG);
   for (const [x, z] of [[-6, -25], [4, -25], [-24, -24], [-40, -18], [-40, 16], [-6, 25], [6, 25]]) {
-    const T = new THREE.Group(); T.position.set(x, 0, z); G.add(T); const s = .9 + rnd() * .3;
+    const T = new THREE.Group(); T.position.set(x, 0, z); TG.add(T); const s = .9 + rnd() * .3;
     cy(.32 * s, .45 * s, 4.5 * s, 8, trunk, 0, 2.25 * s, 0, T);
     for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry((1.6 + rnd() * .8) * s, 0), pick(leaf)); const a = i / 6 * 6.28; b.position.set(Math.cos(a) * 1.6 * s, (5 + rnd() * 1.4) * s, Math.sin(a) * 1.6 * s); b.rotation.set(rnd() * 3, rnd() * 3, 0); T.add(b); }
     const top = new THREE.Mesh(new THREE.IcosahedronGeometry(2.1 * s, 0), pick(leaf)); top.position.y = 6.6 * s; T.add(top);
@@ -78,6 +78,7 @@ const FLOWER = new THREE.IcosahedronGeometry(.16, 0), FLOWER_M = [tm(0xd96c9a), 
     for (let k = 0; k < 14; k++) { const a = k / 14 * 6.28 + rnd() * .2, r = 1.2 + rnd() * .5; const f = new THREE.Mesh(FLOWER, pick(FLOWER_M)); f.position.set(Math.cos(a) * r, .18 + rnd() * .1, Math.sin(a) * r); T.add(f); }
     SOLIDS.push([x, z, 2.1]);
   }
+  mergeStatic(TG); // tek çizim çağrısı/malzeme (telefon)
 }
 
 // ---------- güvercinler: yerde gagalar, yaklaşınca pır diye kalkar ----------

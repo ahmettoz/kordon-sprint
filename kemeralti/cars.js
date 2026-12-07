@@ -2,6 +2,7 @@
 import * as THREE from '../js/three.module.min.js';
 import { scene, tm, H, hero, CTRL, TICKS, SOLIDS, walkable, inkHull, rnd, pick, isTouch } from './k.js';
 import { KORDON } from './kordon.js';
+import { mergeGeometries } from '../js/BufferGeometryUtils.js';
 
 let A = null;
 export const CARS = [];
@@ -11,24 +12,42 @@ const G_WHEEL = new THREE.CylinderGeometry(.36, .36, .28, 12).rotateZ(Math.PI / 
 function part(geo, m, x, y, z, G) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); G.add(o); return o; }
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const polB = tm(0x2f5d8a), polW = tm(0xf6f6f2), sirR = new THREE.MeshBasicMaterial({ color: 0xff3b3b }), sirB = new THREE.MeshBasicMaterial({ color: 0x3b7bff }), sirOff = tm(0x6b6f75);
+// Araba = tek "boyalı" mesh (köşe renkleri) + 4 tekerlek + şoför: ~45 yerine ~8 çizim çağrısı (telefon için)
+const VC = tm(0xffffff, { vertexColors: true }), _c = new THREE.Color();
+function bake(list) {
+  const gs = [], body = [];
+  let v = 0;
+  for (const [geo, col, x, y, z, isBody] of list) {
+    const g = (geo.index ? geo.toNonIndexed() : geo.clone()); g.deleteAttribute('uv'); g.translate(x, y, z);
+    const n = g.attributes.position.count, ca = new Float32Array(n * 3); _c.setHex(col); for (let i = 0; i < n; i++) _c.toArray(ca, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(ca, 3)); if (isBody) body.push([v, n]); v += n; gs.push(g);
+  }
+  const g = mergeGeometries(gs); g.userData.body = body; return g;
+}
+const WHEEL_GEO = (() => { const t = G_WHEEL.clone(), h = G_HUB.clone(); return bake([[t, 0x2a2626, 0, 0, 0], [h, 0xdedad2, 0, 0, 0]]); })();
 export function paintCar(c, col) {
-  const old = c.G.userData.body, nm = tm(col); if (!old || old === nm) return; c.G.traverse(o => { if (o.material === old) o.material = nm; }); c.G.userData.body = nm; c.col = col;
+  const m = c.G.userData.bodyMesh; if (!m || c.police) return; const a = m.geometry.attributes.color; _c.setHex(col);
+  for (const [s, n] of m.geometry.userData.body) for (let i = s; i < s + n; i++) _c.toArray(a.array, i * 3);
+  a.needsUpdate = true; c.col = col;
 }
 function carMesh(col, taxi, police) {
-  const G = new THREE.Group(), body = police ? polW : tm(taxi ? 0xf2c230 : col);
-  part(B(1.86, .62, 4.1), body, 0, .7, 0, G);
-  part(B(1.66, .44, 2.1), glassM, 0, 1.22, -.2, G); // cam bant
-  part(B(1.7, .14, 2.26), body, 0, 1.5, -.2, G); // tavan
-  for (const s of [-1, 1]) { part(B(.12, .46, .12), body, s * .78, 1.22, .82, G); part(B(.12, .46, .12), body, s * .78, 1.22, -1.22, G); }
-  part(B(1.9, .22, .22), bumpM, 0, .46, 2.08, G); part(B(1.9, .22, .22), bumpM, 0, .46, -2.08, G);
-  for (const s of [-1, 1]) { part(B(.42, .16, .06), lightM, s * .6, .78, 2.06, G); part(B(.4, .14, .06), tailM, s * .62, .8, -2.06, G); }
+  const G = new THREE.Group(), bc = police ? 0xf6f6f2 : taxi ? 0xf2c230 : col, L = [];
+  const P = (geo, c, x, y, z, isBody) => L.push([geo, c, x, y, z, isBody]);
+  P(B(1.86, .62, 4.1), bc, 0, .7, 0, 1);
+  P(B(1.66, .44, 2.1), 0x3e4a55, 0, 1.22, -.2); // cam bant
+  P(B(1.7, .14, 2.26), bc, 0, 1.5, -.2, 1); // tavan
+  for (const s of [-1, 1]) { P(B(.12, .46, .12), bc, s * .78, 1.22, .82, 1); P(B(.12, .46, .12), bc, s * .78, 1.22, -1.22, 1); }
+  P(B(1.9, .22, .22), 0x5a5552, 0, .46, 2.08); P(B(1.9, .22, .22), 0x5a5552, 0, .46, -2.08);
+  for (const s of [-1, 1]) { P(B(.42, .16, .06), 0xfff3c4, s * .6, .78, 2.06); P(B(.4, .14, .06), 0xd9534f, s * .62, .8, -2.06); }
+  if (taxi) P(B(.7, .22, .3), 0x2a2420, 0, 1.68, -.2);
+  if (police) { for (const s of [-1, 1]) P(B(.04, .26, 3.6), 0x2f5d8a, s * .94, .72, 0); P(B(1.88, .1, 1.2), 0x2f5d8a, 0, .98, 1.4); }
+  const bm = new THREE.Mesh(bake(L), VC); G.add(bm);
   const wheels = [];
-  for (const [x, z] of [[-.88, 1.3], [.88, 1.3], [-.88, -1.3], [.88, -1.3]]) { const w = part(G_WHEEL, tireM, x, .36, z, G); part(G_HUB, hubM, 0, 0, 0, w); wheels.push(w); }
-  if (taxi) { part(B(.7, .22, .3), tm(0x2a2420), 0, 1.68, -.2, G); }
-  if (police) { for (const s of [-1, 1]) part(B(.04, .26, 3.6), polB, s * .94, .72, 0, G); part(B(1.88, .1, 1.2), polB, 0, .98, 1.4, G); G.userData.sir = [part(B(.5, .2, .32), sirR, -.3, 1.66, -.2, G), part(B(.5, .2, .32), sirB, .3, 1.66, -.2, G)]; }
+  for (const [x, z] of [[-.88, 1.3], [.88, 1.3], [-.88, -1.3], [.88, -1.3]]) { const w = new THREE.Mesh(WHEEL_GEO, VC); w.position.set(x, .36, z); w.userData.ink = 1; G.add(w); wheels.push(w); }
+  if (police) G.userData.sir = [part(B(.5, .2, .32), sirR, -.3, 1.66, -.2, G), part(B(.5, .2, .32), sirB, .3, 1.66, -.2, G)];
   const drv = part(new THREE.SphereGeometry(.2, 10, 8), skinM, -.38, 1.28, -.1, G); // şoför kafası
   inkHull(G, .035);
-  G.userData.wheels = wheels; G.userData.drv = drv; G.userData.body = body; return G;
+  G.userData.wheels = wheels; G.userData.drv = drv; G.userData.bodyMesh = bm; return G;
 }
 export function addCar(x, z, h, o = {}) {
   const G = carMesh(o.col ?? pick(COLS), o.taxi, o.police); G.position.set(x, 0, z); G.rotation.y = h; scene.add(G);
