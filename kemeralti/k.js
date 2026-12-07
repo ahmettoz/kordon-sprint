@@ -52,7 +52,8 @@ const cobbleTex = canvasTex(256, 256, (g, w, h) => {
 cobbleTex.repeat.set(1, 1);
 const plazaTex = canvasTex(256, 256, (g, w, h) => {
   g.fillStyle = '#efe5d4'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#8d9ba4'; g.lineWidth = 5; g.lineCap = 'round'; // Konak usulü dalgalı mozaik, bizim yorumumuz
+  for (let i = 0; i < 900; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(160,140,110,.10)' : 'rgba(255,255,255,.25)'; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 3); }
+  g.strokeStyle = '#a7b3b8'; g.lineWidth = 4.5; g.lineCap = 'round'; // Konak usulü dalgalı mozaik, bizim yorumumuz
   for (let y = 16; y < h; y += 64) { g.beginPath(); for (let x = -10; x <= w + 10; x += 4) g.lineTo(x, y + Math.sin(x / w * Math.PI * 4) * 12); g.stroke(); }
 });
 function facadeTex(wall, kind) {

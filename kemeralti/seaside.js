@@ -107,9 +107,14 @@ const GULLS = [];
   for (let i = 0; i < (isTouch ? 6 : 10); i++) { const g = new THREE.Mesh(wing, gm); g.scale.setScalar(.9 + rnd() * .5); G.add(g); GULLS.push({ g, cx: X0 - 10 - rnd() * 60, cz: -60 + rnd() * 120, r: 8 + rnd() * 20, y: 6 + rnd() * 10, w: (.15 + rnd() * .2) * (rnd() < .5 ? 1 : -1), a: rnd() * 6.28 }); }
 }
 
+// bulutlar: yumuşak beyaz top kümeleri, yavaşça süzülür
+const CLOUDS = []; { const cm = tm(0xffffff), cg = new THREE.IcosahedronGeometry(1, 1);
+  for (let i = 0; i < 9; i++) { const C = new THREE.Group(); const n = 4 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) { const b = new THREE.Mesh(cg, cm); const r = 5 + rnd() * 5; b.scale.set(r * 1.3, r * .75, r); b.position.set((k - n / 2) * 6 + rnd() * 3, rnd() * 2.5, rnd() * 4); C.add(b); }
+    C.position.set(-260 + rnd() * 440, 70 + rnd() * 30, -260 + rnd() * 520); C.rotation.y = rnd() * 3; G.add(C); CLOUDS.push(C); } }
 const tmpV = new THREE.Vector3();
 TICKS.push((dt, t) => {
   seaMat.uniforms.uT.value = t;
+  for (const c of CLOUDS) { c.position.x += dt * 1.2; if (c.position.x > 220) c.position.x = -280; }
   for (const f of FERRIES) { f.t += dt; let z = f.z0 + f.dir * f.v * f.t; if (Math.abs(z) > 300) { f.t = 0; z = f.z0; } f.F.position.set(f.x, -.2 + Math.sin(t * .8 + f.x) * .08, z); f.F.rotation.y = f.dir > 0 ? 0 : Math.PI; f.F.rotation.z = Math.sin(t * .6 + f.x) * .015; }
   for (const b of BOATS) { b.B.position.y = -.55 + Math.sin(t * b.v + b.ph) * .12; b.B.rotation.z = Math.sin(t * b.v * .8 + b.ph) * .08; b.B.rotation.x = Math.sin(t * b.v * .6 + b.ph) * .04; }
   for (const f of FISH) {

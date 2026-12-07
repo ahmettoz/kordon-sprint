@@ -63,6 +63,7 @@ const BAL = new THREE.Group();
   SOLIDS.push([18, 12, .8]);
 }
 
+const FLOWER = new THREE.IcosahedronGeometry(.16, 0), FLOWER_M = [tm(0xd96c9a), tm(0xe9c46a), tm(0xf6efe2), tm(0xc96f6f)];
 // ---------- çınar ağaçları: geniş, yuvarlak taç ----------
 {
   const leaf = [tm(0x9baa6b), tm(0x8b9c5c), tm(0xa9b874)], trunk = tm(0x9c8a72);
@@ -71,7 +72,11 @@ const BAL = new THREE.Group();
     cy(.32 * s, .45 * s, 4.5 * s, 8, trunk, 0, 2.25 * s, 0, T);
     for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry((1.6 + rnd() * .8) * s, 0), pick(leaf)); const a = i / 6 * 6.28; b.position.set(Math.cos(a) * 1.6 * s, (5 + rnd() * 1.4) * s, Math.sin(a) * 1.6 * s); b.rotation.set(rnd() * 3, rnd() * 3, 0); T.add(b); }
     const top = new THREE.Mesh(new THREE.IcosahedronGeometry(2.1 * s, 0), pick(leaf)); top.position.y = 6.6 * s; T.add(top);
-    SOLIDS.push([x, z, .6]);
+    // ağaç dibi: yeşil çimen + çiçekli saksı halkası
+    const gr = new THREE.Mesh(new THREE.CircleGeometry(1.9, 20).rotateX(-Math.PI / 2), tm(0xa9b874)); gr.position.y = .035; T.add(gr);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.9, .16, 6, 24).rotateX(Math.PI / 2), tm(0xd9cbb5)); rim.position.y = .12; T.add(rim);
+    for (let k = 0; k < 14; k++) { const a = k / 14 * 6.28 + rnd() * .2, r = 1.2 + rnd() * .5; const f = new THREE.Mesh(FLOWER, pick(FLOWER_M)); f.position.set(Math.cos(a) * r, .18 + rnd() * .1, Math.sin(a) * r); T.add(f); }
+    SOLIDS.push([x, z, 2.1]);
   }
 }
 
