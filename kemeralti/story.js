@@ -1,6 +1,6 @@
 // Hikâye görevleri: elle yazılmış, karakterli. Dünyada turuncu ışık sütunu = görev veren.
 import * as THREE from '../js/three.module.min.js';
-import { scene, tm, H, CTRL, TICKS, SHOP_SPOTS, inkHull, $, rnd, pick } from './k.js';
+import { scene, tm, H, CTRL, TICKS, SHOP_SPOTS, inkHull, walkable, $, rnd, pick } from './k.js';
 import { CARS, addCar, curCar } from './cars.js';
 import { unlockAlsancak } from './alsancak.js';
 import { HOOKS } from './minigames.js';
@@ -25,6 +25,7 @@ function beam(x, z) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9
 function ringAt(x, z) { const r = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: .8 })); r.position.set(x, .06, z); scene.add(r); return r; }
 
 // ---------- görevler ----------
+const NAIL = { ad: 'Komiser Nail', x: 24, z: -246.5, ry: Math.PI }, MERT = { ad: 'Mert', x: -11.5, z: -392, ry: -Math.PI / 2 };
 const SELIM = { ad: 'Selim Kaptan', x: -41, z: -56, ry: Math.PI / 2 }, DENIZ = { ad: 'Deniz', x: 50, z: -196, ry: 0 };
 const M = [
   { who: SELIM, title: 'Kaptanın kasası', shirt: 0x2f5d8a, hat: 0xf6f6f2,
@@ -32,7 +33,13 @@ const M = [
     start: ramThief, done: ['Helal olsun evlat, kasam geri geldi!', 'Al bu senin. Alsancak\'taki yeğenim Deniz\'e de uğra, işi var.'], pay: 80, xp: 15, after: () => { localStorage.setItem('km-als', '1'); unlockAlsancak(true); A.float('ALSANCAK AÇILDI', H.x, 3, H.z, 'big'); A.unlock(); } },
   { who: DENIZ, title: 'Kahve krizi', shirt: 0xd96c9a, hat: 0,
     intro: ['Selam! Dayım seni çok övdü.', 'Kafenin kahvesi bitti, üç dükkândan paket topla. İki dakikan var, açılış saati!'],
-    start: coffeeRun, done: ['Kurtardın beni! Kokuya bak, mis!', 'Yakında başka işler de var, bekle beni.'], pay: 110, xp: 20 },
+    start: coffeeRun, done: ['Kurtardın beni! Kokuya bak, mis!', 'Komiser Nail seni arıyormuş, ara sokakta bekliyor.'], pay: 110, xp: 20 },
+  { who: NAIL, title: 'Kuyumcu hırsızı', shirt: 0x2f3b45, hat: 0x2f5d8a,
+    intro: ['Bak sen, bizim yaramaz kurye! Ortalığı karıştırmayı iyi biliyorsun.', 'Bir kapkaççı kuyumcudan bilezik kaptı, şuradan kaçıyor! Yakala, bir yumrukla durdur!'],
+    start: chaseThief, done: ['Aferin! Bu sefer kanunun yanındasın.', 'Kordon\'un ucunda Mert diye bir çocuk var, yarışçı. Ona dikkat et!'], pay: 130, xp: 25 },
+  { who: MERT, title: 'Kordon yarışı', shirt: 0x1b1d21, hat: 0xff5b1f,
+    intro: ['Kemeraltı\'nın kuryesi sen misin? Duydum seni.', 'Arabanla buraya gel, Kordon\'dan Alsancak\'a tur atacağız. 80 saniye!'],
+    start: race, done: ['Vay be… Yendin beni. İzmir senin!', 'Pasaport tarafında yeni işler varmış, kulağına gelir.'], pay: 160, xp: 30 },
 ];
 const giver = {}; // aktif görev veren
 function showGiver() {
@@ -40,7 +47,7 @@ function showGiver() {
   const m = M[STORY.i]; if (!m) return;
   giver.m = m; giver.G = npc(m.shirt, m.hat, m.who.x, m.who.z, m.who.ry); giver.b = beam(m.who.x, m.who.z);
 }
-HOOKS.push(() => { if (STORY.on || !giver.G || curCar()) return null; const m = giver.m; return Math.hypot(H.x - m.who.x, H.z - m.who.z) < 3 ? ['story', TALK_SVG, `${m.who.ad.toUpperCase()} · KONUŞ`, () => begin(m)] : null; });
+HOOKS.push(() => { if (STORY.on || !giver.G || curCar()) return null; const m = giver.m; return Math.hypot(H.x - m.who.x, H.z - m.who.z) < 3 ? ['story', TALK_SVG, `${m.who.ad.toLocaleUpperCase('tr')} · KONUŞ`, () => begin(m)] : null; });
 
 let saved = null, cur = null, step = null; export const TGT = { x: 0, z: 0, on: false };
 function begin(m) {
@@ -80,6 +87,44 @@ function coffeeRun() {
     if (n === 3 && Math.hypot(H.x - DENIZ.x, H.z - DENIZ.z) < 4) finish(true);
     if (T <= 0) { for (const k of marks) scene.remove(k.b, k.r); finish(false); } };
 }
+// -- 3: kapkaççıyı yaya kovala, yumrukla (ya da arabayla) durdur, bileziği Nail'e getir
+function chaseThief() {
+  const R = { x: NAIL.x + 10, z: NAIL.z, h: Math.PI / 2, v: 0, G: npc(0x6b4f3a, 0x1b1d21, NAIL.x + 10, NAIL.z, Math.PI / 2), ko: 0, t: 0, ph: 0 }; const b = beam(R.x, R.z); b.scale.set(.5, 1, .5);
+  let bag = null, ring = null, got = false; A.setObj(STAR_SVG, 'Kapkaççıyı yakala'); A.alert();
+  const down = () => { if (R.ko) return; R.ko = 1; A.float('Ahh! Tamam!', R.x, 2.6, R.z, 'big'); A.kick(); A.burstAt(R.x, 1.2, R.z, 24); A.tone(140, 0, .12, 'square', .12, 60);
+    bag = new THREE.Mesh(new THREE.TorusGeometry(.22, .07, 8, 16), tm(0xe9c46a)); bag.position.set(R.x + 1.2, .5, R.z); scene.add(bag); ring = ringAt(bag.position.x, bag.position.z); A.setObj(STAR_SVG, 'Bileziği al'); };
+  const onPunch = e => { const d = e.detail; if (Math.hypot(d.x - R.x, d.z - R.z) < 1.4) { down(); removeEventListener('km-punch', onPunch); } };
+  addEventListener('km-punch', onPunch);
+  step = (dt, t) => { R.t += dt; TGT.on = true;
+    if (!R.ko) { const dx = R.x - H.x, dz = R.z - H.z, d = Math.hypot(dx, dz);
+      if (CTRL.car && H.v > 3 && d < 2.4) { down(); removeEventListener('km-punch', onPunch); }
+      // kaç: oyuncudan uzağa, yürünebilir yönü seç
+      const away = Math.atan2(dx, dz); let best = R.h, bs = -1e9;
+      for (let k = -6; k <= 6; k++) { const a = away + k * .35, px = R.x + Math.sin(a) * 3, pz = R.z + Math.cos(a) * 3; if (!walkable(px, pz, .4)) continue; const sc = -Math.abs(k) * .3 - Math.abs(Math.atan2(Math.sin(a - R.h), Math.cos(a - R.h))) * .8; if (sc > bs) { bs = sc; best = a; } }
+      R.h += Math.atan2(Math.sin(best - R.h), Math.cos(best - R.h)) * Math.min(1, dt * 6);
+      const vmax = d > 30 ? 3 : R.t > 22 ? 4.6 : 6.1; R.v += (vmax - R.v) * Math.min(1, dt * 3);
+      const nx = R.x + Math.sin(R.h) * R.v * dt, nz = R.z + Math.cos(R.h) * R.v * dt; if (walkable(nx, nz, .3)) { R.x = nx; R.z = nz; } else R.h += 1.2 * dt * 4;
+      R.ph += dt * R.v * 2.6; R.G.position.set(R.x, Math.abs(Math.cos(R.ph)) * .08, R.z); R.G.rotation.set(.18, R.h, 0);
+      b.position.set(R.x, 30, R.z); TGT.x = R.x; TGT.z = R.z;
+      if (d > 90) { removeEventListener('km-punch', onPunch); scene.remove(R.G, b); finish(false); } }
+    else { R.G.rotation.x += (-Math.PI / 2 - R.G.rotation.x) * Math.min(1, dt * 10); R.G.position.y = .3; b.visible = false;
+      if (bag && !got) { bag.rotation.y = t * 3; TGT.x = bag.position.x; TGT.z = bag.position.z; if (Math.hypot(H.x - bag.position.x, H.z - bag.position.z) < 2.4) { got = true; scene.remove(bag, ring); A.pick(); A.chime(3); A.setObj(STAR_SVG, 'Bileziği Komiser Nail\'e götür'); giver.b.visible = true; } }
+      if (got) { TGT.x = NAIL.x; TGT.z = NAIL.z; if (R.t > 0 && R.G.parent && Math.hypot(H.x - R.x, H.z - R.z) > 25) scene.remove(R.G); if (Math.hypot(H.x - NAIL.x, H.z - NAIL.z) < 4) { scene.remove(R.G); finish(true); } } } };
+}
+// -- 4: arabayla kontrol noktalı yarış (Kordon → Alsancak → Kordon), 80 sn
+const RACE = [[-22, -330], [-22, -262], [10, -250], [50, -250], [105, -238], [105, -162], [60, -150], [0, -150], [-22, -120], [-22, -50]];
+function race() {
+  let i = -1, T = 80, cd = 0; const gm = new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: .75 }); const gate = new THREE.Mesh(new THREE.TorusGeometry(4.2, .3, 8, 32), gm); scene.add(gate); gate.visible = false;
+  if (!CARS.some(c => !c.traffic && !c.police && Math.hypot(c.x - MERT.x, c.z - MERT.z) < 25)) addCar(-15.4, MERT.z + 9, Math.PI, { col: 0xff5b1f });
+  A.setObj(STAR_SVG, 'Arabaya bin, Mert\'in yanına gel'); TGT.x = MERT.x; TGT.z = MERT.z;
+  const place = () => { const [x, z] = RACE[i], [px, pz] = i ? RACE[i - 1] : [MERT.x - 6, MERT.z]; gate.position.set(x, 4.2, z); gate.rotation.y = Math.atan2(x - px, z - pz); gate.visible = true; TGT.x = x; TGT.z = z; };
+  step = (dt, t) => { TGT.on = true;
+    if (i < 0) { if (CTRL.car && Math.hypot(H.x - MERT.x, H.z - MERT.z) < 12) { cd += dt; if (cd === dt) { A.setObj(STAR_SVG, 'Hazır ol…'); } const k = 3 - Math.floor(cd); if (k !== step.k && k > 0) { step.k = k; A.float(String(k), H.x, 3, H.z, 'big'); A.tick(); } if (cd >= 3) { i = 0; place(); A.float('BAŞLA!', H.x, 3, H.z, 'big'); A.whoosh(); A.chime(4); A.setObj(STAR_SVG, `Kontrol noktası 1/${RACE.length}`); } } else cd = 0; return; }
+    T -= dt; A.meter(`YARIŞ ${Math.ceil(T)} sn`, T / 80); gate.rotation.z = t; gm.opacity = .6 + Math.sin(t * 6) * .2;
+    const [x, z] = RACE[i]; if (Math.hypot(H.x - x, H.z - z) < 6) { i++; A.chime(Math.min(7, i)); A.burstAt(x, 3, z, 26); A.kick();
+      if (i >= RACE.length) { scene.remove(gate); finish(true); return; } place(); A.setObj(STAR_SVG, `Kontrol noktası ${i + 1}/${RACE.length}`); }
+    if (T <= 0) { scene.remove(gate); finish(false); } };
+}
 TICKS.push((dt, t) => { if (!A) return; if (giver.G) { giver.b.material.opacity = .26 + Math.sin(t * 3) * .08; giver.G.rotation.y += Math.atan2(Math.sin(Math.atan2(H.x - giver.m.who.x, H.z - giver.m.who.z) - giver.G.rotation.y), Math.cos(Math.atan2(H.x - giver.m.who.x, H.z - giver.m.who.z) - giver.G.rotation.y)) * Math.min(1, dt * 3); } if (step) { step(dt, t); if (TGT.on) $('oMeta').textContent = Math.round(Math.hypot(H.x - TGT.x, H.z - TGT.z)) + ' m'; } });
 export function initStory(api) { A = api; if (STORY.i >= 1) { localStorage.setItem('km-als', '1'); unlockAlsancak(false); } showGiver(); }
-if (location.search.includes('dbg')) window.__story = { STORY, M, begin: () => begin(M[STORY.i]) };
+if (location.search.includes('dbg')) window.__story = { STORY, M, begin: () => begin(M[STORY.i]), RACE };

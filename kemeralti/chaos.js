@@ -22,7 +22,7 @@ let lastPunch = 0;
 function punch() {
   if (CTRL.car || CTRL.lock || CTRL.bike || performance.now() - lastPunch < 380) return; lastPunch = performance.now(); A.audio();
   CTRL.punchT = .32; A.whoosh();
-  setTimeout(() => { const fx = Math.sin(H.h), fz = Math.cos(H.h); const n = hitPeople(H.x + fx * .95, H.z + fz * .95, 1.05, fx * 5.5, fz * 5.5, 3.6, 'punch', 1);
+  setTimeout(() => { const fx = Math.sin(H.h), fz = Math.cos(H.h); dispatchEvent(new CustomEvent('km-punch', { detail: { x: H.x + fx * .95, z: H.z + fz * .95, fx, fz } })); const n = hitPeople(H.x + fx * .95, H.z + fz * .95, 1.05, fx * 5.5, fz * 5.5, 3.6, 'punch', 1);
     if (n) { A.tone(140, 0, .12, 'square', .12, 60); A.tone(2400, 0, .04, 'square', .04); A.kick(); A.burstAt(H.x + fx * 1.1, 1.4, H.z + fz * 1.1, 10); } }, 110);
 }
 addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat) punch(); });
