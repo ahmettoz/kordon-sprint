@@ -11,6 +11,9 @@ const G_WHEEL = new THREE.CylinderGeometry(.36, .36, .28, 12).rotateZ(Math.PI / 
 function part(geo, m, x, y, z, G) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); G.add(o); return o; }
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const polB = tm(0x2f5d8a), polW = tm(0xf6f6f2), sirR = new THREE.MeshBasicMaterial({ color: 0xff3b3b }), sirB = new THREE.MeshBasicMaterial({ color: 0x3b7bff }), sirOff = tm(0x6b6f75);
+export function paintCar(c, col) {
+  const old = c.G.userData.body, nm = tm(col); if (!old || old === nm) return; c.G.traverse(o => { if (o.material === old) o.material = nm; }); c.G.userData.body = nm; c.col = col;
+}
 function carMesh(col, taxi, police) {
   const G = new THREE.Group(), body = police ? polW : tm(taxi ? 0xf2c230 : col);
   part(B(1.86, .62, 4.1), body, 0, .7, 0, G);
@@ -25,7 +28,7 @@ function carMesh(col, taxi, police) {
   if (police) { for (const s of [-1, 1]) part(B(.04, .26, 3.6), polB, s * .94, .72, 0, G); part(B(1.88, .1, 1.2), polB, 0, .98, 1.4, G); G.userData.sir = [part(B(.5, .2, .32), sirR, -.3, 1.66, -.2, G), part(B(.5, .2, .32), sirB, .3, 1.66, -.2, G)]; }
   const drv = part(new THREE.SphereGeometry(.2, 10, 8), skinM, -.38, 1.28, -.1, G); // şoför kafası
   inkHull(G, .035);
-  G.userData.wheels = wheels; G.userData.drv = drv; return G;
+  G.userData.wheels = wheels; G.userData.drv = drv; G.userData.body = body; return G;
 }
 export function addCar(x, z, h, o = {}) {
   const G = carMesh(o.col ?? pick(COLS), o.taxi, o.police); G.position.set(x, 0, z); G.rotation.y = h; scene.add(G);
@@ -35,7 +38,8 @@ export function addCar(x, z, h, o = {}) {
 
 // ---------- park etmiş arabalar ----------
 const KZ0 = KORDON.z0 + 10, KZ1 = KORDON.z1 - 6;
-addCar(6, -27.5, -Math.PI / 2, { col: 0xff8a5b }); // Konak meydanı: ilk arabamız
+export const MYCAR = addCar(6, -27.5, -Math.PI / 2, { col: +(localStorage.getItem('km-car') || 0xff8a5b) }); MYCAR.mine = true; // Konak meydanı: ilk arabamız (rengi kayıtlı)
+export const CAR_HOOKS = []; // arabadayken eylem butonu (boyahane vb.)
 addCar(-24, -28, Math.PI, { col: 0xa8d5e2 });
 addCar(KORDON.parkE, -52, Math.PI, { taxi: true }); // Kordon girişinde taksi: taksi işi
 for (let z = KZ1 - 14; z > KZ0; z -= 18 + rnd() * 30) addCar(rnd() < .5 ? KORDON.parkW : KORDON.parkE, z, rnd() < .5 ? 0 : Math.PI, { taxi: rnd() < .2 });
@@ -118,6 +122,7 @@ TICKS.push((dt) => {
 // eylem butonu için: arabaya bin / in
 const CAR_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-4l2-5h12l2 5v4z"/><circle cx="7.5" cy="16.5" r="1.8" fill="#fff"/><circle cx="16.5" cy="16.5" r="1.8" fill="#fff"/></svg>';
 export function carAct() {
+  if (cur) { const h = Math.abs(cur.v) < 1.2 && CAR_HOOKS.map(f => f(cur)).find(Boolean); if (h) return h; }
   if (cur) return Math.abs(cur.v) < 2.5 ? ['carout', CAR_SVG, 'ARABADAN İN', exit] : null;
   let best = null, bd = 3.4; for (const c of CARS) { if (c.police) continue; const d = Math.hypot(H.x - c.x, H.z - c.z); if (d < bd) { bd = d; best = c; } }
   return best ? ['car', CAR_SVG, best.traffic ? 'ARABAYI AL' : 'ARABAYA BİN', () => enter(best)] : null;
