@@ -29,7 +29,7 @@ function carMesh(col, taxi, police) {
 }
 export function addCar(x, z, h, o = {}) {
   const G = carMesh(o.col ?? pick(COLS), o.taxi, o.police); G.position.set(x, 0, z); G.rotation.y = h; scene.add(G);
-  const c = { G, x, z, h, v: 0, steer: 0, traffic: !!o.traffic, police: !!o.police, s: 0, wait: 0, honk: 0, mine: false };
+  const c = { G, x, z, h, v: 0, steer: 0, traffic: !!o.traffic, police: !!o.police, taxi: !!o.taxi, s: 0, wait: 0, honk: 0, mine: false };
   G.userData.drv.visible = c.traffic; CARS.push(c); return c;
 }
 
@@ -37,6 +37,7 @@ export function addCar(x, z, h, o = {}) {
 const KZ0 = KORDON.z0 + 10, KZ1 = KORDON.z1 - 6;
 addCar(6, -27.5, -Math.PI / 2, { col: 0xff8a5b }); // Konak meydanı: ilk arabamız
 addCar(-24, -28, Math.PI, { col: 0xa8d5e2 });
+addCar(KORDON.parkE, -52, Math.PI, { taxi: true }); // Kordon girişinde taksi: taksi işi
 for (let z = KZ1 - 14; z > KZ0; z -= 18 + rnd() * 30) addCar(rnd() < .5 ? KORDON.parkW : KORDON.parkE, z, rnd() < .5 ? 0 : Math.PI, { taxi: rnd() < .2 });
 
 // ---------- trafik: Kordon'da iki şeritli döngü (uçlarda U dönüşü) ----------
