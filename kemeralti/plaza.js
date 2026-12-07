@@ -1,6 +1,6 @@
 // Konak meydanı hayatı: güvercin sürüleri (yaklaşınca havalanır), simitçi, mısırcı, balonçu, çınar ağaçları
 import * as THREE from '../js/three.module.min.js';
-import { scene, tm, H, TICKS, SOLIDS, TOWER, rnd, pick, isTouch } from './k.js';
+import { scene, tm, H, TICKS, SOLIDS, TOWER, rnd, pick, isTouch, inkHull } from './k.js';
 
 const G = new THREE.Group(); scene.add(G);
 function bx(w, h, d, m, x, y, z, p = G, ry = 0) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.y = ry; p.add(o); return o; }
@@ -14,7 +14,7 @@ function vendor(R, shirt, x, z, ry, apron = true) {
   const h = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 10), tm(pick([0xe3b48c, 0xd2a27a, 0xf0c9a5]))); h.position.y = 2.13; P.add(h);
   const hair = new THREE.Mesh(new THREE.SphereGeometry(.28, 12, 8, 0, 6.3, 0, 1.3), tm(pick([0x2a2420, 0xbdbdbd, 0x5a4a3e]))); hair.position.y = 2.15; P.add(hair);
   for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.CapsuleGeometry(.1, .42, 3, 8), tm(0x3e5566)); l.position.set(s * .14, .7, 0); P.add(l); const a = new THREE.Mesh(new THREE.CapsuleGeometry(.08, .38, 3, 8), tm(shirt)); a.position.set(s * .4, 1.45, .05); a.rotation.z = s * .15; P.add(a); }
-  return P;
+  inkHull(P, .03); return P;
 }
 
 // ---------- simitçi arabası: kırmızı, camlı, simit dolu ----------

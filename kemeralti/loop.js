@@ -5,7 +5,7 @@ import { startAmbient } from './ambient.js';
 import './seaside.js';
 import './plaza.js';
 import { MINI, initMini } from './minigames.js';
-import { CTRL, CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart } from './k.js';
+import { CTRL, CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart, inkHull } from './k.js';
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 const ACC = 0xff5b1f;
@@ -81,7 +81,7 @@ function makePerson() {
   for (const s of [-1, 1]) mk(new THREE.CapsuleGeometry(.1, .45, 3, 8), tm(0x4a4a55), s * .13, .38, 0);
   const armL = new THREE.Group(); armL.position.set(-.4, 1.3, 0); b.add(armL); const a1 = new THREE.Mesh(new THREE.CapsuleGeometry(.08, .38, 3, 8), shirt); a1.position.y = -.27; armL.add(a1);
   const armR = new THREE.Group(); armR.position.set(.4, 1.3, 0); b.add(armR); const a2 = new THREE.Mesh(new THREE.CapsuleGeometry(.08, .38, 3, 8), shirt); a2.position.y = -.27; armR.add(a2);
-  G.visible = false; scene.add(G);
+  inkHull(G, .032); G.visible = false; scene.add(G);
   return { G, b, armL, armR, torso, hair, shirt: [torso, a1, a2] };
 }
 const CUST = makePerson();
@@ -190,7 +190,7 @@ const ABI = (() => {
   mk(new THREE.SphereGeometry(.32, 14, 8, 0, 6.3, 0, 1.1), tm(0x8a8a8a), 0, 1.84, -.03);
   for (const s of [-1, 1]) { mk(new THREE.CapsuleGeometry(.12, .4, 3, 8), tm(0x4a4a55), s * .17, .35, 0); mk(new THREE.SphereGeometry(.035, 6, 6), tm(0x2a2420), s * .11, 1.82, .28); }
   const arm = s => { const p = new THREE.Group(); p.position.set(s * .5, 1.4, 0); b.add(p); mk(new THREE.CapsuleGeometry(.1, .42, 3, 8), shirt, 0, -.3, 0, p); return p; };
-  const aL = arm(-1), aR = arm(1); scene.add(G); SOLIDS.push([ABI_P.x, ABI_P.z, .5]);
+  const aL = arm(-1), aR = arm(1); inkHull(G, .035); scene.add(G); SOLIDS.push([ABI_P.x, ABI_P.z, .5]);
   return { G, b, aL, aR };
 })();
 // oyuncu dükkânın önünde başlar

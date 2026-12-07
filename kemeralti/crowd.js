@@ -1,6 +1,6 @@
 // Kemeraltı kalabalığı: InstancedMesh ile ucuz, çok sayıda yürüyen insan (7 çizim çağrısı)
 import * as THREE from '../js/three.module.min.js';
-import { walkable, scene, H, STREETS, TOWER, tm, rnd, lerp, isTouch, TICKS } from './k.js';
+import { walkable, scene, H, STREETS, TOWER, tm, rnd, lerp, isTouch, TICKS, inflate, INK_M } from './k.js';
 
 const N = isTouch ? 40 : 72;
 const SHIRTS = [0x6f9fb3, 0xd96c9a, 0x9baa6b, 0xe9c46a, 0xa8d5e2, 0xd08a6a, 0xf6efe2, 0x7b8fa0, 0xc96f6f, 0x8fb39a, 0xb79ac4, 0xe8a87c];
@@ -19,6 +19,11 @@ const legR = part(new THREE.CapsuleGeometry(.1, .42, 3, 8).translate(0, -.31, 0)
 const arm = part(new THREE.CapsuleGeometry(.08, .38, 3, 8).translate(0, -.27, 0), i => P[i].shirt);
 const armR = part(new THREE.CapsuleGeometry(.08, .38, 3, 8).translate(0, -.27, 0), i => P[i].shirt);
 // bazıları alışveriş poşeti taşır
+// mürekkep konturları (arka yüz, dışa şişirilmiş) + gözler
+function hull(src) { const m = new THREE.InstancedMesh(inflate(src.geometry, .03), INK_M, N); m.frustumCulled = false; scene.add(m); return m; }
+const HULLS = [[torso, hull(torso)], [head, hull(head)], [leg, hull(leg)], [legR, hull(legR)], [arm, hull(arm)], [armR, hull(armR)]];
+const eyeG = new THREE.SphereGeometry(.036, 6, 5), eyeM = new THREE.MeshBasicMaterial({ color: 0x2a2420 });
+const eyeL = new THREE.InstancedMesh(eyeG, eyeM, N), eyeR = new THREE.InstancedMesh(eyeG, eyeM, N); eyeL.frustumCulled = eyeR.frustumCulled = false; scene.add(eyeL, eyeR);
 const bag = part(new THREE.BoxGeometry(.24, .3, .1).translate(0, -.62, 0), () => [0xf6efe2, 0xd96c9a, 0xe9c46a][Math.floor(rnd() * 3)]);
 
 // ---------- yollar: meydanda serbest dolaşma, sokaklarda segment boyunca git-gel ----------
@@ -75,10 +80,12 @@ TICKS.push((dt, t) => {
     const sw = moving ? Math.sin(p.ph) * .6 : 0, bob = moving ? Math.abs(Math.cos(p.ph)) * .05 : Math.sin(t * 1.6 + i) * .006;
     RQ.setFromAxisAngle(UP, p.h); ROOT.compose(V.set(p.x, bob, p.z), RQ, S1.set(p.s, p.s, p.s));
     const R = ROOT.clone();
-    setPart(torso, i, R, 0, 1.0, 0, moving ? .06 : 0); setPart(head, i, R, 0, 1.6, 0, 0); setPart(hair, i, R, 0, 1.64, -.02, 0);
+    setPart(torso, i, R, 0, 1.0, 0, moving ? .06 : 0); setPart(head, i, R, 0, 1.6, 0, 0); setPart(eyeL, i, R, -.095, 1.63, .25, 0); setPart(eyeR, i, R, .095, 1.63, .25, 0); setPart(hair, i, R, 0, 1.64, -.02, 0);
     setPart(leg, i, R, -.13, .72, 0, sw); setPart(legR, i, R, .13, .72, 0, -sw);
     setPart(arm, i, R, -.38, 1.3, 0, -sw * .8, -.08); setPart(armR, i, R, .38, 1.3, 0, sw * .8, .08);
     if (p.hasBag) setPart(bag, i, R, .4, 1.3, 0, sw * .8, .08); else { M.makeScale(0, 0, 0); bag.setMatrixAt(i, M); }
   }
+  for (const [src, h] of HULLS) { for (let i = 0; i < N; i++) { src.getMatrixAt(i, M); h.setMatrixAt(i, M); } h.instanceMatrix.needsUpdate = true; }
+  eyeL.instanceMatrix.needsUpdate = eyeR.instanceMatrix.needsUpdate = true;
   for (const m of [torso, head, hair, leg, legR, arm, armR, bag]) m.instanceMatrix.needsUpdate = true;
 });

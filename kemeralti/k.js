@@ -29,7 +29,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbfe0ea);
-scene.fog = new THREE.Fog(0xe7eee6, 70, 260);
+scene.fog = new THREE.Fog(0xe3eef0, 90, 330);
 const camera = new THREE.PerspectiveCamera(55, 1, .3, 900);
 const hemi = new THREE.HemisphereLight(0xf4f1ea, 0xb8a98f, 1.4); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(-40, 70, 30); sun.castShadow = true;
@@ -37,7 +37,7 @@ sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048); Object.ass
 scene.add(sun, sun.target);
 
 // ---------- toon malzemeler (3 ton) ----------
-const GRAD = (() => { const d = new Uint8Array([95, 95, 95, 255, 175, 175, 175, 255, 255, 255, 255, 255]); const t = new THREE.DataTexture(d, 3, 1); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+const GRAD = (() => { const d = new Uint8Array([120, 120, 120, 255, 192, 192, 192, 255, 255, 255, 255, 255]); const t = new THREE.DataTexture(d, 3, 1); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
 const MATS = new Map();
 function tm(color, o = {}) { const k = color + JSON.stringify(Object.keys(o)) + (o.map ? o.map.uuid : ''); if (!o.map && !o.side && MATS.has(k)) return MATS.get(k); const m = new THREE.MeshToonMaterial({ color, gradientMap: GRAD, ...o }); if (!o.map && !o.side) MATS.set(k, m); return m; }
 function canvasTex(w, h, draw, rep = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; }
@@ -293,6 +293,10 @@ function mergeStatic() {
 const WORLD = mergeStatic();
 
 // ---------- karakter: bize ait sevimli kurye (şapka, çanta) ----------
+// mürekkep kontur: arka yüzü dışa itilmiş koyu kopya (karakterlerde kalın Messenger çizgisi)
+const INK_M = new THREE.MeshBasicMaterial({ color: 0x2a2420, side: THREE.BackSide });
+function inflate(geo, w) { const g = geo.clone(); if (!g.attributes.normal) g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * w, p.getY(i) + n.getY(i) * w, p.getZ(i) + n.getZ(i) * w); return g; }
+function inkHull(root, w = .03) { const list = []; root.traverse(o => { if (o.isMesh && !o.userData.ink && !o.isInstancedMesh && o.geometry.attributes.normal && !(o.material && o.material.transparent)) list.push(o); }); for (const o of list) { const h = new THREE.Mesh(inflate(o.geometry, w), INK_M); h.userData.ink = 1; h.raycast = () => {}; o.add(h); } return root; }
 function makeHero() {
   const G = new THREE.Group(), body = new THREE.Group(); G.add(body);
   const skin = tm(0xf0c9a5), shirt = tm(0xff7a3d), pants = tm(0x3e5566), cap = tm(0xd96c9a), bag = tm(0xb98a5e), shoe = tm(0x2a2420);
@@ -313,7 +317,7 @@ function makeHero() {
   scene.add(G);
   return { G, body, legL, legR, armL, armR, head };
 }
-const hero = makeHero();
+const hero = makeHero(); inkHull(hero.G, .035);
 const H = { x: 30, z: 6, h: -Math.PI / 2, v: 0, vx: 0, vz: 0, ph: 0 };
 hero.G.position.set(H.x, 0, H.z);
 
@@ -396,15 +400,19 @@ class InkPass extends ShaderPass {
         vec4 col = texture2D(tDiffuse, vUv); vec2 px = uK / uRes;
         float c = lin(vUv), l = lin(vUv - vec2(px.x, 0.)), r = lin(vUv + vec2(px.x, 0.)), d = lin(vUv - vec2(0., px.y)), u = lin(vUv + vec2(0., px.y));
         float e = (abs(l + r - 2. * c) + abs(u + d - 2. * c)) / c;
-        float k = smoothstep(.02, .05, e) * (1. - smoothstep(80., 260., c));
+        float k = smoothstep(.014, .04, e) * (1. - smoothstep(80., 260., c));
         vec3 ink = vec3(.165, .141, .125) * (.4 + .6 * col.rgb);
-        vec3 o = mix(col.rgb, ink, k);
-        o = mix(o, vec3(.97, .94, .89), .05); // kağıt tonu
+        // renk: gölgeler serin mor-mavi, ışık sıcak; biraz daha doygun (Messenger hissi)
+        vec3 cc = col.rgb; float lum = dot(cc, vec3(.299, .587, .114));
+        cc = mix(vec3(lum), cc, 1.18);
+        cc *= mix(vec3(.80, .84, 1.02), vec3(1.03, 1.0, .95), smoothstep(.18, .7, lum));
+        vec3 o = mix(cc, ink, k);
+        o = mix(o, vec3(.97, .94, .89), .025); // kağıt tonu
         gl_FragColor = vec4(o, col.a);
       }` });
   }
   render(r, w, rb, dt, m) { this.uniforms.tDepth.value = rb.depthTexture; super.render(r, w, rb, dt, m); }
-  setSize(w, h) { this.uniforms.uRes.value.set(w, h); this.uniforms.uK.value = Math.max(1.8, w / 700); }
+  setSize(w, h) { this.uniforms.uRes.value.set(w, h); this.uniforms.uK.value = Math.max(2.4, w / 520); }
 }
 const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: isTouch ? 0 : 2 }); rt.depthTexture = new THREE.DepthTexture(1, 1);
 const composer = new EffectComposer(renderer, rt); composer.renderTarget2.depthTexture = new THREE.DepthTexture(1, 1);
@@ -431,6 +439,6 @@ function loop() {
 { let n = 0; const el = $('lpct'); const iv = setInterval(() => { n = Math.min(100, n + 7 + Math.floor(Math.random() * 9)); el.textContent = String(n).padStart(3, '0'); if (n >= 100) { clearInterval(iv); setTimeout(() => $('load').classList.add('out'), 200); } }, 40); }
 loop();
 
-export { PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
+export { inkHull, inflate, INK_M, PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
 if (DBG) window.__k = { H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render };
 export function setOnStart(f) { onStart = f; }

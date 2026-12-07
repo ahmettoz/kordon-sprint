@@ -1,6 +1,6 @@
 // Konak kıyısı: çizgi film deniz, rıhtım, balıkçılar, vapurlar, yelkenliler, uzak Karşıyaka kıyısı, uçan martılar
 import * as THREE from '../js/three.module.min.js';
-import { scene, tm, PLAZA, TICKS, SOLIDS, rnd, pick, isTouch } from './k.js';
+import { scene, tm, PLAZA, TICKS, SOLIDS, rnd, pick, isTouch, inkHull } from './k.js';
 
 const X0 = PLAZA.x0 - .6; // rıhtım kenarı
 const G = new THREE.Group(); scene.add(G);
@@ -94,7 +94,7 @@ function fisher(z, sit) {
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.02, .04, 4.6, 5).translate(0, 2.3, 0), tm(0x5a4a3e)); pole.rotation.x = .95; rod.add(pole);
   const tipL = new THREE.Vector3(0, Math.cos(.95) * 4.6, Math.sin(.95) * 4.6);
   const lineGeo = new THREE.BufferGeometry().setFromPoints([tipL, tipL.clone().setY(-1)]), line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x2a2420, transparent: true, opacity: .55 })); rod.add(line);
-  const bucket = cy(.2, .16, .35, 10, tm(0xe9c46a), .7, .18, .1, R);
+  const bucket = cy(.2, .16, .35, 10, tm(0xe9c46a), .7, .18, .1, R); inkHull(body, .03);
   SOLIDS.push([X0 + 1.3, z, .8]); FISH.push({ rod, ph: rnd() * 6, bite: 4 + rnd() * 8, jerk: 0, lineGeo, tipL });
 }
 [-27, -19, -8, 7, 18, 26].forEach((z, i) => fisher(z + rnd() * 2, i % 2 === 0));
