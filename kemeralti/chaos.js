@@ -12,7 +12,7 @@ export const W = { heat: 0, stars: 0, unseen: 0, busted: 0 };
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.6l-5.6 3.2 1.3-6.2L3 9.3l6.3-.7z"/></svg>';
 const wanted = document.createElement('div'); wanted.id = 'wanted'; wanted.innerHTML = STAR.repeat(5); wanted.hidden = true;
 function starsHud() { const s = wanted.children; for (let i = 0; i < 5; i++) s[i].classList.toggle('on', i < W.stars); wanted.hidden = W.stars === 0; }
-function setStars(n) { n = Math.max(0, Math.min(5, n)); if (n === W.stars) return; const up = n > W.stars; W.stars = n; starsHud(); if (up) { wanted.animate([{ transform: 'translateX(-50%) scale(1.35)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 450, easing: 'cubic-bezier(.16,1,.3,1)' }); A && A.alert(); } W.unseen = 0; }
+export function setStars(n) { n = Math.max(0, Math.min(5, n)); if (n === W.stars) return; const up = n > W.stars; W.stars = n; starsHud(); if (up) { wanted.animate([{ transform: 'translateX(-50%) scale(1.35)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 450, easing: 'cubic-bezier(.16,1,.3,1)' }); A && A.alert(); } W.unseen = 0; }
 function addHeat(v) { W.heat = Math.min(5.9, W.heat + v); const n = Math.floor(W.heat); if (n > W.stars) setStars(n); }
 
 // ---------- yumruk ----------

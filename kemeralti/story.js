@@ -5,6 +5,7 @@ import { CARS, addCar, curCar } from './cars.js';
 import { unlockAlsancak } from './alsancak.js';
 import { HOOKS } from './minigames.js';
 import { PAS, DOCK } from './pasaport.js';
+import { W, setStars } from './chaos.js';
 
 let A = null;
 export const STORY = { on: false, i: +(localStorage.getItem('km-hik') || 0) };
@@ -28,6 +29,7 @@ function ringAt(x, z) { const r = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1
 // ---------- görevler ----------
 const NAIL = { ad: 'Komiser Nail', x: 24, z: -246.5, ry: Math.PI }, MERT = { ad: 'Mert', x: -11.5, z: -392, ry: -Math.PI / 2 };
 const HASAN = { ad: 'Vapurcu Hasan', x: -53, z: PAS.z + 2.5, ry: Math.PI / 2 }, RIZA_P = { x: 27, z: -24.6 };
+const SELIM2 = { ad: 'Selim Kaptan', x: -71, z: PAS.z - 2.5, ry: -Math.PI / 2 }, CEMAL = { ad: 'Kumrucu Cemal', x: 46, z: -1.5, ry: Math.PI };
 const SELIM = { ad: 'Selim Kaptan', x: -41, z: -56, ry: Math.PI / 2 }, DENIZ = { ad: 'Deniz', x: 50, z: -196, ry: 0 };
 const M = [
   { who: SELIM, title: 'Kaptanın kasası', shirt: 0x2f5d8a, hat: 0xf6f6f2,
@@ -44,7 +46,13 @@ const M = [
     start: race, done: ['Vay be… Yendin beni. İzmir senin!', 'Pasaport iskelesinde Vapurcu Hasan seni arıyor.'], pay: 160, xp: 30 },
   { who: HASAN, title: 'Son vapur', shirt: 0xf6f6f2, hat: 0x2f3b45,
     intro: ['Evlat, vapur birazdan kalkıyor, yolcular aç!', 'Rıza Usta\'dan boyoz tepsisini kap, vapur kalkmadan getir. Çabuk ol!'],
-    start: lastFerry, done: ['Yetiştin! Yolcular dua ediyor sana.', 'Hadi bakalım, düüüüt!'], pay: 140, xp: 25 },
+    start: lastFerry, done: ['Yetiştin! Yolcular dua ediyor sana.', 'Selim Kaptan iskelenin ucunda seni bekliyor, acil dedi.'], pay: 140, xp: 25 },
+  { who: SELIM2, title: 'Bayram kasası', shirt: 0x2f5d8a, hat: 0xf6f6f2,
+    intro: ['Evlat, kaçakçılar bayram için aldığımız havai fişek kasasını çaldı!', 'Alsancak\'ta, arka caddenin ilerisinde yeşil kamyonette. Al kasayı, ama dikkat: polis seni hırsız sanar!', 'Polisi atlat, sonra kasayı buraya, tekneme getir.'],
+    start: escapeRun, done: ['Hah! Bayram kurtuldu evlat!', 'Kemeraltı\'nda Kumrucu Cemal de yardım istiyormuş.'], pay: 180, xp: 35 },
+  { who: CEMAL, title: 'Kumru seferi', shirt: 0xe9c46a, hat: 0xd96c9a,
+    intro: ['Siparişler yağıyor, yetişemiyorum!', 'Beş kumru, beş adres, sırayla. Bisiklet de olur, araba da. 100 saniye, hadi!'],
+    start: kumruRun, done: ['Sen var ya, İzmir\'in en hızlı kuryesisin!', 'Şimdilik bu kadar, yeni işler yakında!'], pay: 150, xp: 30 },
 ];
 export const giver = {}; // aktif görev veren
 function showGiver() {
@@ -137,6 +145,27 @@ function lastFerry() {
     if (!got) { TGT.x = RIZA_P.x; TGT.z = RIZA_P.z; if (Math.hypot(H.x - RIZA_P.x, H.z - RIZA_P.z) < 3.2) { got = true; scene.remove(b, r); A.pick(); A.chime(3); A.burstAt(H.x, 1.5, H.z, 20); A.talk('Rıza Abi', ['Al evlat, sıcak sıcak! Uç!']); A.setObj(STAR_SVG, 'Boyozu iskeleye yetiştir'); giver.b.visible = true; } }
     else { TGT.x = HASAN.x; TGT.z = HASAN.z; if (Math.hypot(H.x - HASAN.x, H.z - HASAN.z) < 4) { finish(true); DOCK.leave = .01; A.tone(150, 0, 1.4, 'sawtooth', .06, 140); A.tone(110, .02, 1.4, 'square', .03, 108); } }
     if (T <= 0) { if (!got) scene.remove(b, r); DOCK.leave = .01; finish(false); } };
+}
+// -- 6: kaçak kasayı al, 3 yıldızla polisi atlat, iskeledeki tekneye götür
+const VAN = { x: 120, z: -342.6 };
+function escapeRun() {
+  if (!escapeRun.van) escapeRun.van = addCar(VAN.x, VAN.z, Math.PI / 2, { col: 0x6e8f4e });
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(.9, .6, .7), tm(0xc95b4a)); crate.position.set(VAN.x - 1, .3, VAN.z - 3.6); scene.add(crate); inkHull(crate, .03); const r = ringAt(crate.position.x, crate.position.z), b = beam(crate.position.x, crate.position.z);
+  let st = 0; A.setObj(STAR_SVG, 'Yeşil kamyonetteki kasayı al'); giver.b.visible = false;
+  step = (dt, t) => { TGT.on = true;
+    if (st === 0) { TGT.x = crate.position.x; TGT.z = crate.position.z; crate.rotation.y = t; if (Math.hypot(H.x - crate.position.x, H.z - crate.position.z) < 2.6) { st = 1; scene.remove(crate, r, b); A.pick(); setStars(3); A.talk('Polis', ['Dur! Kaçak kasa! Yakalayın şunu!']); A.setObj(STAR_SVG, 'Polisi atlat'); } }
+    else if (st === 1) { TGT.on = false; if (W.busted) { finish(false); return; } if (W.stars === 0) { st = 2; A.chime(4); A.float('Atlattın!', H.x, 3, H.z, 'big'); A.setObj(STAR_SVG, 'Kasayı Selim Kaptan\'ın teknesine götür'); giver.b.visible = true; } }
+    else { if (W.busted) { finish(false); return; } TGT.x = SELIM2.x; TGT.z = SELIM2.z; if (W.stars > 0) { st = 1; A.setObj(STAR_SVG, 'Polisi atlat'); giver.b.visible = false; return; } if (Math.hypot(H.x - SELIM2.x, H.z - SELIM2.z) < 4) finish(true); } };
+}
+// -- 7: Konak çevresinde sırayla 5 kumru teslimatı (100 sn)
+const KUMRU = [[44, -6], [80, -4], [12, 24], [-38, -62], [-11, -118]];
+function kumruRun() {
+  let i = 0, T = 100; const r = ringAt(...KUMRU[0]), b = beam(...KUMRU[0]); A.setObj(STAR_SVG, 'Kumru 1/5');
+  step = (dt, t) => { T -= dt; TGT.on = true; A.meter(`KUMRU ${Math.ceil(T)} sn`, T / 100); const [x, z] = KUMRU[Math.min(i, KUMRU.length - 1)]; TGT.x = x; TGT.z = z;
+    if (i < KUMRU.length && Math.hypot(H.x - x, H.z - z) < 3) { i++; A.coin(); A.chime(i); A.burstAt(x, 1.6, z, 22); A.float(`Kumru ${i}/5`, x, 2.6, z, 'small');
+      if (i >= KUMRU.length) { scene.remove(r, b); A.setObj(STAR_SVG, 'Cemal\'e dön'); KUMRU.done = 1; } else { r.position.set(KUMRU[i][0], .06, KUMRU[i][1]); b.position.set(KUMRU[i][0], 30, KUMRU[i][1]); A.setObj(STAR_SVG, `Kumru ${i + 1}/5`); } }
+    if (i >= KUMRU.length) { TGT.x = CEMAL.x; TGT.z = CEMAL.z; giver.b.visible = true; if (Math.hypot(H.x - CEMAL.x, H.z - CEMAL.z) < 4) finish(true); }
+    if (T <= 0) { scene.remove(r, b); finish(false); } };
 }
 TICKS.push((dt, t) => { if (!A) return; if (giver.G) { giver.b.material.opacity = .26 + Math.sin(t * 3) * .08; giver.G.rotation.y += Math.atan2(Math.sin(Math.atan2(H.x - giver.m.who.x, H.z - giver.m.who.z) - giver.G.rotation.y), Math.cos(Math.atan2(H.x - giver.m.who.x, H.z - giver.m.who.z) - giver.G.rotation.y)) * Math.min(1, dt * 3); } if (step) { step(dt, t); if (TGT.on) $('oMeta').textContent = Math.round(Math.hypot(H.x - TGT.x, H.z - TGT.z)) + ' m'; } });
 export function initStory(api) { A = api; if (STORY.i >= 1) { localStorage.setItem('km-als', '1'); unlockAlsancak(false); } showGiver(); }
