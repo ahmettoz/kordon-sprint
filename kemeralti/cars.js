@@ -81,7 +81,7 @@ function drive(dt, ix, iy, keys) {
   let nx = c.x + Math.sin(c.h) * c.v * dt, nz = c.z + Math.cos(c.h) * c.v * dt, hit = 0;
   if (!walkable(nx, nz, .9)) { if (walkable(nx, c.z, .9)) nz = c.z; else if (walkable(c.x, nz, .9)) nx = c.x; else { nx = c.x; nz = c.z; } hit = sp; c.v *= -.25; }
   for (const [sx, sz, r] of SOLIDS) { const dx = nx - sx, dz = nz - sz, L = Math.hypot(dx, dz), R = r + 1.1; if (L < R && L > 1e-4) { nx = sx + dx / L * R; nz = sz + dz / L * R; hit = Math.max(hit, sp); c.v *= .55; } }
-  for (const o of CARS) { if (o === c) continue; const dx = nx - o.x, dz = nz - o.z, L = Math.hypot(dx, dz); if (L < 2.6 && L > 1e-4) { nx = o.x + dx / L * 2.6; nz = o.z + dz / L * 2.6; hit = Math.max(hit, sp); c.v *= .45; o.wait = 2.5; o.honk = .3; if (!o.traffic) { o.v = sp * .5; o.hd = Math.atan2(dx, dz) + Math.PI; } } }
+  for (const o of CARS) { if (o === c) continue; const dx = nx - o.x, dz = nz - o.z, L = Math.hypot(dx, dz); if (L < 2.6 && L > 1e-4) { nx = o.x + dx / L * 2.6; nz = o.z + dz / L * 2.6; hit = Math.max(hit, sp); c.v *= .45; o.wait = 2.5; o.honk = .3; if (sp > 3) dispatchEvent(new CustomEvent('km-ram', { detail: o })); if (!o.traffic) { o.v = sp * .5; o.hd = Math.atan2(dx, dz) + Math.PI; } } }
   if (hit > 4) { shake = Math.min(1, hit / 14); A.kick(); A.tone(90, 0, .18, 'sawtooth', .12, 40); A.burstAt(nx, 1, nz, 8); }
   c.x = nx; c.z = nz; c.G.position.set(c.x, 0, c.z); c.G.rotation.y = c.h; c.G.rotation.z = -c.steer * Math.min(1, sp / 12) * .05; c.G.rotation.x = -(fwd - brk) * .015;
   const wr = c.v * dt / .36; for (const w of c.G.userData.wheels) w.rotation.x += wr;

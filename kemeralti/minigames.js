@@ -6,6 +6,7 @@ import { P as CROWD } from './crowd.js';
 import { carAct, inCar } from './cars.js';
 
 export const MINI = { on: false, kind: null };
+export const HOOKS = []; // diğer modüller (hikâye vb.) eylem ekler
 let A = null, SAVED = null;
 function saveObj() { if (!SAVED) SAVED = { ic: $('oIc').innerHTML, tx: $('oTxt').textContent, hid: $('obj').hidden }; }
 function restoreObj() { if (!SAVED) return; if (SAVED.hid) $('obj').hidden = true; else A.setObj(SAVED.ic, SAVED.tx); SAVED = null; } // loop.js'ten gelen araçlar (para, ses, efekt…)
@@ -95,7 +96,7 @@ TICKS.push((dt, t) => {
     const free = !CTRL.lock && A.free();
     const dCart = Math.hypot(H.x - CART.x, H.z - CART.z), dTray = Math.hypot(H.x - TRAYMAN.x, H.z - TRAYMAN.z), dStand = Math.hypot(H.x - STAND.x, H.z - STAND.z);
     if (CTRL.bike && !A.free()) bikeOff();
-    const ca = carAct(); if (inCar()) { ca ? showAct(...ca) : hideAct(); return; }
+    const ca = (!inCar() && free && HOOKS.map(f => f()).find(Boolean)) || carAct(); if (inCar()) { ca ? showAct(...ca) : hideAct(); return; }
     if (CTRL.bike) { if (free && dStand < 4.5) showAct('race', FLAG_SVG, RC.best ? `ÇARŞI TURU · ${RC.best} sn` : 'ÇARŞI TURU', startRace); else if (dStand < 4.5 || !free) hideAct(); else if (H.v < .5) showAct('off', BIKE_SVG, 'İN', bikeOff); else hideAct(); }
     else if (free && ca) showAct(...ca);
     else if (free && dStand < 4) showAct('bike', BIKE_SVG, 'BİSİKLETE BİN', bikeOn);

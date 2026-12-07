@@ -103,7 +103,7 @@ function segDist(px, pz, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, t =
 // büyük bölgeler (Kordon, ileride Alsancak): dikdörtgen yürünebilir/sürülebilir alanlar
 const ZONES = [{ n: 'Kordon', x0: PLAZA.x0, x1: -8, z0: -420, z1: PLAZA.z0 + 2 }];
 function walkable(x, z, m = .35) {
-  for (const r of ZONES) if (x > r.x0 + m && x < r.x1 - m && z > r.z0 + m && z < r.z1 - m) return true;
+  for (const r of ZONES) if (!r.locked && x > r.x0 + m && x < r.x1 - m && z > r.z0 + m && z < r.z1 - m) return true;
   if (x > PLAZA.x0 + m && x < PLAZA.x1 + 2 && z > PLAZA.z0 + m && z < PLAZA.z1 - m) return true;
   for (const c of COURTS) if (Math.abs(x - c.x) < c.hw - m && Math.abs(z - c.z) < c.hw - m) return true;
   for (const s of STREETS) for (let i = 0; i < s.p.length - 1; i++) if (segDist(x, z, ...s.p[i], ...s.p[i + 1]) < s.w / 2 - m) return true;
@@ -222,8 +222,8 @@ function facadeDetail(G, w, d, h, fz, fi) {
   if (drnd() < .45) { const ax = (drnd() - .5) * w * .6, az = (drnd() - .5) * d * .5; cyl(.04, .04, 2.2, 5, ANT_M, ax, h + 1.1, az, G); box(1.1, .05, .05, ANT_M, ax, h + 1.8, az, 0, G); box(.8, .05, .05, ANT_M, ax, h + 1.45, az, 0, G); }
   if (drnd() < .3) { const dsh = addMesh(G_DISH, AC_M, (drnd() - .5) * w * .5, h + .7, fz - .6, 0, G); dsh.rotation.x = 1.9; }
 }
-function building(x, z, ry, w, d, h, shopI) {
-  const G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = ry; STAT.add(G);
+function building(x, z, ry, w, d, h, shopI, parent = STAT) {
+  const G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = ry; parent.add(G);
   const fi = Math.floor(rnd() * FACADES.length), fm = FACADES[fi]; const b = box(w, h, d, [fm, fm, parM, parM, fm, fm], 0, h / 2, 0, 0, G);
   // çatı: kiremit (eğimli) ya da düz + korkuluk
   if (rnd() < .55) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.01, Math.hypot(w, d) / 2 * 1.02, 1.8, 4, 1).rotateY(Math.PI / 4).scale(w / Math.hypot(w, d) * 1.42, 1, d / Math.hypot(w, d) * 1.42), roofM); r.position.y = h + .9; G.add(r); }
@@ -470,6 +470,6 @@ function loop() {
 { let n = 0; const el = $('lpct'); const iv = setInterval(() => { n = Math.min(100, n + 7 + Math.floor(Math.random() * 9)); el.textContent = String(n).padStart(3, '0'); if (n >= 100) { clearInterval(iv); setTimeout(() => $('load').classList.add('out'), 200); } }, 40); }
 loop();
 
-export { ZONES, palm, mergeStatic, keys, inkHull, inflate, INK_M, PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
+export { ZONES, building, palm, mergeStatic, keys, inkHull, inflate, INK_M, PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
 if (DBG) window.__k = { H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render };
 export function setOnStart(f) { onStart = f; }

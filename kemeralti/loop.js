@@ -5,9 +5,11 @@ import { startAmbient } from './ambient.js';
 import './seaside.js';
 import './plaza.js';
 import './kordon.js';
+import './alsancak.js';
 import { MINI, initMini } from './minigames.js';
 import { initCars } from './cars.js';
 import { initChaos } from './chaos.js';
+import { STORY, TGT, initStory } from './story.js';
 import { CTRL, CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart, inkHull } from './k.js';
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -422,7 +424,7 @@ function failCay() {
   tone(300, 0, .3, 'sawtooth', .06, 150); talk('Rıza Abi', ['Eyvah, tepsi bomboş kaldı! Gel yenisini doldurayım.']); setObj(ABI_SVG, 'Yeni tepsi al');
 }
 function jobTick(dt, t) {
-  const j = S.job; if (!j || S.stage === 2 || S.leg !== 1 || MINI.on) return;
+  const j = S.job; if (!j || S.stage === 2 || S.leg !== 1 || MINI.on || STORY.on) return;
   if (j.mode === 'sicak') { j.heat = Math.max(0, j.heat - dt / j.T); meterSet(j.heat > 0 ? 'SICAK' : 'SOĞUDU', j.heat); HAND.material = tm(j.heat > .5 ? 0xe9c46a : j.heat > 0 ? 0xd9c08a : 0xc9c3b0); if (j.heat > 0 && rnd() < dt * 8) steam(); }
   if (j.mode === 'cay') {
     const turn = Math.abs(wrapA(H.h - j.lh)) / Math.max(dt, .001); j.lh = H.h;
@@ -607,6 +609,7 @@ TICKS.push((dt, t) => {
   fovKick = Math.max(0, fovKick - dt * 2.2); const baseF = camera.aspect < 1 ? 68 : 55; camera.fov = baseF - Math.sin(fovKick * Math.PI) * 3; camera.updateProjectionMatrix();
   { const dx = H.x - ABI_P.x, dz = H.z - ABI_P.z; ABI.G.rotation.y = lerp(ABI.G.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-dt * 4)); ABI.b.scale.y = 1 + Math.sin(t * 2) * .015; abiWave = Math.max(0, abiWave - dt); const callMe = S.job && S.stage < 2 && (leg().kind === 'abi' || leg().kind === 'abiEnd' || leg().abi) && Math.hypot(dx, dz) < 14; ABI.aR.rotation.z = abiWave > 0 || callMe ? 2.4 + Math.sin(t * 8) * .35 : lerp(ABI.aR.rotation.z, .1, .1); }
   shiftTick(dt, t); ustaTick(dt, t);
+  if (STORY.on) { const dx = TGT.x - H.x, dz = TGT.z - H.z, d = Math.hypot(dx, dz); ARROW.visible = TGT.on && d > 6; if (ARROW.visible) { const a = Math.atan2(dx, dz), r = CTRL.car ? 3.4 : 1.6; ARROW.position.set(H.x + Math.sin(a) * r, .08, H.z + Math.cos(a) * r); ARROW.rotation.y = a + Math.PI; ARROW.material.opacity = .55 + Math.sin(t * 5) * .2; } return; }
   if (MINI.on) return;
   if (!S.job || S.stage === 3) return;
   jobTick(dt, t);
@@ -639,7 +642,7 @@ const API = ({
   coo: () => { for (let i = 0; i < 3; i++) tone(420 - i * 40, i * .16, .14, 'sine', .07, 330 - i * 30); },
   sale: c => { const b = 660 * Math.pow(1.26, c - 1); tone(b, 0, .1, 'triangle', .1); tone(b * 1.5, .07, .16, 'triangle', .09); },
 });
-initMini(API); initCars({ ...API, ctx: () => [AC, MASTER] }); initChaos({ ...API, ctx: () => [AC, MASTER] });
+initMini(API); initCars({ ...API, ctx: () => [AC, MASTER] }); initChaos({ ...API, ctx: () => [AC, MASTER] }); initStory(API);
 openGates(lvOf(S.xp).lv, false); initCrowd(GATES);
 setOnStart(() => {
   const off = offlineIncome(); S.shown = S.tl - off;

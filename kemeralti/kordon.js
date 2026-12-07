@@ -66,7 +66,10 @@ function kblock(zc, w, h) {
   CAMBOX.push({ x, z: zc, ry: -Math.PI / 2, hw: w / 2, hd: d / 2 + 1.4, h: h + 1 });
 }
 // sokak araları (ileride Alsancak'a açılır)
-for (let z = Z1 - 12; z > Z0 + 12;) { const w = 14 + rnd() * 8, h = 16 + Math.floor(rnd() * 3) * 3 + (rnd() < .2 ? 6 : 0); if (z - w < Z0 + 8) break; kblock(z - w / 2, w, h); z -= w + (rnd() < .3 ? 9 : .4); }
+export const CROSS = [-150, -250, -345]; // Alsancak'a açılan ara sokaklar (genişlik 9)
+for (let z = Z1 - 12; z > Z0 + 12;) { const w = 14 + rnd() * 8, h = 16 + Math.floor(rnd() * 3) * 3 + (rnd() < .2 ? 6 : 0); if (z - w < Z0 + 8) break;
+  const cs = CROSS.find(c => z > c - 4.5 && z - w < c + 4.5); if (cs !== undefined) { if (z - (cs + 4.6) > 6) kblock(z - (z - cs - 4.6) / 2, z - cs - 4.6, h); z = cs - 4.6; continue; }
+  kblock(z - w / 2, w, h); z -= w + (rnd() < .3 ? 9 : .4); }
 
 // ---------- kafe şemsiyeleri (kaldırımda) ----------
 const umbM = [tm(0xf6efe4), tm(0xff8a5b), tm(0x9baa6b)];
