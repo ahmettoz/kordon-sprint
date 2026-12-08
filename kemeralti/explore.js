@@ -1,6 +1,7 @@
 // Keşif noktaları: parlayan küçük işaretler; yanına gelince İzmir'den kısa bir hikâye açılır, deftere yazılır.
 import * as THREE from '../js/three.module.min.js';
-import { scene, H, TICKS, TOWER, $ } from './k.js';
+import * as K from './k.js';
+import { scene, H, TICKS, TOWER, $, CTRL } from './k.js';
 import { MODE, setMode } from './mode.js';
 
 let A = null;
@@ -42,7 +43,8 @@ const btn = document.createElement('button'); btn.id = 'kesBtn'; btn.hidden = tr
 const sh = document.createElement('div'); sh.id = 'kesSh'; sh.hidden = true; $('hud').appendChild(sh);
 function ui() {
   btn.innerHTML = `<i>✦</i>KEŞİF ${got.size}/${SPOTS.length}`;
-  sh.innerHTML = `<small>DEFTER · İZMİR'DEN HİKÂYELER</small><div class="ls">` + SPOTS.map(s => got.has(s.id) ? `<p>${s.t}<span>${s.s[0]}</span></p>` : `<p class="no">? ? ?</p>`).join('') + `</div><button id="kesMode">${MODE.exp ? 'Oyun moduna geç' : 'Keşif moduna geç'}</button>`;
+  sh.innerHTML = `<small>DEFTER · İZMİR'DEN HİKÂYELER</small><div class="ls">` + SPOTS.map(s => got.has(s.id) ? `<p>${s.t}<span>${s.s[0]}</span></p>` : `<p class="no">? ? ?</p>`).join('') + `</div>${got.size === SPOTS.length ? '<button id="kesCard">Kartpostalı aç</button>' : ''}<button id="kesMode">${MODE.exp ? 'Oyun moduna geç' : 'Keşif moduna geç'}</button>`;
+  const kc = sh.querySelector('#kesCard'); if (kc) kc.onclick = () => { sh.hidden = true; finale(); };
   sh.querySelector('#kesMode').onclick = () => { setMode(!MODE.exp); location.reload(); };
 }
 btn.onclick = () => { sh.hidden = !sh.hidden; A && A.tick(); };
@@ -53,7 +55,34 @@ TICKS.push((dt, t) => {
     if (Math.hypot(H.x - s.x, H.z - s.z) < 3.2) { got.add(s.id); localStorage.setItem('km-kesif', JSON.stringify([...got])); scene.remove(s.G); s.G = null;
       A.talk(s.t, s.s); A.chime(got.size % 7); A.burstAt(s.x, 1.6, s.z, 30); A.float(`✦ ${s.t}`, s.x, 3, s.z, 'big');
       ui(); btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
-      if (got.size === SPOTS.length) setTimeout(() => A.talk('Defter', ['Bütün hikâyeleri topladın. İzmir artık senin şehrin!']), 5200); } }
+      if (got.size === SPOTS.length) setTimeout(() => { A.talk('Defter', ['Bütün hikâyeleri topladın. İzmir artık senin şehrin!']); setTimeout(finale, 3800); }, 5200); } }
 });
+// final: kamera körfezin üstüne süzülür, sonra kartpostal açılır
+const FIN = { on: false, t: 0 }, P0 = new THREE.Vector3(), P1 = new THREE.Vector3(-6, 28, 22), L1 = new THREE.Vector3(-62, 0, -130);
+const card = document.createElement('div'); card.id = 'kCard'; card.hidden = true; document.body.appendChild(card);
+const css2 = document.createElement('style'); css2.textContent = `#kCard{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(20,18,16,.35);backdrop-filter:blur(2px);animation:kcIn .8s cubic-bezier(.16,1,.3,1)}
+#kCard .pc{width:min(560px,calc(100vw - 28px));background:#fbf7f0;color:#1b1d21;border-radius:18px;padding:12px 12px 16px;box-shadow:0 30px 80px rgba(0,0,0,.35);transform:rotate(-1.5deg)}
+#kCard img{width:100%;border-radius:10px;display:block;aspect-ratio:16/10;object-fit:cover}#kCard h3{font:500 26px Geist,sans-serif;letter-spacing:-.02em;margin:12px 4px 2px}
+#kCard small{display:block;font:500 11px "Geist Mono",monospace;letter-spacing:.1em;color:#7a6f63;margin:0 4px 12px;text-transform:uppercase}#kCard .row{display:flex;gap:8px}
+#kCard button{flex:1;border:0;border-radius:999px;padding:12px;font:500 14px Geist,sans-serif;cursor:pointer;background:#1b1d21;color:#fff}#kCard button.acc{background:#ff5b1f}
+@keyframes kcIn{from{opacity:0;transform:translateY(30px) scale(.96)}}body.fin #hud{opacity:0;transition:opacity .6s}`; document.head.appendChild(css2);
+function finale() {
+  if (FIN.on) return; FIN.on = true; FIN.t = 0; CTRL.lock = true; P0.set(H.x, 4, H.z + 6); CTRL.cam = { pos: P0.clone(), look: new THREE.Vector3(H.x, 1.2, H.z) };
+  document.body.classList.add('fin'); [523, 659, 784, 1047].forEach((f, i) => A.tone(f, i * .28, 1.6, 'sine', .05));
+}
+function showCard() {
+  const url = K.snap(); card.innerHTML = `<div class="pc"><img src="${url}" alt="İzmir körfezi"><h3>İzmir'den sevgiler</h3><small>${SPOTS.length} hikâye · Konak'tan Kültürpark'a</small><div class="row"><button class="acc" id="kcDl">Kartı indir</button><button id="kcGo">Gezmeye devam</button></div></div>`;
+  card.hidden = false;
+  card.querySelector('#kcDl').onclick = () => dl(url);
+  card.querySelector('#kcGo').onclick = () => { card.hidden = true; FIN.on = false; CTRL.lock = false; CTRL.cam = null; document.body.classList.remove('fin'); A.tick(); };
+}
+function dl(url) {
+  const im = new Image(); im.onload = () => { const W = 1600, Hh = 1000, c = document.createElement('canvas'); c.width = W; c.height = Hh + 190; const x = c.getContext('2d');
+    x.fillStyle = '#fbf7f0'; x.fillRect(0, 0, c.width, c.height); const r = Math.max(W / im.width, Hh / im.height), w = im.width * r, h = im.height * r; x.save(); x.beginPath(); x.rect(30, 30, W - 60, Hh - 60); x.clip(); x.drawImage(im, (W - w) / 2, (Hh - h) / 2, w, h); x.restore();
+    x.fillStyle = '#1b1d21'; x.font = '500 64px Geist, sans-serif'; x.fillText("İzmir'den sevgiler", 40, Hh + 60); x.fillStyle = '#7a6f63'; x.font = '500 26px "Geist Mono", monospace'; x.fillText(`${SPOTS.length} HİKÂYE · KONAK'TAN KÜLTÜRPARK'A · KEMERALTI`, 42, Hh + 120);
+    const a = document.createElement('a'); a.download = 'izmir-kartpostal.png'; a.href = c.toDataURL('image/png'); a.click(); }; im.src = url;
+}
+TICKS.push(dt => { if (!FIN.on || !card.hidden) return; FIN.t += dt; const k = Math.min(1, FIN.t / 7), e = 1 - Math.pow(1 - k, 3);
+  CTRL.cam.pos.lerpVectors(P0, P1, e); CTRL.cam.look.set(H.x, 1.2, H.z).lerp(L1, e); if (FIN.t > 8.2) showCard(); });
 export function initExplore(api) { A = api; ui(); btn.hidden = false; }
-if (location.search.includes('dbg')) window.__exp = { SPOTS, got };
+if (location.search.includes('dbg')) window.__exp = { SPOTS, got, finale };
