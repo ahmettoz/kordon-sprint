@@ -10,6 +10,7 @@ import './park.js';
 import './backdrop.js';
 import { MODE } from './mode.js';
 import { initExplore } from './explore.js';
+import { initMoments } from './moments.js';
 import { unlockPark } from './park.js';
 import './pasaport.js';
 import { MINI, initMini } from './minigames.js';
@@ -652,7 +653,7 @@ const API = ({
   coo: () => { for (let i = 0; i < 3; i++) tone(420 - i * 40, i * .16, .14, 'sine', .07, 330 - i * 30); },
   sale: c => { const b = 660 * Math.pow(1.26, c - 1); tone(b, 0, .1, 'triangle', .1); tone(b * 1.5, .07, .16, 'triangle', .09); },
 });
-initMini(API); initCars({ ...API, ctx: () => [AC, MASTER] }); initChaos({ ...API, ctx: () => [AC, MASTER] }); initStory(API); initTaxi(API); initGarage(API); initMinimap(); window.__jobPos = () => (MK.G.visible ? MK.G.position : null);
+initMini(API); initCars({ ...API, ctx: () => [AC, MASTER] }); initChaos({ ...API, ctx: () => [AC, MASTER] }); initStory(API); initTaxi(API); initGarage(API); initMoments(API); initMinimap(); window.__jobPos = () => (MK.G.visible ? MK.G.position : null);
 openGates(lvOf(S.xp).lv, false); initCrowd(GATES);
 setOnStart(() => {
   const off = offlineIncome(); S.shown = S.tl - off;
