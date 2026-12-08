@@ -11,6 +11,7 @@ import './backdrop.js';
 import { MODE } from './mode.js';
 import { initKorfez } from './korfez.js';
 import { initIkna } from './ikna.js';
+import { initFauna } from './fauna.js';
 import { initExplore } from './explore.js';
 import { initMoments } from './moments.js';
 import './tod.js';
@@ -666,7 +667,7 @@ setOnStart(() => {
   audio(); startAmbient(AC, MASTER); muteBtn.hidden = false; $('wallet').hidden = false; lvEl.hidden = false; money(); walletSub(); lvHud();
   if (U.own) shopBtn.hidden = false;
   if (MODE.exp) { // keşif: iş, görev, polis baskısı yok; bütün semtler açık
-    document.body.classList.add('exp'); openGates(99, false); unlockAlsancak(false); unlockPark(false); MK.G.visible = false; $('obj').hidden = true; initExplore(API); initKorfez(API); initIkna(API);
+    document.body.classList.add('exp'); openGates(99, false); unlockAlsancak(false); unlockPark(false); MK.G.visible = false; $('obj').hidden = true; initExplore(API); initKorfez(API); initIkna(API); initFauna(API);
     if (giver.G) { giver.G.visible = false; giver.b.visible = false; }
     setTimeout(() => talk('Rıza Abi', ['Hoş geldin evlat! Bugün acele yok.', 'İzmir\'i gez. Parlayan sarı taşların yanında küçük hikâyeler var.']), 500); return;
   }

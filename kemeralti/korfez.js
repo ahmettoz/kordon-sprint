@@ -38,12 +38,12 @@ const IMs = GEOS.map(g => { const m = new THREE.InstancedMesh(g, new THREE.MeshT
   IMs[k].setColorAt(i, c.setHex(COLS[(i * 7) % COLS.length])); TR.push(t); } }
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), zero = new THREE.Vector3(0, 0, 0);
 function place(t, time) {
-  if (!t.alive && t.fly <= 0) { m4.compose(v.set(0, -50, 0), q, zero); IMs[t.k].setMatrixAt(t.i, m4); return; }
+  if ((!t.alive || KZ.shown > .985) && t.fly <= 0) { m4.compose(v.set(0, -50, 0), q, zero); IMs[t.k].setMatrixAt(t.i, m4); return; }
   let x = t.x + Math.sin(time * .3 + t.r) * .3, y = -.82 + Math.sin(time * 1.4 + t.r) * .06, z = t.z + Math.cos(time * .25 + t.r) * .3, s = 1;
   if (t.fly > 0) { const k = 1 - t.fly / .55; x += (H.x - x) * k; z += (H.z - z) * k; y += Math.sin(k * Math.PI) * 2.2 + k * 1; s = 1 - k * .8; }
   e.set(Math.sin(time + t.r) * .2, t.r + time * .1, 0); q.setFromEuler(e); m4.compose(v.set(x, y, z), q, one.clone().multiplyScalar(s)); IMs[t.k].setMatrixAt(t.i, m4);
 }
-function nearest() { let b = null, bd = 9; if (H.x > QX + 3.2) return null; for (const t of TR) { if (!t.alive) continue; const d = Math.hypot(t.x - H.x, t.z - H.z); if (d < bd) { bd = d; b = t; } } return b; }
+function nearest() { let b = null, bd = 9; if (H.x > QX + 3.2 || KZ.clean >= 1) return null; for (const t of TR) { if (!t.alive) continue; const d = Math.hypot(t.x - H.x, t.z - H.z); if (d < bd) { bd = d; b = t; } } return b; }
 const NET_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 21l8-8"/><circle cx="15" cy="9" r="5.5"/><path d="M11.5 5.5l7 7M12 11l5-5"/></svg>';
 function scoop() { const t = nearest(); if (!t) return; t.alive = false; t.fly = .55; got.add(t.i); localStorage.setItem('km-cop', JSON.stringify([...got]));
   A.whoosh(); setTimeout(() => { A.plop && A.plop(); A.burstAt(H.x, 1.4, H.z, 14); }, 450); addClean(.01, H.x, H.z); A.tick(); }
