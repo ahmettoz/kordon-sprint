@@ -8,16 +8,16 @@ function bx(w, h, d, m, x, y, z, p = G, ry = 0) { const o = new THREE.Mesh(new T
 function cy(rt, rb, h, s, m, x, y, z, p = G) { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, s), m); o.position.set(x, y, z); p.add(o); return o; }
 
 // ---------- deniz: kıyıda açık turkuaz, açıkta koyu mavi; kayan dalga çizgileri + kıyı köpüğü ----------
-const seaMat = new THREE.ShaderMaterial({
+export const seaMat = new THREE.ShaderMaterial({
   fog: true,
-  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uX0: { value: X0 }, uWarm: { value: 0 } }]),
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uX0: { value: X0 }, uWarm: { value: 0 }, uDirty: { value: 1 } }]),
   vertexShader: `varying vec3 vW; uniform float uT;
     #include <fog_pars_vertex>
     void main(){ vec3 p = position; vec4 w = modelMatrix * vec4(p,1.); w.y += sin(w.x*.08+uT*.9)*.08 + sin(w.z*.11-uT*.7)*.06; vW = w.xyz;
       vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`,
-  fragmentShader: `varying vec3 vW; uniform float uT; uniform float uX0; uniform float uWarm;
+  fragmentShader: `varying vec3 vW; uniform float uT; uniform float uX0; uniform float uWarm; uniform float uDirty;
     #include <fog_pars_fragment>
     void main(){ float d = uX0 - vW.x; // kıyıdan uzaklık
       vec3 near = vec3(.49,.80,.84), far = vec3(.27,.58,.72), deep = vec3(.22,.48,.64);
@@ -30,6 +30,11 @@ const seaMat = new THREE.ShaderMaterial({
       // kıyıda köpük şeridi
       float foam = 1. - smoothstep(.0, 1.6 + sin(vW.z*.7+uT*2.)*.5, d);
       c = mix(c, vec3(.97,.98,.96), foam*.85);
+      // kirli körfez: bulanık zeytin-kahve su, köpük yerine sarımsı kir lekeleri
+      float n = sin(vW.x*.13+uT*.15)*sin(vW.z*.09-uT*.1) + sin(vW.x*.31+vW.z*.21)*.5;
+      vec3 murk = mix(vec3(.44,.47,.33), vec3(.36,.40,.30), smoothstep(10., 120., d));
+      murk = mix(murk, vec3(.55,.52,.36), smoothstep(.55, .9, n) * .6);
+      c = mix(c, murk + line * .05, uDirty * .9);
       c = mix(c, c * vec3(1.18, .98, .86) + vec3(.06, .02, .0), uWarm * .8); // gün batımında sıcak deniz
       gl_FragColor = vec4(c, 1.);
       #include <fog_fragment>
