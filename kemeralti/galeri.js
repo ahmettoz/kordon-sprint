@@ -1,9 +1,9 @@
 // Oto galeri (Kordon girişi): körfez işleri + görevlerden kazandığın parayla araba al. Aldığın araba "senin araban" olur.
 import * as THREE from '../js/three.module.min.js';
-import { scene, tm, H, TICKS, $ } from './k.js';
+import { scene, tm, H, TICKS, $, CTRL, walkable } from './k.js';
 import { KORDON } from './kordon.js';
 import { addCar, setMyCar, enterCar, inCar, MYCAR, TYPES } from './cars.js';
-import { HOOKS } from './minigames.js';
+import { HOOKS, MINI, dropBike } from './minigames.js';
 
 let A = null;
 const X = KORDON.parkE, SIGN = { x: -11.2, z: -43 };
@@ -97,5 +97,43 @@ TICKS.push(dt => {
   if (!localStorage.getItem('km-galhint') && A.money() >= 120 && A.free() && !inCar()) { localStorage.setItem('km-galhint', 1); A.talk('Rıza Abi', ['Paran birikiyor! Kordon girişindeki Oto Galeri\'den araba alabilirsin.']); }
 });
 addEventListener('keydown', e => { if (open && e.code === 'Escape') close(); });
+// ---------- arabamı çağır: G tuşu / buton → araban sürerek yanına gelir, binersin ----------
+const CAR_ICON = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-4l2-5h12l2 5v4z"/><circle cx="7.5" cy="16.5" r="1.8" fill="#fff"/><circle cx="16.5" cy="16.5" r="1.8" fill="#fff"/></svg>';
+const crBtn = document.createElement('button'); crBtn.id = 'crBtn'; crBtn.setAttribute('aria-label', 'Arabamı getir (G)'); crBtn.innerHTML = CAR_ICON + '<i>G</i>';
+const crCss = document.createElement('style'); crCss.textContent = `#crBtn{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:calc(var(--safe-b) + 176px);width:60px;height:60px;border-radius:50%;border:0;background:rgba(27,29,33,.82);backdrop-filter:blur(8px);display:grid;place-items:center;pointer-events:auto;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .3s cubic-bezier(.16,1,.3,1),background .3s}
+#crBtn i{position:absolute;right:-2px;top:-2px;font:600 10px "Geist Mono",monospace;color:#2a2420;background:#fff;border-radius:6px;padding:1px 5px;font-style:normal}#crBtn:active{transform:scale(.9)}#crBtn.on{background:#FF5B1F}
+body:not(.exp) #crBtn{bottom:calc(var(--safe-b) + 318px)}body.intro #crBtn,body.photo #crBtn,body.ik #crBtn,body.shift #crBtn,body.gal #crBtn,body.incar #crBtn{display:none}
+@media (pointer:coarse){#crBtn{bottom:calc(var(--safe-b) + 254px);width:64px;height:64px}#crBtn i{display:none}body:not(.exp) #crBtn{bottom:calc(var(--safe-b) + 440px)}}`; document.head.appendChild(crCss);
+const CC = { on: false, t: 0, dur: 1, sx: 0, sz: 0, tx: 0, tz: 0, h: 0 };
+function clearRun(x0, z0, dx, dz, max) { let d = 0; for (let k = 1; k <= max; k++) { if (!walkable(x0 + dx * k, z0 + dz * k, .9)) break; d = k; } return d; }
+function callCar(e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  if (!A || CC.on || inCar()) return;
+  if (MINI.on || CTRL.lock || CTRL.sit || !A.free()) { A.float('Şimdi olmaz', H.x, 2.4, H.z, 'small'); return; }
+  // hedef: yanında arabanın sığacağı bir yer
+  let tx = null, tz = 0;
+  for (const r of [2.6, 3.4, 4.4, 5.6]) { for (let k = 0; k < 8 && tx === null; k++) { const a = H.h + Math.PI / 2 + k * Math.PI / 4, x = H.x + Math.sin(a) * r, z = H.z + Math.cos(a) * r; if (walkable(x, z, .9)) { tx = x; tz = z; } } if (tx !== null) break; }
+  if (tx === null) { A.float('Araba buraya giremez', H.x, 2.4, H.z, 'small'); A.alert(); return; }
+  // başlangıç: hedefe düz, açık bir yoldan gelsin (en uzun açık yön)
+  let best = 0, bx = 0, bz = 0; for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, dx = Math.sin(a), dz = Math.cos(a), d = clearRun(tx, tz, dx, dz, 22); if (d > best) { best = d; bx = dx; bz = dz; } }
+  const c = MYCAR; dropBike(); A.audio && A.audio();
+  Object.assign(CC, { on: true, t: 0, tx, tz, sx: tx + bx * best, sz: tz + bz * best, h: Math.atan2(-bx, -bz) });
+  CC.dur = best < 3 ? .01 : Math.max(.8, best / 12);
+  c.x = CC.sx; c.z = CC.sz; c.h = CC.h; c.v = 0; c.G.position.set(c.x, 0, c.z); c.G.rotation.y = c.h; c.G.userData.drv.visible = true;
+  A.tone(392, 0, .2, 'square', .045); A.tone(494, 0, .2, 'square', .035); A.tone(392, .26, .28, 'square', .045); A.tone(494, .26, .28, 'square', .035); // düt düüt
+}
+crBtn.addEventListener('pointerdown', callCar);
+addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat && !document.body.classList.contains('intro')) callCar(); });
+TICKS.push(dt => {
+  document.body.classList.toggle('incar', inCar()); crBtn.classList.toggle('on', CC.on);
+  if (!CC.on) return;
+  const c = MYCAR; CC.t += dt; const k = Math.min(1, CC.t / CC.dur), e = 1 - Math.pow(1 - k, 3);
+  c.x = CC.sx + (CC.tx - CC.sx) * e; c.z = CC.sz + (CC.tz - CC.sz) * e; c.G.position.set(c.x, 0, c.z); c.G.rotation.x = k > .8 ? Math.sin((k - .8) / .2 * Math.PI) * .03 : 0;
+  const wr = (1 - e) * dt * 30; for (const w of c.G.userData.wheels) w.rotation.x += wr;
+  if (k >= 1) { CC.on = false; c.G.userData.drv.visible = false; c.G.rotation.x = 0; if (inCar()) return; A.burstAt(c.x, 1.2, c.z, 14);
+    if (!CTRL.lock && A.free() && !MINI.on && Math.hypot(H.x - c.x, H.z - c.z) < 9) enterCar(c); else A.float('Araban geldi', c.x, 2.6, c.z, 'small'); }
+});
+window.__callCar = callCar; window.__cc = CC;
+
 if (/[?&]dbg/.test(location.search)) window.__gal = { show, choose, owned, close };
-export function initGaleri(api) { A = api; }
+export function initGaleri(api) { A = api; $('hud').appendChild(crBtn); }

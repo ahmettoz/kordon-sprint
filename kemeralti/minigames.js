@@ -292,7 +292,8 @@ TICKS.push(dt => {
   const sp = dt * 18 * (1 - e); CALLB.userData.wb.rotation.x -= sp; CALLB.userData.wf.rotation.x -= sp;
   if (k >= 1 || inCar() || CTRL.lock) { BC.on = false; CALLB.visible = false; if (!inCar() && !CTRL.lock && A.free()) { bikeOn(); A.burstAt && A.burstAt(H.x, .6, H.z, 10); } }
 });
-window.__callBike = callBike; window.__bk = () => ({ BC, mini: MINI.on, free: A && A.free(), lock: CTRL.lock, sit: CTRL.sit, car: inCar(), bike: CTRL.bike });
+window.__callBike = callBike;
+export function dropBike() { if (CTRL.bike) bikeOff(); BC.on = false; CALLB.visible = false; } window.__bk = () => ({ BC, mini: MINI.on, free: A && A.free(), lock: CTRL.lock, sit: CTRL.sit, car: inCar(), bike: CTRL.bike });
 
 if (/[?&]dbg/.test(location.search)) { window.__RC = RC; window.__F = F; window.__SL = SL; window.__BUYS = BUYS; }
 export function initMini(api) { A = api; $('hud').appendChild(act); $('hud').appendChild(bkBtn); }
