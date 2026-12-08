@@ -1,6 +1,6 @@
 // Mini oyunlar: rıhtımda balık tutma (sonra: güvercin besleme, simit satma)
 import * as THREE from '../js/three.module.min.js';
-import { scene, tm, H, hero, CTRL, TICKS, PLAZA, SOLIDS, $, rnd, isTouch, REDUCED } from './k.js';
+import { scene, tm, H, hero, CTRL, TICKS, PLAZA, SOLIDS, $, rnd, isTouch, REDUCED, walkable } from './k.js';
 import { FEED, nearFlock } from './plaza.js';
 import { P as CROWD } from './crowd.js';
 import { carAct, inCar } from './cars.js';
@@ -259,5 +259,40 @@ function raceTick(dt, t) {
   if (RC.t <= 0) endRace(false);
 }
 
+// ---------- çağrılabilir bisiklet: B tuşu / buton → arkadan zil çalarak yuvarlanıp gelir ----------
+const CALLB = bikeMesh(0xff5b1f); CALLB.visible = false; scene.add(CALLB);
+const BC = { on: false, t: 0, x0: 0, z0: 0 };
+const bkBtn = document.createElement('button'); bkBtn.id = 'bkBtn'; bkBtn.setAttribute('aria-label', 'Bisikleti çağır (B)'); bkBtn.innerHTML = BIKE_SVG.replace('width="22" height="22"', 'width="28" height="28"') + '<i>B</i>';
+const bkCss = document.createElement('style'); bkCss.textContent = `#bkBtn{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:calc(var(--safe-b) + 104px);width:60px;height:60px;border-radius:50%;border:0;background:rgba(27,29,33,.82);backdrop-filter:blur(8px);display:grid;place-items:center;pointer-events:auto;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .3s cubic-bezier(.16,1,.3,1),background .3s}
+#bkBtn i{position:absolute;right:-2px;top:-2px;font:600 10px "Geist Mono",monospace;color:#2a2420;background:#fff;border-radius:6px;padding:1px 5px;font-style:normal}
+#bkBtn:active{transform:scale(.9)}#bkBtn.on{background:#FF5B1F}
+body:not(.exp) #bkBtn{bottom:calc(var(--safe-b) + 246px)}
+body.intro #bkBtn,body.photo #bkBtn,body.ik #bkBtn,body.shift #bkBtn{display:none}
+@media (pointer:coarse){#bkBtn{bottom:calc(var(--safe-b) + 176px);width:64px;height:64px}#bkBtn i{display:none}body:not(.exp) #bkBtn{bottom:calc(var(--safe-b) + 362px)}}`; document.head.appendChild(bkCss);
+function callBike(e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  if (!A || BC.on) return;
+  if (CTRL.bike) { bikeOff(); return; }
+  if (inCar() || MINI.on || CTRL.lock || CTRL.sit || !A.free()) { A.float('Şimdi olmaz', H.x, 2.4, H.z, 'small'); return; }
+  // arkadan, yürünebilir bir noktadan gelsin
+  let sx = H.x, sz = H.z;
+  for (const a of [Math.PI, Math.PI * .75, Math.PI * 1.25, Math.PI / 2, -Math.PI / 2, 0]) { const x = H.x + Math.sin(H.h + a) * 7, z = H.z + Math.cos(H.h + a) * 7; if (walkable(x, z, .3)) { sx = x; sz = z; break; } }
+  Object.assign(BC, { on: true, t: 0, x0: sx, z0: sz }); CALLB.visible = true; A.audio && A.audio();
+  A.tone(2349, 0, .06, 'triangle', .07); A.tone(2349, .14, .06, 'triangle', .07); A.tone(1760, .28, .2, 'sine', .06); // zil zil
+}
+bkBtn.addEventListener('pointerdown', callBike);
+addEventListener('keydown', e => { if (e.code === 'KeyB' && !e.repeat && !document.body.classList.contains('intro')) callBike(); });
+TICKS.push(dt => {
+  bkBtn.classList.toggle('on', !!CTRL.bike);
+  if (!BC.on) return;
+  BC.t += dt; const k = Math.min(1, BC.t / .9), e = 1 - Math.pow(1 - k, 3);
+  const tx = H.x - Math.sin(H.h) * .2, tz = H.z - Math.cos(H.h) * .2;
+  const x = BC.x0 + (tx - BC.x0) * e, z = BC.z0 + (tz - BC.z0) * e;
+  CALLB.position.set(x, 0, z); CALLB.rotation.y = Math.atan2(tx - BC.x0, tz - BC.z0); CALLB.rotation.z = Math.sin(k * Math.PI) * .12;
+  const sp = dt * 18 * (1 - e); CALLB.userData.wb.rotation.x -= sp; CALLB.userData.wf.rotation.x -= sp;
+  if (k >= 1 || inCar() || CTRL.lock) { BC.on = false; CALLB.visible = false; if (!inCar() && !CTRL.lock && A.free()) { bikeOn(); A.burstAt && A.burstAt(H.x, .6, H.z, 10); } }
+});
+window.__callBike = callBike; window.__bk = () => ({ BC, mini: MINI.on, free: A && A.free(), lock: CTRL.lock, sit: CTRL.sit, car: inCar(), bike: CTRL.bike });
+
 if (/[?&]dbg/.test(location.search)) { window.__RC = RC; window.__F = F; window.__SL = SL; window.__BUYS = BUYS; }
-export function initMini(api) { A = api; $('hud').appendChild(act); }
+export function initMini(api) { A = api; $('hud').appendChild(act); $('hud').appendChild(bkBtn); }

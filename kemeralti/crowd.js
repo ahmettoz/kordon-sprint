@@ -78,6 +78,18 @@ TICKS.push((dt, t) => {
       setPart(leg, i, R, -.13, .72, 0, .5 + fl, -.3); setPart(legR, i, R, .13, .72, 0, -.4 - fl, .3); setPart(arm, i, R, -.38, 1.3, 0, -2.6 + fl, -.5); setPart(armR, i, R, .38, 1.3, 0, -2.6 - fl, .5);
       M.makeScale(0, 0, 0); bag.setMatrixAt(i, M); continue; } }
     if (CTRL.car && H.v > 3.5) { const dx = p.x - H.x, dz = p.z - H.z; if (dx * dx + dz * dz < 3.2) { knock(p, H.vx * .75 + dx * 2, H.vz * .75 + dz * 2, 3 + H.v * .32, 'car'); continue; } }
+    // --- akıl: hızlı gelen arabayı görünce kenara atla (çoğu zaman becerir) ---
+    if (p.dcd > 0) p.dcd -= dt;
+    if (CTRL.car && H.v > 4 && !p.dodge && !(p.dcd > 0)) { const dx = p.x - H.x, dz = p.z - H.z, d2 = dx * dx + dz * dz; if (d2 < 110 && d2 > 3.2) { const ux = H.vx / H.v, uz = H.vz / H.v, a = dx * ux + dz * uz, l = dx * uz - dz * ux; if (a > 0 && Math.abs(l) < 2.3) { p.dcd = 3; if (rnd() < .8) { const sg = l >= 0 ? 1 : -1; p.dodge = { t: .6, vx: uz * sg * 5.4, vz: -ux * sg * 5.4 }; p.panic = 2.5; } } } }
+    if (p.dodge) { const k = p.dodge, nx = p.x + k.vx * dt, nz = p.z + k.vz * dt; if (walkable(nx, nz, .2)) { p.x = nx; p.z = nz; } k.t -= dt; p.th = Math.atan2(k.vx, k.vz);
+      if (k.t <= 0) { p.dodge = null; if (p.mode === 'seg') { const g = p.sg; p.t = Math.max(g.t0, Math.min(g.t1, (p.x - g.ax) * g.ux + (p.z - g.az) * g.uz)); p.back = 1; } }
+      p.h += Math.atan2(Math.sin(p.th - p.h), Math.cos(p.th - p.h)) * Math.min(1, dt * 14); const hop = Math.sin(Math.max(0, k.t) / .6 * Math.PI) * .35; RQ.setFromAxisAngle(UP, p.h); ROOT.compose(V.set(p.x, hop, p.z), RQ, S1.set(p.s, p.s, p.s)); const R = ROOT.clone();
+      setPart(torso, i, R, 0, 1.0, 0, -.15); setPart(head, i, R, 0, 1.6, 0, 0); setPart(eyeL, i, R, -.095, 1.63, .25, 0); setPart(eyeR, i, R, .095, 1.63, .25, 0); setPart(hair, i, R, 0, 1.64, -.02, 0); setPart(leg, i, R, -.13, .72, 0, .7); setPart(legR, i, R, .13, .72, 0, -.5); setPart(arm, i, R, -.38, 1.3, 0, -2.7, -.4); setPart(armR, i, R, .38, 1.3, 0, -2.7, .4); M.makeScale(0, 0, 0); bag.setMatrixAt(i, M); continue; }
+    // trafikte araba onlar için durduysa: yoldan çekil (oyalanma)
+    if (p.carNear > 0) { p.carNear -= dt; p.wait = 0; if (p.mode === 'seg') { const g = p.sg, lim = (g.w - 1.6) / 2; p.lane = Math.max(-lim, Math.min(lim, p.lane + (p.lane >= 0 ? 1 : -1) * dt * 1.6)); } }
+    // oyuncuyu fark et: yakından geçerken bak, bazen el salla
+    if (p.gcd > 0) p.gcd -= dt;
+    if (!CTRL.car && !(p.panic > 0) && !(p.gcd > 0)) { const gx = H.x - p.x, gz = H.z - p.z; if (gx * gx + gz * gz < 7.5 && H.v < 2.8) { p.gcd = 22 + rnd() * 25; p.lookP = 1.9; p.wait = Math.max(p.wait, 1.6); if (rnd() < .5) p.wave = 1.6; } }
     const vMul = p.panic > 0 ? 2.7 : 1; if (p.panic > 0) p.panic -= dt;
     if (p.back) { const g = p.sg, bx = g.ax + g.ux * p.t - g.uz * p.lane, bz = g.az + g.uz * p.t + g.ux * p.lane, dx = bx - p.x, dz = bz - p.z, d = Math.hypot(dx, dz); if (d < .3) p.back = 0; else { const st = Math.min(d, p.v * vMul * dt); p.x += dx / d * st; p.z += dz / d * st; p.th = Math.atan2(dx, dz); p.h += Math.atan2(Math.sin(p.th - p.h), Math.cos(p.th - p.h)) * Math.min(1, dt * 8); p.ph += dt * p.v * vMul * 2.9; const sw = Math.sin(p.ph) * .6; RQ.setFromAxisAngle(UP, p.h); ROOT.compose(V.set(p.x, Math.abs(Math.cos(p.ph)) * .05, p.z), RQ, S1.set(p.s, p.s, p.s)); const R = ROOT.clone();
       setPart(torso, i, R, 0, 1.0, 0, .06); setPart(head, i, R, 0, 1.6, 0, 0); setPart(eyeL, i, R, -.095, 1.63, .25, 0); setPart(eyeR, i, R, .095, 1.63, .25, 0); setPart(hair, i, R, 0, 1.64, -.02, 0); setPart(leg, i, R, -.13, .72, 0, sw); setPart(legR, i, R, .13, .72, 0, -sw); setPart(arm, i, R, -.38, 1.3, 0, -sw * .8 - (vMul > 1 ? 1.2 : 0), -.08); setPart(armR, i, R, .38, 1.3, 0, sw * .8 - (vMul > 1 ? 1.2 : 0), .08); M.makeScale(0, 0, 0); bag.setMatrixAt(i, M); continue; } }
@@ -93,6 +105,9 @@ TICKS.push((dt, t) => {
       const nx = g.ax + g.ux * p.t - g.uz * p.lane, nz = g.az + g.uz * p.t + g.ux * p.lane; p.x = nx; p.z = nz; p.th = Math.atan2(g.ux * p.dir, g.uz * p.dir);
     }
     if (!moving && p.look !== undefined && p.mode === 'seg') p.th = p.look;
+    if (p.lookP > 0) { p.lookP -= dt; if (!moving) p.th = Math.atan2(H.x - p.x, H.z - p.z); }
+    // önden gelen oyuncuya erkenden yol ver (çarpmadan önce)
+    if (moving && !CTRL.car) { const ax = H.x - p.x, az = H.z - p.z, fx = Math.sin(p.th), fz = Math.cos(p.th), fa = ax * fx + az * fz, fl = ax * fz - az * fx; if (fa > 0 && fa < 2.6 && Math.abs(fl) < 1) { const sd = fl >= 0 ? -1 : 1; if (p.mode === 'seg') { const g = p.sg, lim = (g.w - 1.6) / 2; p.lane = Math.max(-lim, Math.min(lim, p.lane - sd * p.dir * dt * 1.4)); } else { const nx = p.x + fz * sd * dt * 1.2, nz = p.z - fx * sd * dt * 1.2; if (walkable(nx, nz)) { p.x = nx; p.z = nz; } } } }
     // oyuncuya çarpma: kenara çekil, oyuncuyu da hafif it
     const hx = p.x - H.x, hz = p.z - H.z, hd = Math.hypot(hx, hz);
     if (hd < .85 && hd > 1e-3) { const push = (.85 - hd); p.x += hx / hd * push * .6; p.z += hz / hd * push * .6; { const nx = H.x - hx / hd * push * .4, nz = H.z - hz / hd * push * .4; if (walkable(nx, nz)) { H.x = nx; H.z = nz; } } if (p.mode === 'seg') p.lane = Math.max(-(p.sg.w - 1.6) / 2, Math.min((p.sg.w - 1.6) / 2, p.lane + (p.lane >= 0 ? 1 : -1) * push)); }
@@ -103,7 +118,8 @@ TICKS.push((dt, t) => {
     const R = ROOT.clone();
     setPart(torso, i, R, 0, 1.0, 0, moving ? .06 : 0); setPart(head, i, R, 0, 1.6, 0, 0); setPart(eyeL, i, R, -.095, 1.63, .25, 0); setPart(eyeR, i, R, .095, 1.63, .25, 0); setPart(hair, i, R, 0, 1.64, -.02, 0);
     setPart(leg, i, R, -.13, .72, 0, sw); setPart(legR, i, R, .13, .72, 0, -sw);
-    setPart(arm, i, R, -.38, 1.3, 0, -sw * .8, -.08); setPart(armR, i, R, .38, 1.3, 0, sw * .8, .08);
+    setPart(arm, i, R, -.38, 1.3, 0, -sw * .8, -.08);
+    if (p.wave > 0) { p.wave -= dt; setPart(armR, i, R, .38, 1.3, 0, -2.75, .35 + Math.sin(t * 13) * .35); } else setPart(armR, i, R, .38, 1.3, 0, sw * .8, .08);
     if (p.hasBag) setPart(bag, i, R, .4, 1.3, 0, sw * .8, .08); else { M.makeScale(0, 0, 0); bag.setMatrixAt(i, M); }
   }
   for (const [src, h] of HULLS) { for (let i = 0; i < N; i++) { src.getMatrixAt(i, M); h.setMatrixAt(i, M); } h.instanceMatrix.needsUpdate = true; }

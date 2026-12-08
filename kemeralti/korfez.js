@@ -23,7 +23,7 @@ export const FACTS = [
 const save = () => { localStorage.setItem('km-korfez', KZ.clean.toFixed(3)); localStorage.setItem('km-kzf', KZ.facts); };
 export function addClean(n, x, z) {
   const before = KZ.clean; KZ.clean = Math.min(1, KZ.clean + n); save();
-  if (A && x !== undefined) A.float(`+${Math.round(n * 100)}% körfez`, x, 2.6, z, 'small');
+  if (A && x !== undefined) { A.float(`+${Math.round(n * 100)}% körfez`, x, 2.6, z, 'small'); const tl = n < .02 ? 5 : Math.round(n * 90) * 10; A.gain && A.gain(tl, 1, x, 1.4, z); }
   for (const m of [.25, .5, .75, 1]) if (before < m && KZ.clean >= m) dispatchEvent(new CustomEvent('km-korfez', { detail: m }));
   const step = Math.floor(KZ.clean * 10); if (A && step > Math.floor(before * 10) && KZ.facts < FACTS.length && step % 2 === 0) { const f = FACTS[KZ.facts++]; save(); setTimeout(() => A.talk(f[0], [f[1]]), 900); }
 }
