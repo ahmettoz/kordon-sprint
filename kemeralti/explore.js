@@ -17,6 +17,11 @@ export const SPOTS = [
   { id: 'park', x: 148, z: -246, t: 'Kültürpark', s: ['1936\'da fuar için kuruldu.', 'Her yaz sonu İzmir Enternasyonal Fuarı burada.'] },
   { id: 'dolap', x: 198, z: -168, t: 'Dönme dolap', s: ['Tepeden bütün körfez görünür.', 'Çocuklar en çok buna koşar.'] },
   { id: 'havuz', x: 188, z: -216, t: 'Park havuzu', s: ['Sıcak günlerde gölgeye sığınılan köşe.', 'Kuşlar da burayı sever.'] },
+  { id: 'han', x: 90, z: 30, t: 'Kızlarağası Hanı', s: ['1744\'te yapılmış bir Osmanlı hanı.', 'Avlusunda bugün çay içip lokum yiyorsun.'] },
+  { id: 'hisar', x: 72, z: -56, t: 'Hisar Camii', s: ['1597\'den beri Kemeraltı\'nın en büyük camisi.', 'Önündeki küçük meydanda simitçiler bekler.'] },
+  { id: 'bakir', x: 118, z: -18, t: 'Bakırcılar', s: ['Tık tık tık: çekiç sesi sokağı doldurur.', 'Cezveler, sahanlar, kazanlar elde dövülür.'] },
+  { id: 'havra', x: 124, z: 31, t: 'Havra Sokağı', s: ['Adını eski sinagoglardan alır.', 'Bugün balıkçı, manav ve turşucu dolu.'] },
+  { id: 'anafartalar', x: 160, z: 7, t: 'Anafartalar Caddesi', s: ['Kemeraltı\'nın kıvrım kıvrım ana yolu.', 'Bir ucu Konak\'a, öbür ucu Basmane\'ye çıkar.'] },
 ];
 const got = new Set(JSON.parse(localStorage.getItem('km-kesif') || '[]'));
 
