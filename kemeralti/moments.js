@@ -1,6 +1,8 @@
 // Sakin anlar: Kordon banklarında oturup körfezi izle; Kıbrıs Şehitleri'nde sokak müzisyeni.
 import * as THREE from '../js/three.module.min.js';
-import { scene, tm, H, CTRL, TICKS, SOLIDS, inkHull, $ } from './k.js';
+import { scene, tm, H, CTRL, TICKS, SOLIDS, inkHull, hero, $ } from './k.js';
+import { DOCK, PAS } from './pasaport.js';
+import { STORY } from './story.js';
 import { KORDON } from './kordon.js';
 import { HOOKS } from './minigames.js';
 import { MODE } from './mode.js';
@@ -57,6 +59,32 @@ function musTick(dt, t) {
   A.tone(HIC[MEL[s % 16]], 0, .5, 'triangle', .08 * v); if (s % 2 === 0) A.tone(HIC[0] / 2, 0, .3, 'sine', .05 * v);
   if (s % 8 === 0 && d < 14) A.float('♪', MUS.x + (Math.random() - .5), 2.4, MUS.z, 'small');
 }
-TICKS.push((dt, t) => { if (!A) return; if (SIT.on) sitTick(dt); musTick(dt, t); });
+// ---------- vapur yolculuğu: Pasaport'tan körfeze bir tur ----------
+const FERRY_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18l-2 4H5zM6 15V10h12v5M9 10V7h4v3"/><path d="M2 21c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1"/></svg>';
+const RIDE = { on: false, t: 0, T: 75, nt: 0, step: 0, cx: 0, cz: 0, rx: 70, rz: 48 };
+const ss = u => u * u * (3 - 2 * u);
+function horn() { A.tone(147, 0, 1.3, 'sawtooth', .05); A.tone(110, 0, 1.3, 'square', .035); A.tone(147, 1.5, .7, 'sawtooth', .045); A.tone(110, 1.5, .7, 'square', .03); }
+function ride() {
+  RIDE.on = true; RIDE.t = 0; RIDE.step = 0; RIDE.cx = DOCK.x - RIDE.rx; RIDE.cz = DOCK.z; CTRL.lock = true; hero.G.visible = false;
+  CTRL.cam = { pos: new THREE.Vector3(DOCK.x + 14, 9, DOCK.z + 16), look: new THREE.Vector3(DOCK.x, 2, DOCK.z) };
+  glow.style.opacity = .7; stand.textContent = 'İn'; stand.hidden = false; horn(); A.float('Vapur kalkıyor!', H.x, 3, H.z, 'big');
+}
+function land() {
+  if (!RIDE.on) return; RIDE.on = false; DOCK.F.position.set(DOCK.x, -.2, DOCK.z); DOCK.F.rotation.y = 0;
+  H.x = -72; H.z = PAS.z; H.h = Math.PI / 2; hero.G.visible = true; CTRL.lock = false; CTRL.cam = null; glow.style.opacity = 0; stand.hidden = true; stand.textContent = 'Kalk'; A.tick();
+}
+function rideTick(dt, t) {
+  RIDE.t += dt; const u = Math.min(1, RIDE.t / RIDE.T), a = Math.PI * 2 * ss(u), F = DOCK.F;
+  const x = RIDE.cx + Math.cos(a) * RIDE.rx, z = RIDE.cz + Math.sin(a) * RIDE.rz, tx = -Math.sin(a) * RIDE.rx, tz = Math.cos(a) * RIDE.rz;
+  F.position.x = x; F.position.z = z; const want = Math.atan2(tx, tz); F.rotation.y += Math.atan2(Math.sin(want - F.rotation.y), Math.cos(want - F.rotation.y)) * Math.min(1, dt * 2);
+  const ca = F.rotation.y + 2.1 + Math.sin(RIDE.t * .07) * .7, r = 24 + Math.sin(RIDE.t * .05) * 5;
+  CTRL.cam.pos.set(x + Math.sin(ca) * r, 8 + Math.sin(RIDE.t * .09) * 2, z + Math.cos(ca) * r); CTRL.cam.look.set(x + Math.sin(F.rotation.y) * 8, 2.5, z + Math.cos(F.rotation.y) * 8);
+  RIDE.nt -= dt; if (RIDE.nt <= 0) { RIDE.nt = .7; const s = RIDE.step++, fade = Math.min(1, RIDE.t / 5) * Math.min(1, (RIDE.T - RIDE.t) / 5); A.tone(PENT[[0, 4, 2, 5, 3, 1, 4, 7, 6, 4, 2, 3][s % 12]], 0, 1.8, 'sine', .03 * fade); if (s % 3 === 0) A.tone(PENT[0] / 2, 0, 2.6, 'triangle', .028 * fade); }
+  if (Math.abs(RIDE.t - RIDE.T * .5) < dt) A.float('Körfezin ortası', x, 6, z, 'big');
+  if (u >= 1) { horn(); land(); }
+}
+stand.addEventListener('click', () => { if (RIDE.on) land(); });
+HOOKS.push(() => { if (!A || RIDE.on || STORY.on || DOCK.leave > 0) return null; return H.x < -69 && H.z < PAS.z - 2.5 && H.z > PAS.z - 6.5 ? ['ferry', FERRY_SVG, 'VAPURA BİN', ride] : null; });
+TICKS.push((dt, t) => { if (!A) return; if (SIT.on) sitTick(dt); if (RIDE.on) rideTick(dt, t); musTick(dt, t); });
 export function initMoments(api) { A = api; }
-if (location.search.includes('dbg')) window.__mom = { SIT, BENCHES, sit, up, MUS };
+if (location.search.includes('dbg')) window.__mom = { SIT, BENCHES, sit, up, MUS, RIDE, ride, land };
