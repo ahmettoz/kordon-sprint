@@ -11,6 +11,7 @@ import './backdrop.js';
 import { MODE } from './mode.js';
 import { initExplore } from './explore.js';
 import { initMoments } from './moments.js';
+import './tod.js';
 import { unlockPark } from './park.js';
 import './pasaport.js';
 import { MINI, initMini } from './minigames.js';

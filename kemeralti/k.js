@@ -36,6 +36,15 @@ const hemi = new THREE.HemisphereLight(0xf4f1ea, 0xb8a98f, 1.4); scene.add(hemi)
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(-40, 70, 30); sun.castShadow = true;
 sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
 scene.add(sun, sun.target);
+// günün saati: 0 = öğle, 1 = gün batımı (gece yok). Işık, gök, sis ve renk sıcaklığı birlikte kayar.
+const TOD = { p: 0, sx: -40, sy: 70 }, _ca = new THREE.Color(), _cb = new THREE.Color();
+const TC = { sun: [0xfff1dc, 0xffbd80], sky: [0xbfe0ea, 0xf2cdb5], fog: [0xe3eef0, 0xf3dccb], hs: [0xf4f1ea, 0xffe2c8], hg: [0xb8a98f, 0x9c8aa6] };
+const lc = (o, k, p) => o.setHex(TC[k][0]).lerp(_cb.setHex(TC[k][1]), p);
+function setTOD(p) { p = Math.max(0, Math.min(1, p)); TOD.p = p; const e = p * p * (3 - 2 * p);
+  lc(sun.color, 'sun', e); sun.intensity = 2.6 - e * .8; TOD.sx = -40 - e * 60; TOD.sy = 70 - e * 44;
+  lc(scene.background, 'sky', e); lc(scene.fog.color, 'fog', e); lc(hemi.color, 'hs', e); lc(hemi.groundColor, 'hg', e); hemi.intensity = 1.4 - e * .3;
+  if (INK) INK.uniforms.uWarm.value = e; }
+let INK = null;
 
 // ---------- toon malzemeler (3 ton) ----------
 const GRAD = (() => { const d = new Uint8Array([120, 120, 120, 255, 192, 192, 192, 255, 255, 255, 255, 255]); const t = new THREE.DataTexture(d, 3, 1); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
@@ -418,15 +427,15 @@ function camTick(dt) {
     if (t < .6 && performance.now() - lastDrag > 600) { const tr = y => rayBoxes(look.x, look.y, look.z, H.x + Math.sin(y) * cr, want.y, H.z + Math.cos(y) * cr); const a = tr(camYaw + .6), b = tr(camYaw - .6); if (Math.max(a, b) > t + .1) camYaw += (a >= b ? 1 : -1) * dt * 3.5; } }
   camP.lerp(want, 1 - Math.exp(-dt * 8)); camL.lerp(look, 1 - Math.exp(-dt * 12));
   camera.position.copy(camP); camera.lookAt(camL);
-  sun.position.set(H.x - 40, 70, H.z + 30); sun.target.position.set(H.x, 0, H.z);
+  sun.position.set(H.x + TOD.sx, TOD.sy, H.z + 30); sun.target.position.set(H.x, 0, H.z);
 }
 
 // ---------- son işlem: mürekkep kenar çizgisi + yumuşak pastel ton ----------
 class InkPass extends ShaderPass {
   constructor() {
-    super({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, cNear: { value: .3 }, cFar: { value: 900 }, uK: { value: 1 } },
+    super({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, cNear: { value: .3 }, cFar: { value: 900 }, uK: { value: 1 }, uWarm: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec2 uRes; uniform float cNear, cFar, uK; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec2 uRes; uniform float cNear, cFar, uK, uWarm; varying vec2 vUv;
       float lin(vec2 uv) { float z = texture2D(tDepth, uv).x * 2. - 1.; return 2. * cNear * cFar / (cFar + cNear - z * (cFar - cNear)); }
       void main() {
         vec4 col = texture2D(tDiffuse, vUv); vec2 px = uK / uRes;
@@ -438,6 +447,7 @@ class InkPass extends ShaderPass {
         vec3 cc = col.rgb; float lum = dot(cc, vec3(.299, .587, .114));
         cc = mix(vec3(lum), cc, 1.18);
         cc *= mix(vec3(.80, .84, 1.02), vec3(1.03, 1.0, .95), smoothstep(.18, .7, lum));
+        cc = mix(cc, cc * vec3(1.08, .97, .88) + vec3(.015, .0, -.005), uWarm); cc *= mix(vec3(1.), vec3(.9, .86, 1.02), uWarm * (1. - smoothstep(.15, .6, lum)) * .5);
         vec3 o = mix(cc, ink, k);
         o = mix(o, vec3(.97, .94, .89), .025); // kağıt tonu
         gl_FragColor = vec4(o, col.a);
@@ -448,7 +458,7 @@ class InkPass extends ShaderPass {
 }
 const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: isTouch ? 0 : 2 }); rt.depthTexture = new THREE.DepthTexture(1, 1);
 const composer = new EffectComposer(renderer, rt); composer.renderTarget2.depthTexture = new THREE.DepthTexture(1, 1);
-composer.addPass(new RenderPass(scene, camera)); composer.addPass(new InkPass()); composer.addPass(new OutputPass());
+composer.addPass(new RenderPass(scene, camera)); INK = new InkPass(); composer.addPass(INK); composer.addPass(new OutputPass());
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 68 : 55; camera.updateProjectionMatrix(); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); }
 addEventListener('resize', resize); resize();
 
@@ -476,3 +486,4 @@ export { ZONES, building, palm, mergeStatic, keys, inkHull, inflate, INK_M, PLAZ
 if (DBG) window.__k = { H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render, R: renderer, scene };
 export function setOnStart(f) { onStart = f; }
 export function camYawNow() { return camYaw; }
+export { setTOD, TOD };
