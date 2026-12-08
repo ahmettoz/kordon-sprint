@@ -668,7 +668,6 @@ setOnStart(() => {
   if (U.own) shopBtn.hidden = false;
   if (MODE.exp) { // keşif: iş, görev, polis baskısı yok; bütün semtler açık
     document.body.classList.add('exp'); openGates(99, false); unlockAlsancak(false); unlockPark(false); MK.G.visible = false; $('obj').hidden = true; initExplore(API); initKorfez(API); initIkna(API); initFauna(API);
-    if (giver.G) { giver.G.visible = false; giver.b.visible = false; }
     setTimeout(() => talk('Rıza Abi', ['Hoş geldin evlat! Bugün acele yok.', 'İzmir\'i gez. Parlayan sarı taşların yanında küçük hikâyeler var.']), 500); return;
   }
   setTimeout(() => { begin(); if (S.n === 0) talk('Rıza Abi', ['Hoş geldin evlat! Ben Rıza, Kemeraltı\'nın boyozcusu.', 'Bugünden itibaren benim çırağımsın. Gel bakalım tezgâha!']); else if (off) talk('Rıza Abi', [`Hoş geldin ustam! Sen yokken kuryeler ₺${off} kazandı.`]); else talk('Rıza Abi', [U.own ? 'Hoş geldin ustam, dükkân seni bekliyor!' : 'Geldin mi evlat? Hadi iş başına!']); }, 500);
