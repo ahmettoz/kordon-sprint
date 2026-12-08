@@ -15,7 +15,7 @@ const SIT = { on: false, z: 0, t: 0, removed: [], nt: 0, step: 0 };
 const glow = document.createElement('div'); glow.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity 2.4s cubic-bezier(.16,1,.3,1);background:radial-gradient(120% 90% at 20% 40%,rgba(255,170,90,.32),rgba(217,108,154,.14) 55%,rgba(40,30,60,.22));mix-blend-mode:soft-light';
 document.body.appendChild(glow);
 const stand = document.createElement('button'); stand.className = 'pill'; stand.textContent = 'Kalk'; stand.hidden = true;
-stand.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 28px);z-index:12;background:rgba(27,29,33,.7);backdrop-filter:blur(8px);padding:12px 26px;font-size:15px';
+stand.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 112px);z-index:12;background:rgba(27,29,33,.7);backdrop-filter:blur(8px);padding:12px 26px;font-size:15px';
 document.body.appendChild(stand);
 function sit(z) {
   SIT.on = true; SIT.z = z; SIT.t = 0; SIT.step = 0; H.x = -38.55; H.z = z; H.vx = H.vz = 0; H.v = 0; H.h = -Math.PI / 2;

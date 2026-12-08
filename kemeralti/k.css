@@ -110,3 +110,10 @@ body:not(.intro)::after{opacity:0}
 #minimap{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(70px,calc(env(safe-area-inset-top) + 66px));border-radius:50%;box-shadow:0 6px 18px rgba(0,0,0,.22);pointer-events:none}
 @media (pointer:coarse){#minimap{top:max(170px,calc(env(safe-area-inset-top) + 160px))}}
 body.intro #minimap{display:none}
+
+/* telefon düzeni + keşif modu sade HUD */
+body.exp #punchBtn,body.exp #lvl,body.exp #wSub{display:none!important}
+body.exp #kesBtn{top:max(14px,env(safe-area-inset-top))}
+body.exp #kesSh{top:calc(max(14px,env(safe-area-inset-top)) + 46px)}
+#kesSh{z-index:8}
+@media (pointer:coarse){#say{bottom:calc(var(--safe-b) + 166px)}#punchBtn{bottom:calc(var(--safe-b) + 286px)}}
