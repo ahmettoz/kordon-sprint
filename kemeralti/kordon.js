@@ -29,7 +29,7 @@ for (let z = Z0 + 8; z < Z1 - 6; z += 16) { cy(.18, .22, .55, 8, ironM, X0 + .5,
 
 // ---------- palmiyeler + lambalar + banklar ----------
 for (let z = Z0 + 10; z < Z1 - 8; z += 13) palm(-32.2 + (rnd() - .5) * .8, z, 6.5 + rnd() * 2.5, KG);
-const poleM = tm(0x4a4e55), lampM = tm(0xfff3d6);
+const poleM = tm(0x4a4e55); export const lampM = tm(0xfff3d6);
 function lamp(x, z, two) { cy(.08, .11, 6.4, 6, poleM, x, 3.2, z); if (two) { bx(2.4, .1, .1, poleM, x, 6.3, z); for (const s of [-1, 1]) bx(.5, .18, .3, lampM, x + s * 1.2, 6.2, z); } else { bx(.9, .08, .08, poleM, x + .4, 6.3, z); bx(.5, .18, .3, lampM, x + .8, 6.2, z); } SOLIDS.push([x, z, .25]); }
 for (let z = Z0 + 14; z < Z1 - 6; z += 26) { lamp(-37, z, false); lamp(-13.2, z + 13, false); }
 const woodM = tm(0x9c7a5a);
