@@ -413,7 +413,7 @@ const camP = new THREE.Vector3(), camL = new THREE.Vector3(); let camInit = fals
 function camTick(dt) {
   if (CTRL.cam) { camP.lerp(CTRL.cam.pos, 1 - Math.exp(-dt * 4)); camL.lerp(CTRL.cam.look, 1 - Math.exp(-dt * 5)); camera.position.copy(camP); camera.lookAt(camL); camYaw = Math.atan2(camP.x - CTRL.cam.look.x, camP.z - CTRL.cam.look.z); return; }
   if (H.v > .8 && performance.now() - lastDrag > (CTRL.car ? 700 : 1400)) camYaw += wrapA(H.h + Math.PI - camYaw) * (1 - Math.exp(-dt * (CTRL.car ? 3.2 : .9))); // yürürken yavaşça arkaya döner
-  const dist = CTRL.car ? 9.5 + Math.min(3, H.v * .12) : 6.4, ch = Math.sin(camPitch) * dist, cr = Math.cos(camPitch) * dist;
+  const dist = CTRL.car ? 9.5 + Math.min(3, H.v * .12) : 6.4 * (CTRL.zoom || 1), ch = Math.sin(camPitch) * dist, cr = Math.cos(camPitch) * dist;
   const tx = H.x + Math.sin(camYaw) * cr, tz = H.z + Math.cos(camYaw) * cr;
   // duvar arkasında kalmasın: yürünebilir alanda değilse yaklaş
   let k = 1; for (let i = 0; i < 6; i++) { const px = lerp(H.x, tx, k), pz = lerp(H.z, tz, k); if (walkable(px, pz, -.6) || ch * k > 9) break; k *= .78; }
@@ -487,3 +487,4 @@ if (DBG) window.__k = { H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOT
 export function setOnStart(f) { onStart = f; }
 export function camYawNow() { return camYaw; }
 export { setTOD, TOD };
+export function snap() { composer.render(0); return renderer.domElement.toDataURL('image/png'); }
