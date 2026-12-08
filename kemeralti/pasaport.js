@@ -9,7 +9,7 @@ const X0 = KORDON.x0, PG = new THREE.Group();
 function bx(w, h, d, m, x, y, z, p = PG) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; }
 function cy(rt, rb, h, s, m, x, y, z, p = PG) { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, s), m); o.position.set(x, y, z); p.add(o); return o; }
 for (let i = SOLIDS.length - 1; i >= 0; i--) if (Math.abs(SOLIDS[i][0] - (X0 + .5)) < .2 && Math.abs(SOLIDS[i][1] - PAS.z) < 7) SOLIDS.splice(i, 1);
-ZONES.push({ n: 'Pasaport', x0: PAS.x0, x1: X0 + 1.2, z0: PAS.z - PAS.w / 2, z1: PAS.z + PAS.w / 2 });
+ZONES.push({ n: 'Pasaport', x0: PAS.x0, x1: X0 + 3, z0: PAS.z - PAS.w / 2, z1: PAS.z + PAS.w / 2 });
 const L = X0 - PAS.x0, cx = (X0 + PAS.x0) / 2;
 const deck = tm(0xb98a5e), deckD = tm(0x9c7a5a), stone = tm(0xcfc1a8), iron = tm(0x3a3f46), white = tm(0xf6f1e8), roofM = tm(0xd08a6a), glass = tm(0x46525c), accent = tm(0x6f9fb3);
 bx(L, .5, PAS.w, deck, cx, -.2, PAS.z); for (let x = PAS.x0 + 1; x < X0; x += 1.4) bx(.08, .02, PAS.w - .4, deckD, x, .06, PAS.z);
