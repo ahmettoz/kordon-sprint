@@ -66,6 +66,13 @@ function bakTick(dt) {
   const v = Math.pow(1 - d / 30, 2), f = 1900 + Math.random() * 500; A.tone(f, 0, .09, 'square', .035 * v, f * .7); A.tone(f * 1.51, 0, .22, 'sine', .03 * v);
   BAK.n++; BAK.nt = BAK.n % 7 === 0 ? 1.4 + Math.random() : .26 + Math.random() * .06;
 }
+// çaycı: ince belli bardak şıngırtısı, ara ara
+const CAY = { x: 80, z: -2.8, nt: 1 };
+function cayTick(dt) {
+  const d = Math.hypot(H.x - CAY.x, H.z - CAY.z); if (d > 22) return; CAY.nt -= dt; if (CAY.nt > 0) return;
+  const v = Math.pow(1 - d / 22, 2), f = 2900 + Math.random() * 700; A.tone(f, 0, .35, 'sine', .03 * v); A.tone(f * 1.34, .015, .25, 'sine', .018 * v);
+  if (Math.random() < .5) { A.tone(f * 1.08, .12, .3, 'sine', .022 * v); } CAY.nt = 1.6 + Math.random() * 3;
+}
 // ---------- vapur yolculuğu: Pasaport'tan körfeze bir tur ----------
 const FERRY_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18l-2 4H5zM6 15V10h12v5M9 10V7h4v3"/><path d="M2 21c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1"/></svg>';
 const RIDE = { on: false, t: 0, T: 75, nt: 0, step: 0, cx: 0, cz: 0, rx: 50, rz: 42 };
@@ -93,6 +100,6 @@ function rideTick(dt, t) {
 }
 stand.addEventListener('click', () => { if (RIDE.on) land(); });
 HOOKS.push(() => { if (!A || RIDE.on || STORY.on || DOCK.leave > 0) return null; return H.x < -69 && H.z < PAS.z - 2.5 && H.z > PAS.z - 6.5 ? ['ferry', FERRY_SVG, 'VAPURA BİN', ride] : null; });
-TICKS.push((dt, t) => { if (!A) return; if (SIT.on) sitTick(dt); if (RIDE.on) rideTick(dt, t); musTick(dt, t); bakTick(dt); });
+TICKS.push((dt, t) => { if (!A) return; if (SIT.on) sitTick(dt); if (RIDE.on) rideTick(dt, t); musTick(dt, t); bakTick(dt); cayTick(dt); });
 export function initMoments(api) { A = api; }
 if (location.search.includes('dbg')) window.__mom = { SIT, BENCHES, sit, up, MUS, RIDE, ride, land };

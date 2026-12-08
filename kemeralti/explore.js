@@ -50,7 +50,7 @@ function ui() {
 btn.onclick = () => { sh.hidden = !sh.hidden; A && A.tick(); };
 TICKS.push((dt, t) => {
   if (!A) return;
-  for (const s of SPOTS) { if (!s.G) continue; s.G.visible = MODE.exp && !got.has(s.id); if (!s.G.visible) continue;
+  for (const s of SPOTS) { if (!s.G) continue; const dd = Math.hypot(H.x - s.x, H.z - s.z); s.G.visible = MODE.exp && !got.has(s.id) && dd < 90; if (!s.G.visible) continue;
     s.m.rotation.y = t * 1.2; s.m.position.y = 1.6 + Math.sin(t * 2 + s.x) * .15; const pl = (t * .6 + s.z * .1) % 1; s.r.scale.setScalar(1 + pl * .6); ringM.opacity = .45;
     if (Math.hypot(H.x - s.x, H.z - s.z) < 3.2) { got.add(s.id); localStorage.setItem('km-kesif', JSON.stringify([...got])); scene.remove(s.G); s.G = null;
       A.talk(s.t, s.s); A.chime(got.size % 7); A.burstAt(s.x, 1.6, s.z, 30); A.float(`✦ ${s.t}`, s.x, 3, s.z, 'big');
