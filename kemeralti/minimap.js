@@ -34,6 +34,7 @@ TICKS.push((dt, t) => {
   // işaretler (haritayla birlikte döner): dünya → harita koordinatı
   const toM = (x, z) => [mx(x), mz(z)], s = 1 / k;
   for (const c of COPS) { const [x, z] = toM(c.x, c.z); dot(g, x, z, Math.floor(t * 6) % 2 ? '#3b7bff' : '#ff3b3b', 6 * s * 2); }
+  if (window.__kzSrc) for (const p of window.__kzSrc()) { const [x, z] = toM(p.x, p.z); dot(g, x, z, '#8a7a4a', 5 * s * 2, true); }
   if (window.__kesif) for (const p of window.__kesif()) { const [x, z] = toM(p.x, p.z); dot(g, x, z, '#e9c46a', 5 * s * 2, true); }
   let tg = null;
   if (STORY.on && TGT.on) tg = [TGT.x, TGT.z, '#FF5B1F'];
