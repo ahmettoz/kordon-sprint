@@ -35,18 +35,28 @@ const GEOS = [new THREE.CylinderGeometry(.15, .15, .7, 7).rotateZ(Math.PI / 2), 
 const COLS = [0x7fc6e8, 0xffffff, 0xff8a5b, 0xf2e6c8, 0xd96c9a, 0x9bd17a];
 const TR = []; const got = new Set(JSON.parse(localStorage.getItem('km-cop') || '[]'));
 const IMs = GEOS.map(g => { const m = new THREE.InstancedMesh(g, new THREE.MeshToonMaterial({ color: 0xffffff }), N); m.frustumCulled = false; scene.add(m); return m; });
-{ const c = new THREE.Color(); for (let i = 0; i < N; i++) { const k = i % 3, cl = Math.floor(i / 5), t = { i, k, x: QX - 1.8 - rnd() * 4.5, z: -55 - cl * 46 + (rnd() - .5) * 8, r: rnd() * 6, alive: !got.has(i), fly: 0 };
+{ const c = new THREE.Color(); for (let i = 0; i < N; i++) { const k = i % 3, cl = Math.floor(i / 5), t = { i, k, x: QX - 4.6 - rnd() * 3, z: -55 - cl * 46 + (rnd() - .5) * 5, r: rnd() * 6, alive: !got.has(i), fly: 0 };
   IMs[k].setColorAt(i, c.setHex(COLS[(i * 7) % COLS.length])); TR.push(t); } }
 const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), zero = new THREE.Vector3(0, 0, 0);
 function place(t, time) {
   if ((!t.alive || KZ.shown > .985) && t.fly <= 0) { m4.compose(v.set(0, -50, 0), q, zero); IMs[t.k].setMatrixAt(t.i, m4); return; }
   let x = t.x + Math.sin(time * .3 + t.r) * .3, y = -.82 + Math.sin(time * 1.4 + t.r) * .06, z = t.z + Math.cos(time * .25 + t.r) * .3, s = 1;
   if (t.fly > 0) { const k = 1 - t.fly / .55; x += (H.x - x) * k; z += (H.z - z) * k; y += Math.sin(k * Math.PI) * 2.2 + k * 1; s = 1 - k * .8; }
-  e.set(Math.sin(time + t.r) * .2, t.r + time * .1, 0); q.setFromEuler(e); m4.compose(v.set(x, y, z), q, one.clone().multiplyScalar(s)); IMs[t.k].setMatrixAt(t.i, m4);
+  e.set(Math.sin(time + t.r) * .2, t.r + time * .1, 0); q.setFromEuler(e); m4.compose(v.set(x, y, z), q, one.clone().multiplyScalar(s * 1.45)); IMs[t.k].setMatrixAt(t.i, m4);
 }
-function nearest() { let b = null, bd = 9; if (H.x > QX + 3.2 || KZ.clean >= 1) return null; for (const t of TR) { if (!t.alive) continue; const d = Math.hypot(t.x - H.x, t.z - H.z); if (d < bd) { bd = d; b = t; } } return b; }
+function nearest() { let b = null, bd = 12; if (H.x > QX + 3.2 || KZ.clean >= 1) return null; for (const t of TR) { if (!t.alive) continue; const d = Math.hypot(t.x - H.x, t.z - H.z); if (d < bd) { bd = d; b = t; } } return b; }
 // çöp adaları: 8 küme (5'er parça). Tek tek değil, ağ atıp hepsini birden çek.
 const CLN = 8;
+// her kümenin altında yüzen bir "çöp adası": kirli köpük + yağ parlaması + küçük çöp kırıntıları (toplanınca batar)
+const ISL = [];
+{ const foamM = new THREE.MeshToonMaterial({ color: 0x6f6845 }), slickM = new THREE.MeshBasicMaterial({ color: 0x9c8fb8, transparent: true, opacity: .28, depthWrite: false }), bitM = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: false });
+  for (let c = 0; c < CLN; c++) { const G = new THREE.Group(), cz = -55 - c * 46; G.position.set(QX - 6.1, -.86, cz); scene.add(G);
+    const sh = new THREE.Shape(); for (let a = 0; a <= 24; a++) { const th = a / 24 * Math.PI * 2, r = 2.6 + Math.sin(th * 3 + c) * .5 + Math.sin(th * 7 + c * 2) * .25; const px = Math.cos(th) * r * .8, pz = Math.sin(th) * r * 1.35; a ? sh.lineTo(px, pz) : sh.moveTo(px, pz); }
+    const foam = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2), foamM); foam.position.y = .05; G.add(foam); const rim = new THREE.Mesh(new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe8e2c8 })); rim.scale.set(1.12, 1, 1.1); rim.position.y = .03; G.add(rim);
+    const slick = new THREE.Mesh(new THREE.CircleGeometry(4.2, 24).rotateX(-Math.PI / 2), slickM); slick.scale.z = 1.5; slick.position.y = .005; G.add(slick);
+    for (let k = 0; k < 14; k++) { const b = new THREE.Mesh(k % 2 ? new THREE.BoxGeometry(.25, .08, .18) : new THREE.CylinderGeometry(.06, .06, .3, 5).rotateZ(Math.PI / 2), tm(COLS[(k + c) % COLS.length])); const a = rnd() * 6.28, r = rnd() * 2.2; b.position.set(Math.cos(a) * r * .8, .1, Math.sin(a) * r * 1.3); b.rotation.y = rnd() * 6; G.add(b); }
+    ISL.push({ G, c, sink: 0 }); } }
+TICKS.push((dt, t) => { for (const I of ISL) { const alive = !!clusterInfo(I.c) && KZ.shown <= .985; if (!alive) I.sink = Math.min(1, I.sink + dt * .6); I.G.visible = I.sink < 1; if (!I.G.visible) continue; I.G.position.y = -.86 + Math.sin(t * 1.2 + I.c) * .04 - I.sink * .6; I.G.rotation.y = Math.sin(t * .2 + I.c) * .08; I.G.scale.setScalar(1 - I.sink * .5); } });
 export function clusterInfo(c) { let n = 0, x = 0, z = 0; for (const t of TR) if (Math.floor(t.i / 5) === c && t.alive) { n++; x += t.x; z += t.z; } return n ? { c, n, x: x / n, z: z / n } : null; }
 function nearCluster() { const t = nearest(); return t ? clusterInfo(Math.floor(t.i / 5)) : null; }
 const NET_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 21l8-8"/><circle cx="15" cy="9" r="5.5"/><path d="M11.5 5.5l7 7M12 11l5-5"/></svg>';
