@@ -94,6 +94,7 @@ const GARROW = new THREE.Mesh(new THREE.ConeGeometry(.42, 1.1, 3).rotateX(Math.P
 const BEACON = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, 50, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x5cc3dc, transparent: true, opacity: .3, depthWrite: false })); BEACON.visible = false; scene.add(BEACON);
 function doneClusters() { let d = 0; for (let c = 0; c < CLN; c++) if (!clusterInfo(c)) d++; return d; }
 function nearestOf(list, f) { let b = null, bd = 1e9; for (const o of list) { const p = f(o); const d = Math.hypot(p.x - H.x, p.z - H.z); if (d < bd) { bd = d; b = p; } } return b; }
+const CLOCK_SLEEP = () => document.body.classList.contains('sleep');
 export function nextGoal() {
   if (KZ.clean >= 1) return null;
   const cls = []; for (let c = 0; c < CLN; c++) { const C = clusterInfo(c); if (C) cls.push(C); }
@@ -110,7 +111,7 @@ function goalTick(dt, t) {
   const d = Math.hypot(G.x - H.x, G.z - H.z);
   if (gT <= 0) { gT = .25; if (G.txt !== lastTxt) { lastTxt = G.txt; goalEl.classList.remove('pop'); void goalEl.offsetWidth; goalEl.classList.add('pop'); }
     goalEl.innerHTML = `<i>${TARGET_SVG}</i><span>${G.txt}</span><em>${d < 8 ? 'BURADA' : Math.round(d) + ' m'}</em>`; goalEl.hidden = false; }
-  BEACON.visible = d > 6; BEACON.position.set(G.x, 25, G.z); BEACON.material.opacity = .22 + Math.sin(t * 3) * .08;
+  BEACON.visible = d > 6 && !CTRL.cam && !CLOCK_SLEEP(); BEACON.position.set(G.x, 25, G.z); BEACON.material.opacity = .22 + Math.sin(t * 3) * .08;
   GARROW.visible = d > 7 && !CTRL.lock; if (GARROW.visible) { const a = Math.atan2(G.x - H.x, G.z - H.z), r = CTRL.car ? 3.6 : 1.7; GARROW.position.set(H.x + Math.sin(a) * r, .1, H.z + Math.cos(a) * r); GARROW.rotation.y = a; GARROW.material.opacity = .6 + Math.sin(t * 6) * .25; }
 }
 
