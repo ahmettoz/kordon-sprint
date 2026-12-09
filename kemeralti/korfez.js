@@ -92,10 +92,13 @@ document.head.appendChild(gcss);
 const TARGET_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg>';
 const GARROW = new THREE.Mesh(new THREE.ConeGeometry(.42, 1.1, 3).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5cc3dc, transparent: true, opacity: .85, depthWrite: false })); GARROW.scale.y = .25; GARROW.visible = false; scene.add(GARROW);
 const BEACON = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, 50, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x5cc3dc, transparent: true, opacity: .3, depthWrite: false })); BEACON.visible = false; scene.add(BEACON);
+export function clustersDone() { return doneClusters(); }
+export function clusterGoal(txt = 'Çöp adasına ağ at') { const cls = []; for (let c = 0; c < CLN; c++) { const C = clusterInfo(c); if (C) cls.push(C); } return cls.length ? nearestOf(cls, C => ({ x: QX + 1.2, z: C.z, txt, k: 'cl' })) : null; }
 function doneClusters() { let d = 0; for (let c = 0; c < CLN; c++) if (!clusterInfo(c)) d++; return d; }
 function nearestOf(list, f) { let b = null, bd = 1e9; for (const o of list) { const p = f(o); const d = Math.hypot(p.x - H.x, p.z - H.z); if (d < bd) { bd = d; b = p; } } return b; }
 const CLOCK_SLEEP = () => document.body.classList.contains('sleep');
 export function nextGoal() {
+  if (window.__dayGoal) { const g = window.__dayGoal(); if (g !== undefined) return g; }
   if (KZ.clean >= 1) return null;
   const cls = []; for (let c = 0; c < CLN; c++) { const C = clusterInfo(c); if (C) cls.push(C); }
   const clG = () => nearestOf(cls, C => ({ x: QX + 1.2, z: C.z, txt: 'Çöp adasına ağ at', k: 'cl' }));

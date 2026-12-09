@@ -78,7 +78,7 @@ const FERRY_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" s
 const RIDE = { on: false, t: 0, T: 75, nt: 0, step: 0, cx: 0, cz: 0, rx: 50, rz: 42 };
 const ss = u => u * u * (3 - 2 * u), DECK = new THREE.Vector3();
 function horn() { A.tone(147, 0, 1.3, 'sawtooth', .05); A.tone(110, 0, 1.3, 'square', .035); A.tone(147, 1.5, .7, 'sawtooth', .045); A.tone(110, 1.5, .7, 'square', .03); }
-function ride() {
+function ride() { dispatchEvent(new CustomEvent('km-ferry'));
   RIDE.on = true; RIDE.t = 0; RIDE.step = 0; RIDE.cx = DOCK.x - RIDE.rx; RIDE.cz = DOCK.z; CTRL.lock = true;
   CTRL.cam = { pos: new THREE.Vector3(DOCK.x + 14, 9, DOCK.z + 16), look: new THREE.Vector3(DOCK.x, 2, DOCK.z) };
   glow.style.opacity = .7; stand.textContent = 'İn'; stand.hidden = false; horn(); A.float('Vapur kalkıyor!', H.x, 3, H.z, 'big');

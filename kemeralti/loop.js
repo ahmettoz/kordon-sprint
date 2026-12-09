@@ -14,6 +14,7 @@ import { initIkna } from './ikna.js';
 import { initFauna } from './fauna.js';
 import { initGaleri } from './galeri.js';
 import { initHome } from './home.js';
+import { initDays, dayIntro } from './days.js';
 import { initExplore } from './explore.js';
 import { initMoments } from './moments.js';
 import './tod.js';
@@ -669,11 +670,11 @@ setOnStart(() => {
   audio(); startAmbient(AC, MASTER); muteBtn.hidden = false; $('wallet').hidden = false; lvEl.hidden = false; money(); walletSub(); lvHud();
   if (U.own) shopBtn.hidden = false;
   if (MODE.exp) { // keşif: iş, görev, polis baskısı yok; bütün semtler açık
-    document.body.classList.add('exp'); openGates(99, false); unlockAlsancak(false); unlockPark(false); MK.G.visible = false; $('obj').hidden = true; initExplore(API); initKorfez(API); initIkna(API); initFauna(API); initHome(API);
+    document.body.classList.add('exp'); openGates(99, false); unlockAlsancak(false); unlockPark(false); MK.G.visible = false; $('obj').hidden = true; initExplore(API); initKorfez(API); initIkna(API); initFauna(API); initHome(API); initDays(API);
     // Kordon rıhtımında başla: kirli denize bakarak (ilk "vay" burada)
     if (!localStorage.getItem('km-final')) { H.x = -41.4; H.z = -49; H.h = -Math.PI / 2 - .35; setCamYaw(H.h + Math.PI); }
     const kc = Math.round((window.__kzClean ? window.__kzClean() : 0) * 100);
-    setTimeout(() => talk('Rıza Abi', kc === 0 ? ['Kokuyu aldın mı evlat? Körfez yine bulanık.', 'Eskiden buradan denize atlardık. Hadi, birlikte temizleyelim!'] : kc >= 100 ? ['Körfez pırıl pırıl evlat! Hadi bir de sen atla!'] : [`Hoş geldin evlat! Körfez %${kc} temiz.`, 'Kaldığımız yerden devam. Yukarıdaki işi takip et.']), 600); return;
+    setTimeout(() => (kc >= 100 ? talk('Rıza Abi', ['Körfez pırıl pırıl evlat! Hadi bir de sen atla!']) : dayIntro()), 600); return;
   }
   setTimeout(() => { begin(); if (S.n === 0) talk('Rıza Abi', ['Hoş geldin evlat! Ben Rıza, Kemeraltı\'nın boyozcusu.', 'Bugünden itibaren benim çırağımsın. Gel bakalım tezgâha!']); else if (off) talk('Rıza Abi', [`Hoş geldin ustam! Sen yokken kuryeler ₺${off} kazandı.`]); else talk('Rıza Abi', [U.own ? 'Hoş geldin ustam, dükkân seni bekliyor!' : 'Geldin mi evlat? Hadi iş başına!']); }, 500);
 });
