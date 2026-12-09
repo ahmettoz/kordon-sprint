@@ -97,13 +97,29 @@ export function addCar(x, z, h, o = {}) {
 const KZ0 = KORDON.z0 + 10, KZ1 = KORDON.z1 - 6;
 export const MYCAR = addCar(6, -27.5, -Math.PI / 2, { col: +(localStorage.getItem('km-car') || 0xff8a5b), type: localStorage.getItem('km-ctype') || 'mini' }); MYCAR.mine = true; // Konak meydanı: ilk arabamız (rengi kayıtlı)
 export const CAR_HOOKS = []; // arabadayken eylem butonu (boyahane vb.)
-addCar(-24, -28, Math.PI, { col: 0xa8d5e2 });
 addCar(KORDON.parkE, -66, Math.PI, { taxi: true }); // Kordon girişinde taksi: taksi işi
 for (let z = KZ1 - 42; z > KZ0; z -= 18 + rnd() * 30) addCar(rnd() < .5 ? KORDON.parkW : KORDON.parkE, z, rnd() < .5 ? 0 : Math.PI, { taxi: rnd() < .2 });
 
 // ---------- trafik: Kordon'da iki şeritli döngü (uçlarda U dönüşü) ----------
 function mkLoop(laneS, laneN, z0, z1) { const LL = z1 - z0, RR = (laneN - laneS) / 2, CX = (laneN + laneS) / 2; return { laneS, laneN, z0, z1, LL, RR, CX, LEN: 2 * LL + 2 * Math.PI * RR }; }
-const LOOPS = [mkLoop(KORDON.laneS, KORDON.laneN, KORDON.z0 + 14, KORDON.z1 - 10), mkLoop(102.4, 107.6, -400, -152)];
+const TUN_Z = KORDON.z1 - 2; // Saat Kulesi önü: yol alt geçide girer (oyuncu giremez), arabalar içeride döner, sıkışma yok
+const LOOPS = [mkLoop(KORDON.laneS, KORDON.laneN, KORDON.z0 + 14, TUN_Z + 1), mkLoop(102.4, 107.6, -400, -152)];
+{ // Konak alt geçidi ağzı
+  const G = new THREE.Group(), x0 = KORDON.road[0] - 1.4, x1 = KORDON.road[1] + 1.4, W = x1 - x0, cx = (x0 + x1) / 2, D = 9, z0 = TUN_Z, H2 = 3.6;
+  const con = tm(0xd9cdb8), dark = new THREE.MeshBasicMaterial({ color: 0x15171a }), top = tm(0x9baa6b);
+  const add = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); G.add(o); return o; };
+  add(new THREE.BoxGeometry(W, .8, D), con, cx, H2 - .4, z0 + D / 2); // tavan
+  add(new THREE.BoxGeometry(W - .4, .3, D - .6), top, cx, H2 + .15, z0 + D / 2); // üstü çimen
+  add(new THREE.BoxGeometry(1.2, H2, D), con, x0 + .6, H2 / 2, z0 + D / 2); add(new THREE.BoxGeometry(1.2, H2, D), con, x1 - .6, H2 / 2, z0 + D / 2); // yan duvarlar
+  add(new THREE.BoxGeometry(W - 2.4, H2 - .8, D - .2), dark, cx, (H2 - .8) / 2, z0 + D / 2 + .1); // karanlık iç
+  add(new THREE.BoxGeometry(1.3, .5, .3), con, KORDON.road[0] + 8, .25, z0 - .2); // orta ada başı
+  for (let i = 0; i < 9; i++) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 1, 5), tm(0x3a3f46)); r.position.set(x0 + .6 + i * (W - 1.2) / 8, H2 + .8, z0 + .1); G.add(r); }
+  add(new THREE.BoxGeometry(W - 1.2, .06, .06), tm(0x3a3f46), cx, H2 + 1.25, z0 + .1);
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const g = cv.getContext('2d'); g.fillStyle = '#2f5d8a'; g.beginPath(); g.roundRect(0, 0, 512, 96, 14); g.fill(); g.fillStyle = '#fff'; g.font = '600 44px Geist, Arial'; g.textAlign = 'center'; g.fillText('KONAK ALT GEÇİDİ', 256, 64);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1), new THREE.MeshBasicMaterial({ map: t })); sg.position.set(cx, H2 - .4, z0 - .42); sg.rotation.y = Math.PI; G.add(sg);
+  inkHull(G, .04); scene.add(G);
+  for (let x = x0 + .8; x <= x1 - .8; x += 2) SOLIDS.push([x, z0 + 1.6, 1.6]); // oyuncu (yaya/araba) giremez
+}
 function loopPos(s, L = LOOPS[0]) { // 0: güneydeki U dönüşü bitişi, kuzeye çıkış (doğu şeridi)
   const { laneS, laneN, z0: LZ0, z1: LZ1, LL, RR, CX, LEN } = L; s = ((s % LEN) + LEN) % LEN;
   if (s < LL) return [laneN, LZ1 - s, Math.PI];
@@ -174,6 +190,7 @@ TICKS.push((dt) => {
     c.v += ((block ? 0 : c.vmax) - c.v) * (1 - Math.exp(-dt * (block ? 5 : 1.2)));
     if (block && ahead(H.x, H.z, 9) && !CTRL.car) { c.honkT = (c.honkT || 0) + dt; if (c.honkT > 1.6) { c.honkT = -2; horn(); } } else c.honkT = 0;
     c.s += c.v * dt; c.x = x; c.z = z; c.h = h;
+    c.G.visible = !(c.loop === undefined || c.loop === LOOPS[0]) || z < TUN_Z + .6;
     c.G.position.set(x, 0, z); c.G.rotation.y = h; const wr = c.v * dt / .36; for (const w of c.G.userData.wheels) w.rotation.x += wr;
   }
   for (const c of CARS) if (!c.traffic && !c.police && c !== cur && Math.abs(c.v) > .05) { // çarpılan park arabası kayar
