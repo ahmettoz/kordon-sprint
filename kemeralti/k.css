@@ -113,7 +113,7 @@ body.intro #minimap{display:none}
 
 /* telefon düzeni + keşif modu sade HUD */
 body.exp #punchBtn,body.exp #lvl,body.exp #wSub{display:none!important}
-body.exp #kesBtn{top:max(14px,env(safe-area-inset-top))}
-body.exp #kesSh{top:calc(max(14px,env(safe-area-inset-top)) + 46px)}
+body.exp #kesBtn{top:calc(max(14px,env(safe-area-inset-top)) + 46px)}
+body.exp #kesSh{top:calc(max(14px,env(safe-area-inset-top)) + 92px)}
 #kesSh{z-index:8}
 @media (pointer:coarse){#say{bottom:calc(var(--safe-b) + 166px)}#punchBtn{bottom:calc(var(--safe-b) + 286px)}}

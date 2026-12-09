@@ -76,5 +76,6 @@ const TALK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke
 HOOKS.unshift(() => { if (!A || cur) return null; const P = nearP(); return P ? ['ikna', TALK, 'KONUŞ', () => open(P)] : null; });
 TICKS.push((dt, t) => { for (const P of IK) { P.tag.position.y = 2.6 + Math.sin(t * 2 + P.x) * .08; P.tag.visible = !!A && Math.hypot(P.x - H.x, P.z - H.z) < 70; } });
 const prev = window.__kzSrc; window.__kzSrc = () => (prev ? prev() : []).concat(A ? IK.filter(P => !done.has(P.id)) : []);
+window.__ikLeft = () => IK.filter(P => !done.has(P.id));
 export function initIkna(api) { A = api; }
 if (location.search.includes('dbg')) window.__ik = { IK, done, open, pick, nearP };

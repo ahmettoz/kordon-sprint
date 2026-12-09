@@ -62,7 +62,7 @@ const M = [
 export const giver = {}; // aktif görev veren
 function showGiver() {
   if (giver.G) { scene.remove(giver.G, giver.b); giver.G = null; }
-  const m = M[STORY.i]; if (!m) return;
+  const m = M[STORY.i]; if (!m || MODE.exp) return; // tek mod: körfeze odak, kovalamaca görevleri yok
   giver.m = m; giver.G = npc(m.shirt, m.hat, m.who.x, m.who.z, m.who.ry); giver.b = beam(m.who.x, m.who.z);
 }
 HOOKS.push(() => { if (STORY.on || !giver.G || curCar()) return null; const m = giver.m; return Math.hypot(H.x - m.who.x, H.z - m.who.z) < 3 ? ['story', TALK_SVG, `${m.who.ad.toLocaleUpperCase('tr')} · KONUŞ`, () => begin(m)] : null; });

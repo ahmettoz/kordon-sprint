@@ -6,7 +6,7 @@
 //  - 2000 Büyük Kanal Projesi, koli basili ~3 milyon → 30: hurriyet.com.tr/ege/izmir-korfezinde-yuzmeye-az-kaldi-28484631
 //  - Gediz Deltası dünyadaki flamingoların ~%10'u: en.wikipedia.org/wiki/Gediz_Delta
 import * as THREE from '../js/three.module.min.js';
-import { scene, H, TICKS, $, rnd } from './k.js';
+import { scene, H, TICKS, $, rnd, tm, CTRL } from './k.js';
 import { HOOKS } from './minigames.js';
 import { seaMat } from './seaside.js';
 
@@ -23,6 +23,7 @@ export const FACTS = [
 const save = () => { localStorage.setItem('km-korfez', KZ.clean.toFixed(3)); localStorage.setItem('km-kzf', KZ.facts); };
 export function addClean(n, x, z) {
   const before = KZ.clean; KZ.clean = Math.min(1, KZ.clean + n); save();
+  if (x !== undefined) cleanWave(Math.min(x, QX - 4), Math.max(-412, Math.min(-32, z)), n >= .05);
   if (A && x !== undefined) { A.float(`+${Math.round(n * 100)}% körfez`, x, 2.6, z, 'small'); const tl = n < .02 ? 5 : Math.round(n * 90) * 10; A.gain && A.gain(tl, 1, x, 1.4, z); }
   for (const m of [.25, .5, .75, 1]) if (before < m && KZ.clean >= m) dispatchEvent(new CustomEvent('km-korfez', { detail: m }));
   const step = Math.floor(KZ.clean * 10); if (A && step > Math.floor(before * 10) && KZ.facts < FACTS.length && step % 2 === 0) { const f = FACTS[KZ.facts++]; save(); setTimeout(() => A.talk(f[0], [f[1]]), 900); }
@@ -44,10 +45,74 @@ function place(t, time) {
   e.set(Math.sin(time + t.r) * .2, t.r + time * .1, 0); q.setFromEuler(e); m4.compose(v.set(x, y, z), q, one.clone().multiplyScalar(s)); IMs[t.k].setMatrixAt(t.i, m4);
 }
 function nearest() { let b = null, bd = 9; if (H.x > QX + 3.2 || KZ.clean >= 1) return null; for (const t of TR) { if (!t.alive) continue; const d = Math.hypot(t.x - H.x, t.z - H.z); if (d < bd) { bd = d; b = t; } } return b; }
+// çöp adaları: 8 küme (5'er parça). Tek tek değil, ağ atıp hepsini birden çek.
+const CLN = 8;
+export function clusterInfo(c) { let n = 0, x = 0, z = 0; for (const t of TR) if (Math.floor(t.i / 5) === c && t.alive) { n++; x += t.x; z += t.z; } return n ? { c, n, x: x / n, z: z / n } : null; }
+function nearCluster() { const t = nearest(); return t ? clusterInfo(Math.floor(t.i / 5)) : null; }
 const NET_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M3 21l8-8"/><circle cx="15" cy="9" r="5.5"/><path d="M11.5 5.5l7 7M12 11l5-5"/></svg>';
-function scoop() { const t = nearest(); if (!t) return; t.alive = false; t.fly = .55; got.add(t.i); localStorage.setItem('km-cop', JSON.stringify([...got]));
-  A.whoosh(); setTimeout(() => { A.plop && A.plop(); A.burstAt(H.x, 1.4, H.z, 14); }, 450); addClean(.01, H.x, H.z); A.tick(); }
-HOOKS.push(() => (A && nearest() ? ['net', NET_SVG, 'ÇÖPÜ AL', scoop] : null));
+const NET = new THREE.Group(); { const r = new THREE.Mesh(new THREE.TorusGeometry(1.1, .06, 6, 24), tm(0xe9c46a)); r.rotation.x = Math.PI / 2; NET.add(r); const m = new THREE.Mesh(new THREE.CircleGeometry(1.1, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf4ece0, transparent: true, opacity: .45, side: THREE.DoubleSide, wireframe: true })); NET.add(m); }
+NET.visible = false; scene.add(NET);
+const NT = { on: 0, t: 0, x0: 0, z0: 0, cl: null };
+function throwNet() { const C = nearCluster(); if (!C || NT.on) return; Object.assign(NT, { on: 1, t: 0, x0: H.x, z0: H.z, cl: C }); NET.visible = true; A.whoosh(); A.tick(); }
+function netTick(dt) {
+  if (!NT.on) return; NT.t += dt; const C = NT.cl;
+  if (NT.on === 1) { const k = Math.min(1, NT.t / .5); NET.position.set(NT.x0 + (C.x - NT.x0) * k, 1.2 + Math.sin(k * Math.PI) * 3 - k * 2, NT.z0 + (C.z - NT.z0) * k); NET.rotation.y += dt * 8; NET.scale.setScalar(.4 + k * .9);
+    if (k >= 1) { NT.on = 2; NT.t = 0; A.splash && A.splash(); A.burstAt(C.x, -.6, C.z, 30); let i = 0;
+      for (const t of TR) if (Math.floor(t.i / 5) === C.c && t.alive) { t.alive = false; got.add(t.i); setTimeout(() => { t.fly = .55; }, i * 90); i++; }
+      localStorage.setItem('km-cop', JSON.stringify([...got])); } }
+  else { const k = Math.min(1, NT.t / .9); NET.position.set(C.x + (H.x - C.x) * k, -.5 + Math.sin(k * Math.PI) * 2.5 + k * 1.5, C.z + (H.z - C.z) * k); NET.scale.setScalar(1.3 - k * .9);
+    if (k >= 1) { NT.on = 0; NET.visible = false; A.plop && A.plop(); A.chime(3); A.kick(); A.burstAt(H.x, 1.4, H.z, 24); addClean(.01 * C.n, C.x, C.z); A.float(`${C.n} çöp toplandı`, H.x, 3.2, H.z, 'big'); } }
+}
+function scoop() { throwNet(); }
+HOOKS.push(() => { if (!A || NT.on) return null; const C = nearCluster(); return C ? ['net', NET_SVG, `AĞ AT · ${C.n} ÇÖP`, throwNet] : null; });
+// balık tutarken çöp çıkarsa da sayılır
+addEventListener('km-junk', () => { if (A && KZ.clean < 1) addClean(.01, H.x, H.z); });
+window.__kzClean = () => KZ.clean;
+
+// ---------- temizlik dalgası: her iyilikte denizde mavi bir halka yayılır ----------
+const WAVES = [];
+const wRing = new THREE.RingGeometry(.8, 1.15, 48).rotateX(-Math.PI / 2), wDisc = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
+export function cleanWave(x, z, big) {
+  const G = new THREE.Group(); G.position.set(x, -.74, z);
+  const r = new THREE.Mesh(wRing, new THREE.MeshBasicMaterial({ color: 0xbff0f7, transparent: true, opacity: .9, depthWrite: false })); G.add(r);
+  const d = new THREE.Mesh(wDisc, new THREE.MeshBasicMaterial({ color: 0x5cc3dc, transparent: true, opacity: .55, depthWrite: false })); d.position.y = -.01; G.add(d);
+  scene.add(G); WAVES.push({ G, r, d, t: 0, max: big ? 26 : 13 });
+}
+function waveTick(dt) { for (let i = WAVES.length - 1; i >= 0; i--) { const w = WAVES[i]; w.t += dt; const k = Math.min(1, w.t / 2.6), e = 1 - Math.pow(1 - k, 3); w.G.scale.setScalar(1 + e * w.max); w.r.material.opacity = .9 * (1 - k); w.d.material.opacity = .55 * (1 - k) * (1 - k);
+  if (k >= 1) { scene.remove(w.G); w.r.material.dispose(); w.d.material.dispose(); WAVES.splice(i, 1); } } }
+
+// ---------- sıradaki iş: hep görünen hedef + yerde ok + uzaktan görünen mavi ışık ----------
+const goalEl = document.createElement('div'); goalEl.id = 'kzGoal'; goalEl.hidden = true; $('hud').appendChild(goalEl);
+const gcss = document.createElement('style'); gcss.textContent = `#kzGoal{position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:min(460px,calc(100vw - 360px));background:#fbf7f0;color:#1b1d21;border-radius:999px;padding:8px 16px 8px 8px;display:flex;align-items:center;gap:10px;font:500 14px Geist,Arial;box-shadow:0 6px 0 rgba(0,0,0,.12);pointer-events:none;transition:opacity .4s}
+#kzGoal i{flex:none;width:28px;height:28px;border-radius:50%;background:#5cc3dc;display:grid;place-items:center;font-style:normal}#kzGoal span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kzGoal em{font:500 11px "Geist Mono",monospace;letter-spacing:.08em;color:#7a6f63;font-style:normal;flex:none}
+#kzGoal.pop{animation:kzPop .6s cubic-bezier(.16,1,.3,1)}@keyframes kzPop{from{transform:translateX(-50%) scale(.8);opacity:0}}
+body.photo #kzGoal,body.intro #kzGoal,body.ik #kzGoal,body.gal #kzGoal{display:none}
+@media (max-width:760px){#kzGoal{top:calc(max(14px,env(safe-area-inset-top)) + 96px);left:max(14px,env(safe-area-inset-left));transform:none;max-width:calc(100vw - 168px);font-size:13px;padding:6px 12px 6px 6px}#kzGoal i{width:24px;height:24px}#kzGoal.pop{animation:none}#kzGoal{border-radius:18px}#kzGoal span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}}`;
+document.head.appendChild(gcss);
+const TARGET_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg>';
+const GARROW = new THREE.Mesh(new THREE.ConeGeometry(.42, 1.1, 3).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5cc3dc, transparent: true, opacity: .85, depthWrite: false })); GARROW.scale.y = .25; GARROW.visible = false; scene.add(GARROW);
+const BEACON = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, 50, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x5cc3dc, transparent: true, opacity: .3, depthWrite: false })); BEACON.visible = false; scene.add(BEACON);
+function doneClusters() { let d = 0; for (let c = 0; c < CLN; c++) if (!clusterInfo(c)) d++; return d; }
+function nearestOf(list, f) { let b = null, bd = 1e9; for (const o of list) { const p = f(o); const d = Math.hypot(p.x - H.x, p.z - H.z); if (d < bd) { bd = d; b = p; } } return b; }
+export function nextGoal() {
+  if (KZ.clean >= 1) return null;
+  const cls = []; for (let c = 0; c < CLN; c++) { const C = clusterInfo(c); if (C) cls.push(C); }
+  const clG = () => nearestOf(cls, C => ({ x: QX + 1.2, z: C.z, txt: 'Çöp adasına ağ at', k: 'cl' }));
+  if (cls.length && doneClusters() < 2) return clG();
+  const src = SRC.filter(s => !s.done); if (src.length) return nearestOf(src, s => ({ x: s.x, z: s.z, txt: `Kaynağı kapat: ${s.t}`, k: 'src' }));
+  const ik = window.__ikLeft ? window.__ikLeft() : []; if (ik.length) return nearestOf(ik, P => ({ x: P.x, z: P.z, txt: `İkna et: ${P.ad}`, k: 'ik' }));
+  return cls.length ? clG() : null;
+}
+let gT = 0, lastTxt = '';
+function goalTick(dt, t) {
+  if (!A) return; gT -= dt; const G = nextGoal();
+  if (!G) { goalEl.hidden = true; GARROW.visible = BEACON.visible = false; return; }
+  const d = Math.hypot(G.x - H.x, G.z - H.z);
+  if (gT <= 0) { gT = .25; if (G.txt !== lastTxt) { lastTxt = G.txt; goalEl.classList.remove('pop'); void goalEl.offsetWidth; goalEl.classList.add('pop'); }
+    goalEl.innerHTML = `<i>${TARGET_SVG}</i><span>${G.txt}</span><em>${d < 8 ? 'BURADA' : Math.round(d) + ' m'}</em>`; goalEl.hidden = false; }
+  BEACON.visible = d > 6; BEACON.position.set(G.x, 25, G.z); BEACON.material.opacity = .22 + Math.sin(t * 3) * .08;
+  GARROW.visible = d > 7 && !CTRL.lock; if (GARROW.visible) { const a = Math.atan2(G.x - H.x, G.z - H.z), r = CTRL.car ? 3.6 : 1.7; GARROW.position.set(H.x + Math.sin(a) * r, .1, H.z + Math.cos(a) * r); GARROW.rotation.y = a; GARROW.material.opacity = .6 + Math.sin(t * 6) * .25; }
+}
 
 // ---------- koku: kıyıdan yükselen yeşilimsi buğu, körfez temizlendikçe kaybolur ----------
 const SN = 46, sp = new Float32Array(SN * 3), sph = [];
@@ -61,7 +126,7 @@ const SM = new THREE.Points(sg, smM); SM.frustumCulled = false; scene.add(SM);
 const btn = document.createElement('button'); btn.id = 'kzBtn'; btn.hidden = true; $('hud').appendChild(btn);
 const css = document.createElement('style'); css.textContent = `#kzBtn{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 46px);left:max(14px,env(safe-area-inset-left));pointer-events:auto;background:rgba(27,29,33,.82);backdrop-filter:blur(8px);color:#fff;border:0;border-radius:999px;padding:8px 14px 8px 8px;display:flex;gap:8px;align-items:center;font:500 11px "Geist Mono",monospace;letter-spacing:.1em;cursor:pointer}
 #kzBtn i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;transition:background .6s}#kzBtn b{display:block;width:54px;height:5px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}#kzBtn b s{display:block;height:100%;background:#7fd0e0;transition:width .6s}
-body:not(.exp) #kzBtn{top:calc(max(14px,env(safe-area-inset-top)) + 106px)}body.exp #kesSh{top:calc(max(14px,env(safe-area-inset-top)) + 92px)}`;
+body.exp #kzBtn{top:max(14px,env(safe-area-inset-top))}body:not(.exp) #kzBtn{top:calc(max(14px,env(safe-area-inset-top)) + 106px)}body.exp #kesSh{top:calc(max(14px,env(safe-area-inset-top)) + 92px)}`;
 document.head.appendChild(css);
 const dirtC = new THREE.Color(0x8a8a5a), cleanC = new THREE.Color(0x6cc6dc), tc = new THREE.Color();
 function ui() { const p = Math.round(KZ.shown * 100); tc.copy(dirtC).lerp(cleanC, KZ.shown);
@@ -71,6 +136,7 @@ btn.onclick = () => { if (!A) return; const f = FACTS[Math.min(KZ.facts, FACTS.l
 
 let last = -1;
 TICKS.push((dt, t) => {
+  netTick(dt); waveTick(dt); goalTick(dt, t);
   KZ.shown += (KZ.clean - KZ.shown) * Math.min(1, dt * 1.5);
   seaMat.uniforms.uDirty.value = 1 - KZ.shown;
   const p = Math.round(KZ.shown * 100); if (A && p !== last) { last = p; ui(); }
@@ -79,7 +145,7 @@ TICKS.push((dt, t) => {
   if (SM.visible) { const a = sg.attributes.position; for (let i = 0; i < SN; i++) { const y = ((t * .35 + sph[i]) % 4); a.array[i * 3 + 1] = -.6 + y; } a.needsUpdate = true; }
 });
 export function initKorfez(api) { A = api; btn.hidden = false; ui();
-  if (KZ.clean === 0 && !localStorage.getItem('km-kzintro')) { localStorage.setItem('km-kzintro', 1); setTimeout(() => A.talk('Rıza Abi', ['Kokuyu aldın mı evlat? Körfez yine bulanık.', 'Eskiden Kordon\'dan denize atlardık. Hadi, birlikte temizleyelim!', 'Rıhtıma git, denizdeki çöpleri topla.']), 7000); } }
+  localStorage.setItem('km-kzintro', 1); }
 if (location.search.includes('dbg')) window.__kz = { KZ, addClean, TR, scoop, nearest };
 
 // ---------- Alsancak: kirlilik kaynaklarını bul (yağmur suyu + kanalizasyon karışan ızgaralar, Meles ağzı) ----------

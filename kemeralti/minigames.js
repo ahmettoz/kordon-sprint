@@ -4,6 +4,7 @@ import { scene, tm, H, hero, CTRL, TICKS, PLAZA, SOLIDS, $, rnd, isTouch, REDUCE
 import { FEED, nearFlock } from './plaza.js';
 import { P as CROWD } from './crowd.js';
 import { carAct, inCar } from './cars.js';
+import { MODE } from './mode.js';
 
 export const MINI = { on: false, kind: null };
 export const HOOKS = []; // diğer modüller (hikâye vb.) eylem ekler
@@ -36,7 +37,7 @@ const FISH = [
   { ad: 'Kalamar', p: .04, tl: 60, c: 0xe8b4b8, s: 1.1, rare: 1 },
   { ad: 'Eski terlik', p: .07, tl: 0, c: 0x6f9fb3, s: .9, junk: 1 },
 ];
-function rollFish() { let r = rnd(); for (const f of FISH) { if ((r -= f.p) <= 0) return f; } return FISH[0]; }
+function rollFish() { const dirty = 1 - (window.__kzClean ? window.__kzClean() : 1); if (rnd() < dirty * .45) return FISH.find(f => f.junk); let r = rnd(); for (const f of FISH) { if ((r -= f.p) <= 0) return f; } return FISH[0]; }
 
 // el oltası (kahramanın gövdesine bağlı) + şamandıra + misina
 const ROD = new THREE.Group(); ROD.visible = false; ROD.position.set(.32, 1.05, .3); hero.body.add(ROD);
@@ -83,7 +84,7 @@ function pull() {
 }
 function landFish() {
   const f = F.fish; ROD.visible = false; A.setObj(ROD_SVG.replace(/#fff/g, '#2a2420'), `Toplam ${F.caught + 1} balık`); F.caught++; localStorage.setItem('km-fish', F.caught);
-  if (f.junk) { A.float('Eski terlik 😄', H.x, 2.6, H.z, 'big'); A.tone(220, 0, .3, 'sawtooth', .05, 110); A.talk('Balıkçı Amca', ['Hahaha! Terlik de balıktır, at kovaya!']); }
+  if (f.junk) { A.float('Eski terlik 😄', H.x, 2.6, H.z, 'big'); A.tone(220, 0, .3, 'sawtooth', .05, 110); A.talk('Balıkçı Amca', [(window.__kzClean && window.__kzClean() < 1) ? 'Denizden balıktan çok çöp çıkıyor evlat. Bunu da körfeze iyilik say!' : 'Hahaha! Terlik de balıktır, at kovaya!']); dispatchEvent(new CustomEvent('km-junk')); }
   else { A.gain(f.tl, 3, H.x, 2.2, H.z); A.float(`${f.ad} +₺${f.tl}`, H.x, 2.6, H.z, 'big'); if (f.rare) { A.unlock(); A.burstAt(H.x, 2.4, H.z, 60); A.talk('Balıkçı Amca', ['Vay! Kalamar mı çıkardın? Şanslı gündesin evlat!']); } else A.coin(); }
   A.kick();
 }
@@ -97,7 +98,7 @@ TICKS.push((dt, t) => {
     const dCart = Math.hypot(H.x - CART.x, H.z - CART.z), dTray = Math.hypot(H.x - TRAYMAN.x, H.z - TRAYMAN.z), dStand = Math.hypot(H.x - STAND.x, H.z - STAND.z);
     if (CTRL.bike && !A.free()) bikeOff();
     const ca = (!inCar() && free && HOOKS.map(f => f()).find(Boolean)) || carAct(); if (inCar()) { ca ? showAct(...ca) : hideAct(); return; }
-    if (CTRL.bike) { if (free && dStand < 4.5) showAct('race', FLAG_SVG, RC.best ? `ÇARŞI TURU · ${RC.best} sn` : 'ÇARŞI TURU', startRace); else if (dStand < 4.5 || !free) hideAct(); else if (H.v < .5) showAct('off', BIKE_SVG, 'İN', bikeOff); else hideAct(); }
+    if (CTRL.bike) { if (free && dStand < 4.5 && !MODE.exp) showAct('race', FLAG_SVG, RC.best ? `ÇARŞI TURU · ${RC.best} sn` : 'ÇARŞI TURU', startRace); else if (dStand < 4.5 || !free) hideAct(); else if (H.v < .5) showAct('off', BIKE_SVG, 'İN', bikeOff); else hideAct(); }
     else if (free && ca) showAct(...ca);
     else if (free && dStand < 4) showAct('bike', BIKE_SVG, 'BİSİKLETE BİN', bikeOn);
     else if (free && nearQuay()) showAct('fish', ROD_SVG, 'BALIK TUT', startFish);

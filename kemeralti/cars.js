@@ -3,6 +3,7 @@ import * as THREE from '../js/three.module.min.js';
 import { scene, tm, H, hero, CTRL, TICKS, SOLIDS, walkable, inkHull, rnd, pick, isTouch } from './k.js';
 import { KORDON } from './kordon.js';
 import { P as PEOPLE } from './crowd.js';
+import { MODE } from './mode.js';
 import { mergeGeometries } from '../js/BufferGeometryUtils.js';
 
 let A = null;
@@ -186,7 +187,7 @@ const CAR_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" str
 export function carAct() {
   if (cur) { const h = Math.abs(cur.v) < 1.2 && CAR_HOOKS.map(f => f(cur)).find(Boolean); if (h) return h; }
   if (cur) return Math.abs(cur.v) < 2.5 ? ['carout', CAR_SVG, 'ARABADAN İN', exit] : null;
-  let best = null, bd = 3.4; for (const c of CARS) { if (c.police || c.display) continue; const d = Math.hypot(H.x - c.x, H.z - c.z); if (d < bd) { bd = d; best = c; } }
+  let best = null, bd = 3.4; for (const c of CARS) { if (c.police || c.display || (MODE.exp && !c.mine)) continue; const d = Math.hypot(H.x - c.x, H.z - c.z); if (d < bd) { bd = d; best = c; } }
   return best ? ['car', CAR_SVG, best.traffic ? 'ARABAYI AL' : 'ARABAYA BİN', () => enter(best)] : null;
 }
 export function inCar() { return !!cur; }
