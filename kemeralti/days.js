@@ -10,7 +10,7 @@ import { KZ, SRC, addClean, clustersDone, clusterGoal } from './korfez.js';
 let A = null;
 const LS = k => 'km-d-' + k;
 const st = JSON.parse(localStorage.getItem(LS('st')) || '{}'); // { done: {gün: 1|2}, junk, ferry, afis: [] }
-st.done = st.done || {}; st.afis = st.afis || [];
+st.done = st.done || {}; st.afis = st.afis || []; st.walk = st.walk || {}; st.dance = st.dance || {};
 const save = () => localStorage.setItem(LS('st'), JSON.stringify(st));
 const QUAY = { x: -43, z: -190 };
 const smallSrc = () => SRC.filter(s => !s.big);
@@ -38,6 +38,7 @@ HOOKS.unshift(() => {
   return null;
 });
 addEventListener('km-junk', () => { if (CLOCK.day === 2) { st.junk = (st.junk || 0) + 1; save(); } });
+addEventListener('km-dance', () => { st.dance[CLOCK.day] = 1; save(); });
 addEventListener('km-ferry', () => { if (CLOCK.day === 5) { st.ferry = 1; save(); } });
 
 // ---------- günler ----------
@@ -82,7 +83,11 @@ window.__dayGoal = () => {
   if (!done) { const g = d.goal(); if (g) return g; finishDay(); }
   if (d.night && (st.done[day()] || 0) < 2) { const g = d.night(); if (!g) finishNight(); else if (h >= 20 || h < 6) return g; else return { x: g.x, z: g.z, txt: 'Hava kararınca Meles ağzına git' }; }
   if (day() === 7) return null; // final fauna.js'de
-  return h >= 18.5 || h < 7 ? { x: HOME.sx, z: HOME.z, txt: 'Evine git, kapıda E\'yi basılı tutup uyu', k: 'home' } : { x: -41.5, z: -100, txt: 'Gün batıyor: Kordon\'da yürüyüş yap', k: 'walk' };
+  if (!st.walk[day()] && h < 20.5 && h >= 7) { if (Math.hypot(H.x + 41.5, H.z + 100) < 10) { st.walk[day()] = 1; save(); A.float('Gün batımı ✓', H.x, 2.6, H.z, 'big'); A.chime(4); } else return { x: -41.5, z: -100, txt: 'Gün batıyor: Kordon\'da yürüyüş yap', k: 'walk' }; }
+  const club = (h >= 20 && h < 23.5) && day() >= 3 && !st.dance[day()];
+  if (club) { const c = day() % 2 ? { x: 25, z: -248.7 } : { x: 76, z: -251.3 }; return { x: c.x, z: c.z, txt: `Gece: Alsancak'ta ${day() % 2 ? 'Gece Mavisi' : 'Meltem'}'de dans et`, k: 'club' }; }
+  if (h < 18.5 && h >= 7) return { x: -41.5, z: -100, txt: 'Kordon\'da gün batımını bekle (bir banka otur)', k: 'walk' };
+  return { x: HOME.sx, z: HOME.z, txt: 'Evine git, kapıda E\'yi basılı tutup uyu', k: 'home' };
 };
 // 7. gün büyük temizlik: Kordon'a gelince herkes yardım eder
 TICKS.push(dt => {

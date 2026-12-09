@@ -1,6 +1,11 @@
 // Kemeraltı kalabalığı: InstancedMesh ile ucuz, çok sayıda yürüyen insan (7 çizim çağrısı)
 import * as THREE from '../js/three.module.min.js';
 import { walkable, scene, H, STREETS, TOWER, tm, rnd, lerp, isTouch, TICKS, inflate, INK_M, CTRL } from './k.js';
+import { CLOCK } from './tod.js';
+export const CLUBS = []; // clubs.js doldurur: {x, dz, sz, x0, x1}
+const hourNow = () => ((CLOCK.h % 24) + 24) % 24;
+const isNight = () => { const h = hourNow(); return h >= 20.5 || h < 4; };
+const isEve = () => { const h = hourNow(); return h >= 17 && h < 23.5; };
 
 const N = isTouch ? 48 : 90;
 const SHIRTS = [0x6f9fb3, 0xd96c9a, 0x9baa6b, 0xe9c46a, 0xa8d5e2, 0xd08a6a, 0xf6efe2, 0x7b8fa0, 0xc96f6f, 0x8fb39a, 0xb79ac4, 0xe8a87c];
@@ -40,11 +45,12 @@ function buildSegs() {
   // Kordon: rıhtım yürüyüş yolu + apartman kaldırımı (uzun, ağırlığı yarıya)
   for (const [x, w] of [[-40.2, 6], [-11, 4.4]]) segs.push({ ax: x, az: -34, ux: 0, uz: -1, L: 380, w, t0: 1, t1: 378, kordon: 1 });
 }
-const segW = g => (g.t1 - g.t0) * (g.kordon ? .45 : 1);
+const segW = g => (g.t1 - g.t0) * (g.kordon ? (isEve() ? 2.2 : .45) : 1); // gün batımında herkes Kordon'a
 function pickSeg() { let tot = 0; for (const g of segs) tot += segW(g); let r = rnd() * tot; for (const g of segs) { r -= segW(g); if (r <= 0) return g; } return segs[0]; }
 function plazaPt() { for (let k = 0; k < 20; k++) { const x = -40 + rnd() * 76, z = -28 + rnd() * 56; if (Math.hypot(x - TOWER.x, z - TOWER.z) > 10 && Math.hypot(x + 26, z - 16) > 7 && !(x > 21 && x < 34 && z < -20)) return [x, z]; } return [20, 10]; }
 function clearOfTower(ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((TOWER.x - ax) * dx + (TOWER.z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - TOWER.x, az + dz * t - TOWER.z) > 9.5; }
 function assign(p, first) {
+  p.dancing = false; if (CLUBS.length && isNight() && rnd() < .45 && clubAssign(p, first)) return;
   if (rnd() < .35 || !segs.length) { // meydan
     p.mode = 'plaza'; if (first) [p.x, p.z] = plazaPt();
     let tx, tz, k = 0; do { [tx, tz] = plazaPt(); k++; } while (k < 12 && !clearOfTower(p.x, p.z, tx, tz)); p.tx = tx; p.tz = tz;
@@ -57,6 +63,32 @@ const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternio
 function setPart(mesh, i, root, px, py, pz, rx, rz = 0) { E.set(rx, 0, rz); Q.setFromEuler(E); M2.compose(V.set(px, py, pz), Q, S1.set(1, 1, 1)); M.multiplyMatrices(root, M2); mesh.setMatrixAt(i, M); }
 const ROOT = new THREE.Matrix4(), RQ = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 let inited = false;
+// gece: kulübe yürü, kapı önünde dans et, sonra dön
+function clubAssign(p, first) {
+  const C = CLUBS[Math.floor(rnd() * CLUBS.length)], s = rnd() < .5 ? -1 : 1;
+  const sx = Math.max(C.x0, Math.min(C.x1, C.x + s * (14 + rnd() * 30))), sz = C.sz + (rnd() - .5) * 1.2;
+  if (!first && Math.hypot(sx - H.x, sz - H.z) < 26) return false; // gözünün önünde belirmesin
+  Object.assign(p, { mode: 'club', C, cs: first && rnd() < .5 ? 'dance' : 'go', x: sx, z: sz, sx, sz, tx: C.x + (rnd() - .5) * 8, tz: C.dz + (rnd() - .5) * 3, dT: 20 + rnd() * 40, wait: 0 });
+  if (p.cs === 'dance') { p.x = p.tx; p.z = p.tz; } return true;
+}
+function clubTick(p, i, dt, t) {
+  let moving = false;
+  if (p.cs === 'dance') { p.dT -= dt; p.th = Math.atan2(p.C.x - p.x, p.C.dz - p.C.dir * 3 - p.z); if (p.dT <= 0 || !isNight()) { p.cs = 'leave'; p.tx = p.sx; p.tz = p.sz; } }
+  else { const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz); if (d < .4) { if (p.cs === 'go') p.cs = 'dance'; else { assign(p); if (p.mode === 'club' && p.cs === 'leave') p.cs = 'go'; return; } } else { const st = p.v * 1.1 * dt; p.x += dx / d * st; p.z += dz / d * st; p.th = Math.atan2(dx, dz); moving = true; } }
+  p.h += Math.atan2(Math.sin(p.th - p.h), Math.cos(p.th - p.h)) * Math.min(1, dt * 8);
+  const dance = p.cs === 'dance', bt = t * Math.PI * 4 + p.ph; // 120 bpm
+  p.ph += moving ? dt * p.v * 3.2 : 0;
+  const sw = moving ? Math.sin(p.ph) * .6 : 0, bob = dance ? Math.abs(Math.sin(bt)) * .14 : moving ? Math.abs(Math.cos(p.ph)) * .05 : 0;
+  RQ.setFromAxisAngle(UP, p.h + (dance ? Math.sin(bt * .5) * .35 : 0)); ROOT.compose(V.set(p.x, bob, p.z), RQ, S1.set(p.s, p.s, p.s)); const R = ROOT.clone();
+  setPart(torso, i, R, 0, 1.0, 0, dance ? Math.sin(bt) * .08 : .06, dance ? Math.sin(bt * .5) * .12 : 0); setPart(head, i, R, 0, 1.6, 0, 0); setPart(eyeL, i, R, -.095, 1.63, .25, 0); setPart(eyeR, i, R, .095, 1.63, .25, 0); setPart(hair, i, R, 0, 1.64, -.02, 0);
+  const lk = dance ? Math.max(0, Math.sin(bt)) * .35 : sw; setPart(leg, i, R, -.13, .72, 0, dance ? -lk : sw); setPart(legR, i, R, .13, .72, 0, dance ? -Math.max(0, -Math.sin(bt)) * .35 : -sw);
+  if (dance) { const up = (i % 3 === 0); setPart(arm, i, R, -.38, 1.3, 0, up ? -2.7 + Math.sin(bt) * .3 : -1.2 + Math.sin(bt) * .5, -.3); setPart(armR, i, R, .38, 1.3, 0, up ? -2.7 - Math.sin(bt) * .3 : -1.2 - Math.sin(bt) * .5, .3); }
+  else { setPart(arm, i, R, -.38, 1.3, 0, -sw * .8, -.08); setPart(armR, i, R, .38, 1.3, 0, sw * .8, .08); }
+  M.makeScale(0, 0, 0); bag.setMatrixAt(i, M);
+}
+// segment sonunda bazen yeni yere/ moda geç (akşam Kordon'a, gece kulübe); oyuncunun gözü önünde ışınlanma yok
+function maybeReassign(p) { if (Math.hypot(p.x - H.x, p.z - H.z) < 40 || rnd() > .35) return; const o = { mode: p.mode, sg: p.sg, lane: p.lane, t: p.t, dir: p.dir, x: p.x, z: p.z, tx: p.tx, tz: p.tz };
+  for (let k = 0; k < 3; k++) { assign(p); if (Math.hypot(p.x - H.x, p.z - H.z) > 30) return; } Object.assign(p, o, { dancing: false }); if (o.mode !== 'club') { p.mode = o.mode; } }
 export function initCrowd(gates) { GATES = gates; buildSegs(); P.forEach((p, i) => { p.v = 1.05 + rnd() * .5; p.h = rnd() * 6.28; p.wait = 0; p.hasBag = rnd() < .3; assign(p, true); }); inited = true; }
 export function crowdGatesChanged() { buildSegs(); }
 // kaos: çarpılan/yumruklanan insan komik şekilde uçar, yuvarlanır, kalkıp kaçar
@@ -93,6 +125,7 @@ TICKS.push((dt, t) => {
     const vMul = p.panic > 0 ? 2.7 : 1; if (p.panic > 0) p.panic -= dt;
     if (p.back) { const g = p.sg, bx = g.ax + g.ux * p.t - g.uz * p.lane, bz = g.az + g.uz * p.t + g.ux * p.lane, dx = bx - p.x, dz = bz - p.z, d = Math.hypot(dx, dz); if (d < .3) p.back = 0; else { const st = Math.min(d, p.v * vMul * dt); p.x += dx / d * st; p.z += dz / d * st; p.th = Math.atan2(dx, dz); p.h += Math.atan2(Math.sin(p.th - p.h), Math.cos(p.th - p.h)) * Math.min(1, dt * 8); p.ph += dt * p.v * vMul * 2.9; const sw = Math.sin(p.ph) * .6; RQ.setFromAxisAngle(UP, p.h); ROOT.compose(V.set(p.x, Math.abs(Math.cos(p.ph)) * .05, p.z), RQ, S1.set(p.s, p.s, p.s)); const R = ROOT.clone();
       setPart(torso, i, R, 0, 1.0, 0, .06); setPart(head, i, R, 0, 1.6, 0, 0); setPart(eyeL, i, R, -.095, 1.63, .25, 0); setPart(eyeR, i, R, .095, 1.63, .25, 0); setPart(hair, i, R, 0, 1.64, -.02, 0); setPart(leg, i, R, -.13, .72, 0, sw); setPart(legR, i, R, .13, .72, 0, -sw); setPart(arm, i, R, -.38, 1.3, 0, -sw * .8 - (vMul > 1 ? 1.2 : 0), -.08); setPart(armR, i, R, .38, 1.3, 0, sw * .8 - (vMul > 1 ? 1.2 : 0), .08); M.makeScale(0, 0, 0); bag.setMatrixAt(i, M); continue; } }
+    if (p.mode === 'club') { clubTick(p, i, dt, t); continue; }
     if (p.wait > 0 && !(p.panic > 0)) { p.wait -= dt; moving = false; }
     else if (p.mode === 'plaza') {
       const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
@@ -100,7 +133,7 @@ TICKS.push((dt, t) => {
       else { p.x += dx / d * p.v * vMul * dt; p.z += dz / d * p.v * vMul * dt; p.th = Math.atan2(dx, dz); }
     } else {
       const g = p.sg; p.t += p.dir * p.v * vMul * dt;
-      if (p.t > g.t1 || p.t < g.t0) { p.dir *= -1; p.t = Math.max(g.t0, Math.min(g.t1, p.t)); if (rnd() < .4) { p.wait = 1.2 + rnd() * 3; p.look = Math.atan2(-g.uz * Math.sign(p.lane || 1), g.ux * Math.sign(p.lane || 1)); } }
+      if (p.t > g.t1 || p.t < g.t0) { maybeReassign(p); if (p.mode !== 'seg' || p.sg !== g) continue; p.dir *= -1; p.t = Math.max(g.t0, Math.min(g.t1, p.t)); if (rnd() < .4) { p.wait = 1.2 + rnd() * 3; p.look = Math.atan2(-g.uz * Math.sign(p.lane || 1), g.ux * Math.sign(p.lane || 1)); } }
       else if (rnd() < dt * .04) { p.wait = 2 + rnd() * 3; p.look = Math.atan2(-g.uz * Math.sign(p.lane || 1) * -1, g.ux * Math.sign(p.lane || 1)) ; }
       const nx = g.ax + g.ux * p.t - g.uz * p.lane, nz = g.az + g.uz * p.t + g.ux * p.lane; p.x = nx; p.z = nz; p.th = Math.atan2(g.ux * p.dir, g.uz * p.dir);
     }

@@ -15,6 +15,7 @@ import { initFauna } from './fauna.js';
 import { initGaleri } from './galeri.js';
 import { initHome } from './home.js';
 import { initDays, dayIntro } from './days.js';
+import { initClubs } from './clubs.js';
 import { initExplore } from './explore.js';
 import { initMoments } from './moments.js';
 import './tod.js';
@@ -670,7 +671,7 @@ setOnStart(() => {
   audio(); startAmbient(AC, MASTER); muteBtn.hidden = false; $('wallet').hidden = false; lvEl.hidden = false; money(); walletSub(); lvHud();
   if (U.own) shopBtn.hidden = false;
   if (MODE.exp) { // keşif: iş, görev, polis baskısı yok; bütün semtler açık
-    document.body.classList.add('exp'); openGates(99, false); unlockAlsancak(false); unlockPark(false); MK.G.visible = false; $('obj').hidden = true; initExplore(API); initKorfez(API); initIkna(API); initFauna(API); initHome(API); initDays(API);
+    document.body.classList.add('exp'); openGates(99, false); unlockAlsancak(false); unlockPark(false); MK.G.visible = false; $('obj').hidden = true; initExplore(API); initKorfez(API); initIkna(API); initFauna(API); initHome(API); initDays(API); initClubs(API);
     // Kordon rıhtımında başla: kirli denize bakarak (ilk "vay" burada)
     if (!localStorage.getItem('km-final')) { H.x = -41.4; H.z = -49; H.h = -Math.PI / 2 - .35; setCamYaw(H.h + Math.PI); }
     const kc = Math.round((window.__kzClean ? window.__kzClean() : 0) * 100);

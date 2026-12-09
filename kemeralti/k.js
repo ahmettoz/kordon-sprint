@@ -409,6 +409,7 @@ function heroTick(dt, t) {
   hero.body.rotation.x = Math.min(.18, H.v * .025);
   if (CTRL.bike) { const pd = H.ph * .9; hero.legL.rotation.x = -1.05 + Math.sin(pd) * .45; hero.legR.rotation.x = -1.05 - Math.sin(pd) * .45; hero.armL.rotation.x = hero.armR.rotation.x = -1.15; hero.body.position.y = .38; hero.body.rotation.x = .22; hero.body.rotation.z = Math.max(-.2, Math.min(.2, -(H.turn || 0) * .05)); } else hero.body.rotation.z = 0;
   if (CTRL.sit) { hero.legL.rotation.x = hero.legR.rotation.x = -1.45; hero.armL.rotation.x = hero.armR.rotation.x = -.35; hero.body.position.y = -.2; hero.body.rotation.x = -.06; }
+  if (CTRL.dance) { const b = t * Math.PI * 4; hero.legL.rotation.x = -Math.max(0, Math.sin(b)) * .45; hero.legR.rotation.x = -Math.max(0, -Math.sin(b)) * .45; hero.armL.rotation.x = -2.6 + Math.sin(b) * .4; hero.armR.rotation.x = -2.6 - Math.sin(b) * .4; hero.body.position.y = Math.abs(Math.sin(b)) * .16; hero.body.rotation.z = Math.sin(b * .5) * .15; }
   if (CTRL.punchT > 0) { CTRL.punchT -= dt; const u = 1 - CTRL.punchT / .32; hero.armR.rotation.x = -1.75 * Math.sin(Math.min(1, u * 1.6) * Math.PI * .5) * (u < .7 ? 1 : (1 - u) / .3); hero.body.rotation.y = -.25 * Math.sin(u * Math.PI); } else hero.body.rotation.y = 0;
   hero.G.position.set(H.x, 0, H.z); hero.G.rotation.y = H.h;
 }
