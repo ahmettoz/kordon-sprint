@@ -5,6 +5,7 @@ import { scene, tm, H, TICKS, inkHull } from './k.js';
 import { HOOKS } from './minigames.js';
 import { CLOCK } from './tod.js';
 import { HOME, onNewDay } from './home.js';
+import { addCar } from './cars.js';
 import { KZ, SRC, addClean, clustersDone, clusterGoal } from './korfez.js';
 
 let A = null;
@@ -41,7 +42,12 @@ addEventListener('km-junk', () => { if (CLOCK.day === 2) { st.junk = (st.junk ||
 addEventListener('km-dance', () => { st.dance[CLOCK.day] = 1; save(); });
 addEventListener('km-ferry', () => { if (CLOCK.day === 5) { st.ferry = 1; save(); } });
 
-// ---------- günler ----------
+// 5. gün gecesi: Meles ağzında kaçak boşaltma yapan kamyonet (kaynak kapanınca kaçar)
+const DUMP = addCar(-18.8, -392, 0, { type: 'van', col: 0x4a4e55, display: true }); DUMP.G.visible = false;
+const HOSE = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 23, 6).rotateZ(Math.PI / 2), tm(0x2b2a26)); HOSE.position.set(-31, .18, -394.5); HOSE.visible = false; scene.add(HOSE);
+const HAZ = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffa62b })); HAZ.visible = false; scene.add(HAZ);
+let flee = 0;
+
 // goal(): sıradaki iş ({x,z,txt}) ya da null (gündüz işi bitti). night(): gece işi (yalnızca 5. gün).
 const DAYS = {
   1: { who: 'Rıza Abi', intro: ['Kokuyu aldın mı evlat? Körfez yine bulanık.', 'Eskiden buradan denize atlardık. Bugün rıhtımdaki çöp adalarına ağ at!'],
@@ -85,13 +91,17 @@ window.__dayGoal = () => {
   if (day() === 7) return null; // final fauna.js'de
   if (!st.walk[day()] && h < 20.5 && h >= 7) { if (Math.hypot(H.x + 41.5, H.z + 100) < 10) { st.walk[day()] = 1; save(); A.float('Gün batımı ✓', H.x, 2.6, H.z, 'big'); A.chime(4); } else return { x: -41.5, z: -100, txt: 'Gün batıyor: Kordon\'da yürüyüş yap', k: 'walk' }; }
   const club = (h >= 20 && h < 23.5) && day() >= 3 && !st.dance[day()];
-  if (club) { const c = day() % 2 ? { x: 25, z: -248.7 } : { x: 76, z: -251.3 }; return { x: c.x, z: c.z, txt: `Gece: Alsancak'ta ${day() % 2 ? 'Gece Mavisi' : 'Meltem'}'de dans et`, k: 'club' }; }
+  if (club) { const c = day() % 2 ? { x: 25, z: -248.7 } : { x: 76, z: -251.3 }; return { x: c.x, z: c.z, txt: `Gece: Alsancak'ta ${day() % 2 ? 'Gece Mavisi\'nde' : 'Meltem\'de'} dans et`, k: 'club' }; }
   if (h < 18.5 && h >= 7) return { x: -41.5, z: -100, txt: 'Kordon\'da gün batımını bekle (bir banka otur)', k: 'walk' };
   return { x: HOME.sx, z: HOME.z, txt: 'Evine git, kapıda E\'yi basılı tutup uyu', k: 'home' };
 };
 // 7. gün büyük temizlik: Kordon'a gelince herkes yardım eder
-TICKS.push(dt => {
+TICKS.push((dt, t) => {
   if (!A) return;
+  { const m = meles(), hh = ((CLOCK.h % 24) + 24) % 24, show = CLOCK.day === 5 && (hh >= 19.5 || hh < 5) && m && !m.done;
+    if (show) { DUMP.G.visible = HOSE.visible = HAZ.visible = true; DUMP.x = -18.8; DUMP.z = -392; DUMP.G.position.set(DUMP.x, 0, DUMP.z); HAZ.position.set(DUMP.x, 2.3, DUMP.z - 1.6); HAZ.material.color.setHex(Math.sin(t * 9) > 0 ? 0xffa62b : 0x3a2a10); flee = 0; }
+    else if (DUMP.G.visible && m && m.done) { if (!flee) { flee = 1; HOSE.visible = HAZ.visible = false; A.tone(90, 0, 1.2, 'sawtooth', .05, 160); } DUMP.z += dt * 14; DUMP.G.position.z = DUMP.z; if (DUMP.z > -300) DUMP.G.visible = false; }
+    else if (!show && !flee) DUMP.G.visible = HOSE.visible = HAZ.visible = false; }
   if (CLOCK.rate > 1 / 40 && ((CLOCK.h % 24) >= 19.3)) CLOCK.rate = 1 / 40; // akşam olunca normal hız
   if (day() === 7 && KZ.clean < 1 && !st.big && Math.hypot(H.x - -41.5, H.z - -120) < 12) { st.big = 1; save(); A.talk('Rıza Abi', ['Bak evlat, herkes geldi! Hep birlikte!']); const r = 1 - KZ.clean; for (let i = 0; i < 6; i++) setTimeout(() => addClean(r / 6 + (i === 5 ? .001 : 0), -46, -100 - i * 10), 1200 + i * 900); }
 });

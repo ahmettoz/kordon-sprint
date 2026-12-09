@@ -196,7 +196,7 @@ TICKS.push((dt) => {
   for (const c of CARS) if (!c.traffic && !c.police && c !== cur && Math.abs(c.v) > .05) { // çarpılan park arabası kayar
     c.x += Math.sin(c.hd) * c.v * dt; c.z += Math.cos(c.hd) * c.v * dt; c.v *= Math.exp(-dt * 2.5); if (!walkable(c.x, c.z, .9)) c.v = 0; c.G.position.set(c.x, 0, c.z); }
   // yaya: arabalar içinden geçilmez
-  if (!CTRL.car) for (const c of CARS) { const dx = H.x - c.x, dz = H.z - c.z, L = Math.hypot(dx, dz); if (L < 1.7 && L > 1e-4) { H.x = c.x + dx / L * 1.7; H.z = c.z + dz / L * 1.7; } }
+  if (!CTRL.car) for (const c of CARS) { if (!c.G.visible) continue; const dx = H.x - c.x, dz = H.z - c.z, L = Math.hypot(dx, dz); if (L < 1.7 && L > 1e-4) { H.x = c.x + dx / L * 1.7; H.z = c.z + dz / L * 1.7; } }
 });
 
 // eylem butonu için: arabaya bin / in
