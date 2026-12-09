@@ -268,7 +268,7 @@ const bkCss = document.createElement('style'); bkCss.textContent = `#bkBtn{posit
 #bkBtn:active{transform:scale(.9)}#bkBtn.on{background:#FF5B1F}
 body:not(.exp) #bkBtn{bottom:calc(var(--safe-b) + 246px)}
 body.intro #bkBtn,body.photo #bkBtn,body.ik #bkBtn,body.shift #bkBtn{display:none}
-@media (pointer:coarse){#bkBtn{bottom:calc(var(--safe-b) + 176px);width:64px;height:64px}#bkBtn i{display:none}body:not(.exp) #bkBtn{bottom:calc(var(--safe-b) + 362px)}}`; document.head.appendChild(bkCss);
+@media (pointer:coarse){body:has(#say:not([hidden])) #bkBtn,body:has(#say:not([hidden])) #crBtn{opacity:0;pointer-events:none}#bkBtn{bottom:calc(var(--safe-b) + 176px);width:64px;height:64px}#bkBtn i{display:none}body:not(.exp) #bkBtn{bottom:calc(var(--safe-b) + 362px)}}`; document.head.appendChild(bkCss);
 function callBike(e) {
   if (e) { e.preventDefault(); e.stopPropagation(); }
   if (!A || BC.on) return;
