@@ -1,7 +1,7 @@
 // 7 günlük hikâye: her gün bir İzmirli bir semtte o günün temizlik yöntemini öğretir.
 // Gündüz, günün işi bitene kadar sürer (saat 15:30'da bekler). İş bitince güneş batar, akşam/gece, evde uyu → ertesi gün.
 import * as THREE from '../js/three.module.min.js';
-import { scene, tm, H, TICKS, inkHull } from './k.js';
+import { scene, tm, H, TICKS, inkHull, CTRL } from './k.js';
 import { HOOKS } from './minigames.js';
 import { CLOCK } from './tod.js';
 import { HOME, onNewDay } from './home.js';
@@ -11,7 +11,7 @@ import { KZ, SRC, addClean, clustersDone, clusterGoal } from './korfez.js';
 let A = null;
 const LS = k => 'km-d-' + k;
 const st = JSON.parse(localStorage.getItem(LS('st')) || '{}'); // { done: {gün: 1|2}, junk, ferry, afis: [] }
-st.done = st.done || {}; st.afis = st.afis || []; st.walk = st.walk || {}; st.dance = st.dance || {};
+st.done = st.done || {}; st.afis = st.afis || []; st.walk = st.walk || {}; st.dance = st.dance || {}; st.met = st.met || {};
 const save = () => localStorage.setItem(LS('st'), JSON.stringify(st));
 const QUAY = { x: -43, z: -190 };
 const smallSrc = () => SRC.filter(s => !s.big);
@@ -48,6 +48,35 @@ const HOSE = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 23, 6).rotateZ(
 const HAZ = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffa62b })); HAZ.visible = false; scene.add(HAZ);
 let flee = 0;
 
+// ---------- günün kişisi: sabah seni bir yerde bekler, yanına gidince konuşur ----------
+const HOSTS = {
+  1: { x: -43.2, z: -52.5, sh: 0xf6efe2, hat: 0x2a2420, pants: 0x4a4a55, extra: 'apron' },
+  2: { x: -41.2, z: -183, sh: 0x6f9fb3, hat: 0x2f3b45, pants: 0x5a4a3e, extra: 'rod' },
+  3: { x: -11, z: -146, sh: 0xf6efe2, hat: 0xe9c46a, pants: 0x3e5566, extra: 'helmet' },
+  4: { x: 40, z: -20, sh: 0x9baa6b, hat: 0xbdbdbd, pants: 0x5a4a3e, extra: 'apron' },
+  5: { x: -52, z: -203.5, sh: 0x2f3b45, hat: 0xf6efe2, pants: 0x2f3b45, extra: 'cap' },
+  6: { x: -9.5, z: -244.5, sh: 0xd96c9a, hat: 0x3a2c25, pants: 0x3e5566, extra: 'bag' },
+  7: { x: -39.6, z: -112, sh: 0xf6efe2, hat: 0x2a2420, pants: 0x4a4a55, extra: 'apron' },
+};
+const hmk = (geo, c, x, y, z, p) => { const o = new THREE.Mesh(geo, tm(c)); o.position.set(x, y, z); p.add(o); return o; };
+function tagTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#ff5b1f'; x.beginPath(); x.arc(64, 58, 46, 0, 7); x.fill(); x.beginPath(); x.moveTo(50, 96); x.lineTo(64, 122); x.lineTo(76, 96); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 66px Geist, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', 64, 62); return new THREE.CanvasTexture(c); }
+const TAG_M = new THREE.SpriteMaterial({ map: tagTex(), depthWrite: false });
+for (const k in HOSTS) { const P = HOSTS[k], G = new THREE.Group(); G.position.set(P.x, 0, P.z); G.visible = false; scene.add(G); P.G = G;
+  P.body = hmk(new THREE.CapsuleGeometry(.34, .5, 4, 10), P.sh, 0, 1.0, 0, G); hmk(new THREE.SphereGeometry(.29, 12, 10), 0xe3b48c, 0, 1.66, 0, G);
+  if (P.extra === 'helmet' || P.extra === 'cap') { hmk(new THREE.SphereGeometry(.32, 12, 6, 0, 6.3, 0, 1.4), P.hat, 0, 1.74, 0, G); hmk(new THREE.CylinderGeometry(.36, .36, .04, 14), P.hat, 0, 1.78, .06, G); }
+  else hmk(new THREE.SphereGeometry(.3, 12, 6, 0, 6.3, 0, 1.3), P.hat, 0, 1.72, 0, G);
+  for (const e of [-1, 1]) hmk(new THREE.SphereGeometry(.035, 6, 5), 0x2a2420, e * .1, 1.7, .26, G);
+  for (const e of [-1, 1]) hmk(new THREE.CapsuleGeometry(.11, .45, 3, 6), P.pants, e * .14, .35, 0, G);
+  P.arms = [-1, 1].map(e => { const a = new THREE.Group(); a.position.set(e * .4, 1.32, 0); G.add(a); hmk(new THREE.CapsuleGeometry(.08, .4, 3, 6).translate(0, -.27, 0), P.sh, 0, 0, 0, a); return a; });
+  if (P.extra === 'apron') hmk(new THREE.BoxGeometry(.5, .7, .04), 0xfbf7f0, 0, .9, .33, G);
+  if (P.extra === 'rod') { const r = hmk(new THREE.CylinderGeometry(.025, .025, 2.6, 5), 0x5a4a3e, -.5, 1.6, .2, G); r.rotation.x = .5; }
+  if (P.extra === 'helmet') hmk(new THREE.BoxGeometry(.3, .4, .03), 0x7a6f63, -.5, .95, .25, G);
+  if (P.extra === 'bag') hmk(new THREE.BoxGeometry(.45, .5, .22), 0xe9c46a, 0, 1.1, -.38, G);
+  inkHull(G, .03);
+  P.tag = new THREE.Sprite(TAG_M); P.tag.scale.setScalar(.9); P.tag.position.y = 2.7; G.add(P.tag); }
+const host = () => HOSTS[Math.min(7, CLOCK.day)];
+function meet() { const d = D(); st.met[day()] = 1; save(); CLOCK.hold = 15.5; CLOCK.rate = 1 / 40; A.talk(d.who, d.intro); A.chime(3); }
+
 // goal(): sıradaki iş ({x,z,txt}) ya da null (gündüz işi bitti). night(): gece işi (yalnızca 5. gün).
 const DAYS = {
   1: { who: 'Rıza Abi', intro: ['Kokuyu aldın mı evlat? Körfez yine bulanık.', 'Eskiden buradan denize atlardık. Bugün rıhtımdaki çöp adalarına ağ at!'],
@@ -59,7 +88,7 @@ const DAYS = {
   3: { who: 'Mühendis Selin', intro: ['Merhaba! Ben Selin, su mühendisiyim.', 'Çöpü toplamak yetmez: pis su yağmur ızgaralarından denize akıyor. Alsancak\'taki kaynakları bul, kapat.'],
     goal: () => { const l = smallSrc().filter(s => !s.done); return l.length ? (s => ({ x: s.x, z: s.z, txt: `Kaynağı kapat: ${s.t} · ${4 - l.length}/4` }))(near(l)) : null; },
     end: ['Harika iş! Bu akşam Alsancak\'ta kulüp açılışı var, bir uğra!'] },
-  4: { who: 'Esnaf Kemal', intro: ['Hoş geldin! Kemeraltı\'nda 30 yıllık esnafım.', 'Çarşıda herkes atığı ızgaraya döküyor. Benim sözüm geçmez, sen konuş onlarla.'],
+  4: { who: 'Esnaf Halil', intro: ['Hoş geldin! Kemeraltı\'nda 30 yıllık esnafım.', 'Çarşıda herkes atığı ızgaraya döküyor. Benim sözüm geçmez, sen konuş onlarla.'],
     goal: () => { const l = ikLeft(); return l.length ? (P => ({ x: P.x, z: P.z, txt: `İkna et: ${P.ad} · ${5 - l.length}/5` }))(near(l)) : null; },
     end: ['Vay, herkesi ikna ettin! Çarşının akşamı bir başka güzeldir, biraz gez.'] },
   5: { who: 'Vapurcu Hasan', intro: ['Ben Hasan, 25 yıldır Karşıyaka vapurundayım.', 'Körfezi en iyi denizden görürsün. Pasaport\'ta vapura bin, bir tur at.'],
@@ -86,6 +115,7 @@ function finishNight() { st.done[day()] = 2; save(); CLOCK.dayDone = true; A.tal
 window.__dayGoal = () => {
   if (!A || day() > 7) return undefined;
   const d = D(), h = ((CLOCK.h % 24) + 24) % 24, done = st.done[day()] || 0;
+  if (!done && !st.met[day()]) { const P = host(); return { x: P.x, z: P.z, txt: `${d.who} seni bekliyor`, k: 'meet' }; }
   if (!done) { const g = d.goal(); if (g) return g; finishDay(); }
   if (d.night && (st.done[day()] || 0) < 2) { const g = d.night(); if (!g) finishNight(); else if (h >= 20 || h < 6) return g; else return { x: g.x, z: g.z, txt: 'Hava kararınca Meles ağzına git' }; }
   if (day() === 7) return null; // final fauna.js'de
@@ -98,6 +128,12 @@ window.__dayGoal = () => {
 // 7. gün büyük temizlik: Kordon'a gelince herkes yardım eder
 TICKS.push((dt, t) => {
   if (!A) return;
+  for (const k in HOSTS) { const P = HOSTS[k], on = +k === Math.min(7, CLOCK.day) && CLOCK.day <= 7 && !(st.done[k] === 2 && +k !== 7); P.G.visible = on; if (!on) continue;
+    const dx = H.x - P.x, dz = H.z - P.z, d = Math.hypot(dx, dz), met = st.met[k];
+    if (d < 25) P.G.rotation.y = Math.atan2(dx, dz);
+    P.tag.visible = !met; P.tag.position.y = 2.7 + Math.sin(t * 3) * .08;
+    const wave = !met && d < 30; P.arms[1].rotation.x = wave ? -2.7 : 0; P.arms[1].rotation.z = wave ? .4 + Math.sin(t * 10) * .35 : 0; P.body.position.y = 1 + Math.sin(t * 2 + +k) * .015;
+    if (!met && d < 3.2 && !CTRL.car) meet(); }
   { const m = meles(), hh = ((CLOCK.h % 24) + 24) % 24, show = CLOCK.day === 5 && (hh >= 19.5 || hh < 5) && m && !m.done;
     if (show) { DUMP.G.visible = HOSE.visible = HAZ.visible = true; DUMP.x = -18.8; DUMP.z = -392; DUMP.G.position.set(DUMP.x, 0, DUMP.z); HAZ.position.set(DUMP.x, 2.3, DUMP.z - 1.6); HAZ.material.color.setHex(Math.sin(t * 9) > 0 ? 0xffa62b : 0x3a2a10); flee = 0; }
     else if (DUMP.G.visible && m && m.done) { if (!flee) { flee = 1; HOSE.visible = HAZ.visible = false; A.tone(90, 0, 1.2, 'sawtooth', .05, 160); } DUMP.z += dt * 14; DUMP.G.position.z = DUMP.z; if (DUMP.z > -300) DUMP.G.visible = false; }
@@ -105,7 +141,7 @@ TICKS.push((dt, t) => {
   if (CLOCK.rate > 1 / 40 && ((CLOCK.h % 24) >= 19.3)) CLOCK.rate = 1 / 40; // akşam olunca normal hız
   if (day() === 7 && KZ.clean < 1 && !st.big && Math.hypot(H.x - -41.5, H.z - -120) < 12) { st.big = 1; save(); A.talk('Rıza Abi', ['Bak evlat, herkes geldi! Hep birlikte!']); const r = 1 - KZ.clean; for (let i = 0; i < 6; i++) setTimeout(() => addClean(r / 6 + (i === 5 ? .001 : 0), -46, -100 - i * 10), 1200 + i * 900); }
 });
-export function dayIntro() { if (!A || day() > 7) return; const d = D(); if (st.done[day()]) { A.talk(d.who, ['Bugünün işi tamam evlat. Akşamın tadını çıkar, sonra evine git uyu.']); return; } CLOCK.hold = 15.5; CLOCK.rate = 1 / 40; A.talk(d.who, d.intro); }
+export function dayIntro() { if (!A || day() > 7) return; const d = D(); if (st.done[day()]) { A.talk(d.who, ['Bugünün işi tamam. Akşamın tadını çıkar, sonra evine git uyu.']); return; } if (st.met[day()]) { CLOCK.hold = 15.5; A.talk(d.who, ['Kaldığımız yerden devam! Yukarıdaki işi takip et.']); return; } CLOCK.hold = 15.5; CLOCK.rate = 1 / 40; }
 onNewDay(() => { evening = false; setTimeout(dayIntro, 2400); });
 if (location.search.includes('dbg')) window.__days = { st, DAYS, finishDay, dayIntro };
 export function initDays(api) { A = api; if (CLOCK.day > 7) return; const d = st.done[day()] || 0; if (!d) { CLOCK.hold = 15.5; if (CLOCK.h > 15.5) CLOCK.h = 9; } else if (d === 2) CLOCK.dayDone = true; }
