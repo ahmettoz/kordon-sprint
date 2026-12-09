@@ -6,12 +6,13 @@ import { HOOKS } from './minigames.js';
 import { CLOCK } from './tod.js';
 import { HOME, onNewDay } from './home.js';
 import { addCar } from './cars.js';
+import { addEvidence, hasPage, showPageFor, PAGES } from './dava.js';
 import { KZ, SRC, addClean, clustersDone, clusterGoal } from './korfez.js';
 
 let A = null;
 const LS = k => 'km-d-' + k;
 const st = JSON.parse(localStorage.getItem(LS('st')) || '{}'); // { done: {gün: 1|2}, junk, ferry, afis: [] }
-st.done = st.done || {}; st.afis = st.afis || []; st.walk = st.walk || {}; st.dance = st.dance || {}; st.met = st.met || {};
+st.done = st.done || {}; st.afis = st.afis || []; st.walk = st.walk || {}; st.dance = st.dance || {}; st.met = st.met || {}; st.samp = st.samp || [];
 const save = () => localStorage.setItem(LS('st'), JSON.stringify(st));
 const QUAY = { x: -43, z: -190 };
 const smallSrc = () => SRC.filter(s => !s.big);
@@ -56,7 +57,7 @@ const HOSTS = {
   4: { x: 40, z: -20, sh: 0x9baa6b, hat: 0xbdbdbd, pants: 0x5a4a3e, extra: 'apron' },
   5: { x: -52, z: -203.5, sh: 0x2f3b45, hat: 0xf6efe2, pants: 0x2f3b45, extra: 'cap' },
   6: { x: -9.5, z: -244.5, sh: 0xd96c9a, hat: 0x3a2c25, pants: 0x3e5566, extra: 'bag' },
-  7: { x: -39.6, z: -112, sh: 0xf6efe2, hat: 0x2a2420, pants: 0x4a4a55, extra: 'apron' },
+  7: { x: -39.6, z: -112, sh: 0x8fb39a, hat: 0x2f3b45, pants: 0x3e5566, extra: 'cap' },
 };
 const hmk = (geo, c, x, y, z, p) => { const o = new THREE.Mesh(geo, tm(c)); o.position.set(x, y, z); p.add(o); return o; };
 function tagTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#ff5b1f'; x.beginPath(); x.arc(64, 58, 46, 0, 7); x.fill(); x.beginPath(); x.moveTo(50, 96); x.lineTo(64, 122); x.lineTo(76, 96); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 66px Geist, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', 64, 62); return new THREE.CanvasTexture(c); }
@@ -79,30 +80,40 @@ function meet() { const d = D(); st.met[day()] = 1; save(); CLOCK.hold = 15.5; C
 
 // goal(): sıradaki iş ({x,z,txt}) ya da null (gündüz işi bitti). night(): gece işi (yalnızca 5. gün).
 const DAYS = {
-  1: { who: 'Rıza Abi', intro: ['Kokuyu aldın mı evlat? Körfez yine bulanık.', 'Eskiden buradan denize atlardık. Bugün rıhtımdaki çöp adalarına ağ at!'],
-    goal: () => clustersDone() < 3 ? clusterGoal(`Çöp adasına ağ at · ${clustersDone()}/3`) : null,
-    end: ['Aferin evlat! Bak, su biraz açıldı.', 'Akşam oluyor. Kordon\'da bir yürü, sonra evine git, uyu.'] },
-  2: { who: 'Balıkçı Amca', intro: ['Günaydın! 40 yıldır bu rıhtımda balık tutarım.', 'Eskiden çipura çıkardı, şimdi terlik çıkıyor. Oltayla denizden çöp çıkar, sonra iki ada daha topla.'],
-    goal: () => (st.junk || 0) < 2 ? { x: QUAY.x, z: QUAY.z, txt: `Rıhtımda balık tut, denizden çöp çıkar · ${st.junk || 0}/2` } : clustersDone() < 5 ? clusterGoal(`Çöp adasına ağ at · ${clustersDone()}/5`) : null,
-    end: ['İşte böyle! Deniz bir oltayla bile temizlenir.', 'Akşam rıhtımda çay içeriz, sonra git uyu.'] },
-  3: { who: 'Mühendis Selin', intro: ['Merhaba! Ben Selin, su mühendisiyim.', 'Çöpü toplamak yetmez: pis su yağmur ızgaralarından denize akıyor. Alsancak\'taki kaynakları bul, kapat.'],
-    goal: () => { const l = smallSrc().filter(s => !s.done); return l.length ? (s => ({ x: s.x, z: s.z, txt: `Kaynağı kapat: ${s.t} · ${4 - l.length}/4` }))(near(l)) : null; },
-    end: ['Harika iş! Bu akşam Alsancak\'ta kulüp açılışı var, bir uğra!'] },
-  4: { who: 'Esnaf Halil', intro: ['Hoş geldin! Kemeraltı\'nda 30 yıllık esnafım.', 'Çarşıda herkes atığı ızgaraya döküyor. Benim sözüm geçmez, sen konuş onlarla.'],
-    goal: () => { const l = ikLeft(); return l.length ? (P => ({ x: P.x, z: P.z, txt: `İkna et: ${P.ad} · ${5 - l.length}/5` }))(near(l)) : null; },
-    end: ['Vay, herkesi ikna ettin! Çarşının akşamı bir başka güzeldir, biraz gez.'] },
-  5: { who: 'Vapurcu Hasan', intro: ['Ben Hasan, 25 yıldır Karşıyaka vapurundayım.', 'Körfezi en iyi denizden görürsün. Pasaport\'ta vapura bin, bir tur at.'],
+  1: { who: 'Rıza Abi', intro: ['Evlat, duydun mu? Necati Amca dün akşamdan beri yok!', 'Teknesi boş bulundu, rıhtıma da ölü balıklar vurmuş. Önce teknesine bak, sonra şu balıkları topla, belki bir şey anlarız.'],
+    goal: () => clustersDone() < 3 ? clusterGoal(`Ölü balık ve çöp adasına ağ at · ${clustersDone()}/3`) : null,
+    end: ['Balıklar boğulmuş gibi... Necati bir şeyin peşindeydi.', 'Akşam oluyor. Kordon\'da bir yürü, kulağını aç. Sonra evine git, uyu.'] },
+  2: { who: 'Balıkçı Hüsnü', intro: ['Necati benim en eski dostumdur. Bana "suyun rengi borunun önünde değişiyor" demişti.', 'Al şu tüpleri. Rıhtımdan numune al, en kirli yeri bulalım.'],
+    goal: () => { const l = SAMP.map((p, i) => ({ ...p, i })).filter(p => !st.samp.includes(p.i)); if (l.length) { const p = near(l); return { x: p.x, z: p.z, txt: `Su numunesi al · ${3 - l.length}/3` }; } const k = SRC.find(s => s.id === 'kordon'); return k && !k.done ? { x: k.x, z: k.z, txt: 'En kirli yer: boruyu kapat', k: 'src' } : null; },
+    end: ['Numuneler konuşuyor: kir o borudan geliyordu.', 'Su biraz açıldı mı ne? Neyse, akşam rıhtımda çay içeriz.'] },
+  3: { who: 'Mühendis Selin', intro: ['Necati Amca geçen hafta bana geldi, ızgaraları sordu.', 'Alsancak\'ta bazı binalar pis suyu yağmur ızgarasına bağlamış. Fotoğrafla, raporla, kapattıralım.'],
+    goal: () => { const l = smallSrc().filter(s => !s.done && s.id !== 'kordon'); return l.length ? (s => ({ x: s.x, z: s.z, txt: `Kanıtla ve kapat: ${s.t} · ${3 - l.length}/3` }))(near(l)) : null; },
+    end: ['Üç rapor da tamam! Necati haklıymış.', 'Bu akşam Alsancak\'ta kulüp açılışı var, millet orada. Belki biri bir şey görmüştür.'] },
+  4: { who: 'Esnaf Halil', intro: ['Necati Amca dün gece buradaydı, kapüşonlu, kimseye görünmeden.', 'Esnafa "atıklarınız nereye gidiyor" diye soruyormuş. Kimse kötü değil ama herkes ızgaraya döküyor. Sen konuş onlarla.'],
+    goal: () => { const l = ikLeft(); return l.length ? (P => ({ x: P.x, z: P.z, txt: `Sorgula: ${P.ad} · ${5 - l.length}/5` }))(near(l)) : null; },
+    end: ['Herkes kabul etti. Suçlu tek kişi değilmiş, hepimizmişiz.', 'Çarşının akşamı güzeldir, biraz gez.'] },
+  5: { who: 'Vapurcu Hasan', intro: ['Necati\'yi dün sabah vapurda gördüm! Meles\'in ağzına bakıp not alıyordu.', 'Pasaport\'ta vapura bin, denizden bak. Ne gördüğünü bana anlat.'],
     goal: () => !st.ferry && !(meles() || {}).done ? { x: -71, z: -209.5, txt: 'Pasaport İskelesi\'nde vapura bin' } : null,
-    end: ['Gördün mü? Meles\'in ağzı kahverengi akıyor.', 'Biri geceleri oraya gizlice atık döküyor. Gece Meles ağzına git, kaynağı kapat!'],
-    night: () => { const m = meles(); return m && !m.done ? { x: m.x, z: m.z, txt: 'Gece: Meles ağzında kaçak boşaltmayı durdur' } : null; },
-    nightEnd: ['Yakaladın! Meles artık temiz akacak.', 'Hadi git uyu, kahraman.'] },
-  6: { who: 'Öğrenci Deniz', intro: ['Selam! Ben Deniz, üniversitedeyim.', 'Yarın bütün İzmir\'i Kordon\'a çağırıyoruz! Afişleri as, kalan çöp adalarını da toplayalım.'],
+    end: ['Gördün mü? Meles\'in ağzı kahverengi akıyor.', 'Necati\'nin notunda gece bir kamyonet geliyor yazıyor. Gece Meles ağzına git, fotoğrafla!'],
+    night: () => { const m = meles(); return m && !m.done ? { x: m.x, z: m.z, txt: 'Gece: Meles ağzında kamyoneti yakala' } : null; },
+    nightEnd: ['Şoför: "Abi ben sadece taşıyorum! Tesis dolu, su bir yere gitmeli, bana burayı gösterdiler."', 'Kötü adam yok... Sistem bozuk. Necati bunu herkese anlatmak istiyormuş. Git uyu, yarın büyük iş var.'] },
+  6: { who: 'Öğrenci Deniz', intro: ['Selam! Necati Amca bana bir not bıraktı: "Pazar herkesi Kordon\'a çağır."', 'Dosyan hazır sayılır. Afişleri as, kalan çöp adalarını da toplayalım, yarın herkes görsün.'],
     goal: () => { const l = AFIS.map((p, i) => ({ ...p, i })).filter(p => !st.afis.includes(p.i)); if (l.length) { const p = near(l); return { x: p.x, z: p.z, txt: `Afiş as · ${4 - l.length}/4` }; } return clustersDone() < 8 ? clusterGoal(`Kalan çöp adaları · ${clustersDone()}/8`) : null; },
     end: ['Afişler her yerde! Yarın büyük gün, erken yat.'] },
-  7: { who: 'Rıza Abi', intro: ['Bugün o gün evlat! Bütün İzmir Kordon\'da.', 'Gel, son temizliği hep birlikte yapalım.'],
-    goal: () => KZ.clean < 1 ? { x: -41.5, z: -120, txt: 'Kordon\'a gel: büyük temizlik', k: 'final' } : null,
-    end: ['Körfez pırıl pırıl! Hadi, atla evlat!'] },
+  7: { who: 'Necati Amca', intro: ['Evlat! Defterimi sen mi buldun? Saklanmak zorundaydım, kimse inanmıyordu.', 'Ama bak, kanıtların her biri bir kaynağı kapatmış. Gel, kalanı herkesle birlikte bitirelim!'],
+    goal: () => KZ.clean < 1 ? { x: -41.5, z: -120, txt: 'Kordon\'a gel: herkes seni bekliyor', k: 'final' } : null,
+    end: ['Fark ettin mi evlat? Dava dediğin buymuş: körfezi sen temizledin.', 'Hadi, atla!'] },
 };
+// 2. gün su numunesi noktaları (son nokta boru önü, en kirli)
+const SAMP = [{ x: -42.4, z: -120, c: 0x9a9a6a, n: 'Bulanık, hafif koku' }, { x: -42.4, z: -165, c: 0x8a7a4a, n: 'Daha koyu, köpüklü' }, { x: 17, z: -150, c: 0x5a3e22, n: 'Koyu kahverengi! Kaynak burada' }];
+const TUBE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v14a2 2 0 0 0 4 0V3"/><path d="M10 12h4"/></svg>';
+HOOKS.unshift(() => {
+  if (!A || CLOCK.day !== 2 || !st.met[2] || !hasPage(2)) return null;
+  for (let i = 0; i < SAMP.length; i++) if (!st.samp.includes(i) && Math.hypot(H.x - SAMP[i].x, H.z - SAMP[i].z) < 3) return ['samp', TUBE, 'NUMUNE AL', () => {
+    st.samp.push(i); save(); const S = SAMP[i]; A.splash(); A.chime(st.samp.length + 1); A.burstAt(H.x, 1.2, H.z, 16); A.float(`Numune ${st.samp.length}/3: ${S.n}`, H.x, 2.8, H.z, 'big');
+    addEvidence('samp-' + i, 'NUMUNE', `Su numunesi ${i + 1}`, S.n + '.'); }];
+  return null;
+});
 const day = () => Math.min(CLOCK.day, 8);
 const D = () => DAYS[day()];
 let evening = false;
@@ -116,6 +127,7 @@ window.__dayGoal = () => {
   if (!A || day() > 7) return undefined;
   const d = D(), h = ((CLOCK.h % 24) + 24) % 24, done = st.done[day()] || 0;
   if (!done && !st.met[day()]) { const P = host(); return { x: P.x, z: P.z, txt: `${d.who} seni bekliyor`, k: 'meet' }; }
+  if (!done && PAGES[day()] && !hasPage(day())) { const P = PAGES[day()]; return { x: P.x, z: P.z, txt: 'Necati\'nin defter sayfasını bul', k: 'page' }; }
   if (!done) { const g = d.goal(); if (g) return g; finishDay(); }
   if (d.night && (st.done[day()] || 0) < 2) { const g = d.night(); if (!g) finishNight(); else if (h >= 20 || h < 6) return g; else return { x: g.x, z: g.z, txt: 'Hava kararınca Meles ağzına git' }; }
   if (day() === 7) return null; // final fauna.js'de
@@ -128,6 +140,7 @@ window.__dayGoal = () => {
 // 7. gün büyük temizlik: Kordon'a gelince herkes yardım eder
 TICKS.push((dt, t) => {
   if (!A) return;
+  showPageFor(CLOCK.day <= 7 && st.met[CLOCK.day] ? CLOCK.day : 0);
   for (const k in HOSTS) { const P = HOSTS[k], on = +k === Math.min(7, CLOCK.day) && CLOCK.day <= 7 && !(st.done[k] === 2 && +k !== 7); P.G.visible = on; if (!on) continue;
     const dx = H.x - P.x, dz = H.z - P.z, d = Math.hypot(dx, dz), met = st.met[k];
     if (d < 25) P.G.rotation.y = Math.atan2(dx, dz);
