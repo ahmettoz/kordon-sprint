@@ -152,7 +152,7 @@ TICKS.push((dt, t) => {
     else if (DUMP.G.visible && m && m.done) { if (!flee) { flee = 1; HOSE.visible = HAZ.visible = false; A.tone(90, 0, 1.2, 'sawtooth', .05, 160); } DUMP.z += dt * 14; DUMP.G.position.z = DUMP.z; if (DUMP.z > -300) DUMP.G.visible = false; }
     else if (!show && !flee) DUMP.G.visible = HOSE.visible = HAZ.visible = false; }
   if (CLOCK.rate > 1 / 40 && ((CLOCK.h % 24) >= 19.3)) CLOCK.rate = 1 / 40; // akşam olunca normal hız
-  if (day() === 7 && KZ.clean < 1 && !st.big && Math.hypot(H.x - -41.5, H.z - -120) < 12) { st.big = 1; save(); A.talk('Rıza Abi', ['Bak evlat, herkes geldi! Hep birlikte!']); const r = 1 - KZ.clean; for (let i = 0; i < 6; i++) setTimeout(() => addClean(r / 6 + (i === 5 ? .001 : 0), -46, -100 - i * 10), 1200 + i * 900); }
+  if (day() === 7 && KZ.clean < 1 && !st.big && Math.hypot(H.x - -41.5, H.z - -120) < 12) { st.big = 1; save(); A.talk('Necati Amca', ['Bak evlat, herkes geldi! Bütün İzmir burada!']); const r = 1 - KZ.clean; for (let i = 0; i < 6; i++) setTimeout(() => addClean(r / 6 + (i === 5 ? .001 : 0), -46, -100 - i * 10), 1200 + i * 900); }
 });
 export function dayIntro() { if (!A || day() > 7) return; const d = D(); if (st.done[day()]) { A.talk(d.who, ['Bugünün işi tamam. Akşamın tadını çıkar, sonra evine git uyu.']); return; } if (st.met[day()]) { CLOCK.hold = 15.5; A.talk(d.who, ['Kaldığımız yerden devam! Yukarıdaki işi takip et.']); return; } CLOCK.hold = 15.5; CLOCK.rate = 1 / 40; }
 onNewDay(() => { evening = false; setTimeout(dayIntro, 2400); });

@@ -1,7 +1,10 @@
 // Dava dosyası: "Kayıp Balıkçı". Körfez yüzdesi gizli; oyuncu kanıt toplar, Necati Amca'nın defter sayfalarını bulur.
 // Her kanıt bir kirlilik kaynağını kapatır (temizlik gizli amaç). Sayfalar günlere bağlı, days.js sırayı yönetir.
 import * as THREE from '../js/three.module.min.js';
-import { scene, H, TICKS, $, CTRL } from './k.js';
+import { scene, H, TICKS, $, CTRL, snap } from './k.js';
+import { KZ } from './korfez.js';
+import { onNewDay } from './home.js';
+import { CLOCK } from './tod.js';
 import { HOOKS } from './minigames.js';
 import { SRC, clustersDone } from './korfez.js';
 
@@ -91,5 +94,29 @@ TICKS.push((dt, t) => {
   const c = clustersDone(); if (c !== lastCl) { if (lastCl >= 0 && c > lastCl) addEvidence('cl-' + c, 'FOTO', `Çöp adası ${c}`, 'Ölü balıklar ve çöp aynı yerde birikmiş. Su oksijensiz.'); lastCl = c; }
   if (window.__ikLeft) { const left = window.__ikLeft().length; if (left < 5) addEvidence('ik-' + (5 - left), 'İFADE', `Çarşı esnafı ${5 - left}/5`, 'Atığı ızgaraya döktüklerini kabul ettiler; bundan sonra dökmeyecekler.'); if (left < 4) for (let i = 1; i < 5 - left; i++) addEvidence('ik-' + i, 'İFADE', `Çarşı esnafı ${i}/5`, 'Atığı ızgaraya döktüklerini kabul ettiler; bundan sonra dökmeyecekler.'); }
 });
+// ---------- önce / sonra: 1. sayfayı alırken denizin fotoğrafı saklanır, finalde yan yana gösterilir ----------
+function small(url, cb) { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 480; c.height = Math.round(480 * im.height / im.width); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', .72)); }; im.src = url; }
+addEventListener('km-page', e => { if (e.detail === 1 && !localStorage.getItem('km-before')) setTimeout(() => small(snap(), u => { try { localStorage.setItem('km-before', u); } catch (_) {} }), 300); });
+const rv = document.createElement('div'); rv.id = 'reveal'; rv.hidden = true; document.body.appendChild(rv);
+const css2 = document.createElement('style'); css2.textContent = `#reveal{position:fixed;inset:0;z-index:23;display:grid;place-items:center;background:rgba(15,20,28,.55);backdrop-filter:blur(4px);animation:dvIn .6s cubic-bezier(.16,1,.3,1)}
+#reveal>div{width:min(640px,calc(100vw - 24px));background:#fbf7f0;color:#1b1d21;border-radius:24px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.45);font:15px/1.45 Geist,Arial}
+#reveal h2{margin:0 0 4px;font:700 26px Geist,Arial;letter-spacing:-.02em}#reveal .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}#reveal figure{margin:0}#reveal img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px;display:block;background:#8a8460}
+#reveal figcaption{font:500 11px "Geist Mono",monospace;letter-spacing:.12em;color:#7a6f63;margin-top:6px}#reveal p{margin:6px 0}#reveal button{display:block;width:100%;margin-top:14px;border:0;border-radius:999px;background:#ff5b1f;color:#fff;font:600 15px Geist,Arial;padding:13px;cursor:pointer}`;
+document.head.appendChild(css2);
+function reveal() {
+  D.reveal = 1; save(); const before = localStorage.getItem('km-before') || '', fixed = SRC.filter(s => s.done).length;
+  small(snap(), after => {
+    rv.innerHTML = `<div><h2>Dava kapandı. Ama asıl fark ettin mi?</h2><p>Topladığın her kanıt bir kirlilik kaynağını kapattı. Necati'yi ararken körfezi temizledin.</p>
+      <div class="row"><figure>${before ? `<img src="${before}" alt="1. gün körfez">` : '<img alt="" style="background:linear-gradient(180deg,#b9b48a,#7d7650)">'}<figcaption>1. GÜN · BULANIK</figcaption></figure><figure><img src="${after}" alt="Bugün körfez"><figcaption>${CLOCK.day}. GÜN · MAVİ</figcaption></figure></div>
+      <p><b>${D.ev.length}</b> kanıt · <b>${fixed}</b> kaynak kapandı · <b>${D.pages.length}/6</b> defter sayfası</p>
+      <p style="color:#7a6f63;font-size:13px">Gerçekte de mümkün: 2000'deki Büyük Kanal Projesi'nden sonra körfezde koli basili ~3 milyondan ~30'a indi. Kaynaklar kapanırsa körfez yine temizlenir.</p><button>Denize atla</button></div>`;
+    rv.hidden = false; rv.querySelector('button').onclick = () => { rv.hidden = true; };
+  });
+}
+// yavaş yavaş fark etme: her sabah su biraz daha açıksa biri söyler
+const NOTICE = ['Su bugün daha mavi mi ne?', 'Koku azalmış sanki, değil mi?', 'Rıhtımın dibini görebiliyorum, inanır mısın?', 'Martılar geri geldi bak.', 'Bu sabah balık zıpladı, gözümle gördüm!'];
+let lastSeen = KZ.clean;
+onNewDay(d => { if (KZ.clean > lastSeen + .04 && d >= 2 && A) setTimeout(() => A.talk('Yoldan geçen', [NOTICE[(d - 2) % NOTICE.length]]), 1200); lastSeen = KZ.clean; });
+TICKS.push(() => { if (A && !D.reveal && localStorage.getItem('km-final') === '1' && !CTRL.cam) setTimeout(() => { if (D.reveal !== 1) reveal(); }, 1800), D.reveal = .5; });
 if (location.search.includes('dbg')) window.__dava = { D, PAGES, addEvidence, takePage, showPageFor, openSheet };
 export function initDava(api) { A = api; hud(); lastCl = clustersDone(); }
