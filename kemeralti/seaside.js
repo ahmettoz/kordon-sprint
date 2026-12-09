@@ -10,14 +10,14 @@ function cy(rt, rb, h, s, m, x, y, z, p = G) { const o = new THREE.Mesh(new THRE
 // ---------- deniz: kıyıda açık turkuaz, açıkta koyu mavi; kayan dalga çizgileri + kıyı köpüğü ----------
 export const seaMat = new THREE.ShaderMaterial({
   fog: true,
-  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uX0: { value: X0 }, uWarm: { value: 0 }, uDirty: { value: 1 } }]),
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uX0: { value: X0 }, uWarm: { value: 0 }, uDirty: { value: 1 }, uNight: { value: 0 } }]),
   vertexShader: `varying vec3 vW; uniform float uT;
     #include <fog_pars_vertex>
     void main(){ vec3 p = position; vec4 w = modelMatrix * vec4(p,1.); w.y += sin(w.x*.08+uT*.9)*.08 + sin(w.z*.11-uT*.7)*.06; vW = w.xyz;
       vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`,
-  fragmentShader: `varying vec3 vW; uniform float uT; uniform float uX0; uniform float uWarm; uniform float uDirty;
+  fragmentShader: `varying vec3 vW; uniform float uT; uniform float uX0; uniform float uWarm; uniform float uDirty; uniform float uNight;
     #include <fog_pars_fragment>
     void main(){ float d = uX0 - vW.x; // kıyıdan uzaklık
       vec3 near = vec3(.49,.80,.84), far = vec3(.27,.58,.72), deep = vec3(.22,.48,.64);
@@ -36,6 +36,7 @@ export const seaMat = new THREE.ShaderMaterial({
       murk = mix(murk, vec3(.55,.52,.36), smoothstep(.55, .9, n) * .6);
       c = mix(c, murk + line * .05, uDirty * .9);
       c = mix(c, c * vec3(1.18, .98, .86) + vec3(.06, .02, .0), uWarm * .8); // gün batımında sıcak deniz
+      c = mix(c, c * vec3(.22, .28, .48) + vec3(.0, .01, .04), uNight); // gece: koyu lacivert deniz
       gl_FragColor = vec4(c, 1.);
       #include <fog_fragment>
     }`,
@@ -119,7 +120,7 @@ const CLOUDS = []; { const cm = tm(0xffffff), cg = new THREE.IcosahedronGeometry
     C.position.set(-260 + rnd() * 440, 70 + rnd() * 30, -260 + rnd() * 520); C.rotation.y = rnd() * 3; G.add(C); CLOUDS.push(C); } }
 const tmpV = new THREE.Vector3();
 TICKS.push((dt, t) => {
-  seaMat.uniforms.uT.value = t; seaMat.uniforms.uWarm.value = TOD.p * TOD.p * (3 - 2 * TOD.p);
+  seaMat.uniforms.uT.value = t; seaMat.uniforms.uWarm.value = TOD.p * TOD.p * (3 - 2 * TOD.p) * (1 - TOD.n); seaMat.uniforms.uNight.value = TOD.n * TOD.n * (3 - 2 * TOD.n);
   for (const c of CLOUDS) { c.position.x += dt * 1.2; if (c.position.x > 220) c.position.x = -280; }
   for (const f of FERRIES) { f.t += dt; let z = f.z0 + f.dir * f.v * f.t; if (Math.abs(z) > 300) { f.t = 0; z = f.z0; } f.F.position.set(f.x, -.2 + Math.sin(t * .8 + f.x) * .08, z); f.F.rotation.y = f.dir > 0 ? 0 : Math.PI; f.F.rotation.z = Math.sin(t * .6 + f.x) * .015; }
   for (const b of BOATS) { b.B.position.y = -.55 + Math.sin(t * b.v + b.ph) * .12; b.B.rotation.z = Math.sin(t * b.v * .8 + b.ph) * .08; b.B.rotation.x = Math.sin(t * b.v * .6 + b.ph) * .04; }

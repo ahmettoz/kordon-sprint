@@ -37,13 +37,17 @@ const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(-40, 70,
 sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
 scene.add(sun, sun.target);
 // günün saati: 0 = öğle, 1 = gün batımı (gece yok). Işık, gök, sis ve renk sıcaklığı birlikte kayar.
-const TOD = { p: 0, sx: -40, sy: 70 }, _ca = new THREE.Color(), _cb = new THREE.Color();
+const TOD = { p: 0, n: 0, sx: -40, sy: 70 }, _ca = new THREE.Color(), _cb = new THREE.Color();
 const TC = { sun: [0xfff1dc, 0xffbd80], sky: [0xbfe0ea, 0xf2cdb5], fog: [0xe3eef0, 0xf3dccb], hs: [0xf4f1ea, 0xffe2c8], hg: [0xb8a98f, 0x9c8aa6] };
 const lc = (o, k, p) => o.setHex(TC[k][0]).lerp(_cb.setHex(TC[k][1]), p);
-function setTOD(p) { p = Math.max(0, Math.min(1, p)); TOD.p = p; const e = p * p * (3 - 2 * p);
-  lc(sun.color, 'sun', e); sun.intensity = 2.6 - e * .8; TOD.sx = -40 - e * 60; TOD.sy = 70 - e * 44;
-  lc(scene.background, 'sky', e); lc(scene.fog.color, 'fog', e); lc(hemi.color, 'hs', e); lc(hemi.groundColor, 'hg', e); hemi.intensity = 1.4 - e * .3;
-  if (INK) INK.uniforms.uWarm.value = e; }
+// gece: n 0..1 (gün batımı renklerinden ay ışığına)
+const NC = { sun: 0x8fa6d8, sky: 0x1b2540, fog: 0x253150, hs: 0x7d8cc0, hg: 0x2c2b3d };
+function setTOD(p, n = TOD.n) { p = Math.max(0, Math.min(1, p)); n = Math.max(0, Math.min(1, n)); TOD.p = p; TOD.n = n; const e = p * p * (3 - 2 * p), m = n * n * (3 - 2 * n);
+  lc(sun.color, 'sun', e); sun.intensity = (2.6 - e * .8) * (1 - m * .82); TOD.sx = -40 - e * 60 + m * 70; TOD.sy = 70 - e * 44 + m * 30;
+  lc(scene.background, 'sky', e); lc(scene.fog.color, 'fog', e); lc(hemi.color, 'hs', e); lc(hemi.groundColor, 'hg', e); hemi.intensity = (1.4 - e * .3) * (1 - m * .6);
+  if (m > 0) for (const [o, k] of [[sun.color, 'sun'], [scene.background, 'sky'], [scene.fog.color, 'fog'], [hemi.color, 'hs'], [hemi.groundColor, 'hg']]) o.lerp(_ca.setHex(NC[k]), m);
+  renderer.toneMappingExposure = 1.05 + m * .15;
+  if (INK) INK.uniforms.uWarm.value = e * (1 - m); }
 let INK = null;
 
 // ---------- toon malzemeler (3 ton) ----------
