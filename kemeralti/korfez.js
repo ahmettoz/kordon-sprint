@@ -130,7 +130,7 @@ const SM = new THREE.Points(sg, smM); SM.frustumCulled = false; scene.add(SM);
 const btn = document.createElement('button'); btn.id = 'kzBtn'; btn.hidden = true; $('hud').appendChild(btn);
 const css = document.createElement('style'); css.textContent = `#kzBtn{position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 46px);left:max(14px,env(safe-area-inset-left));pointer-events:auto;background:rgba(27,29,33,.82);backdrop-filter:blur(8px);color:#fff;border:0;border-radius:999px;padding:8px 14px 8px 8px;display:flex;gap:8px;align-items:center;font:500 11px "Geist Mono",monospace;letter-spacing:.1em;cursor:pointer}
 #kzBtn i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;transition:background .6s}#kzBtn b{display:block;width:54px;height:5px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}#kzBtn b s{display:block;height:100%;background:#7fd0e0;transition:width .6s}
-body.exp #kzBtn{top:max(14px,env(safe-area-inset-top))}body:not(.exp) #kzBtn{top:calc(max(14px,env(safe-area-inset-top)) + 106px)}body.exp #kesSh{top:calc(max(14px,env(safe-area-inset-top)) + 92px)}`;
+body.exp #kzBtn{top:max(14px,env(safe-area-inset-top))}body:not(.exp) #kzBtn{top:calc(max(14px,env(safe-area-inset-top)) + 106px)}body.exp #kesSh{top:calc(max(14px,env(safe-area-inset-top)) + 92px)}@media (max-width:560px){#kzBtn b{display:none}}`;
 document.head.appendChild(css);
 const dirtC = new THREE.Color(0x8a8a5a), cleanC = new THREE.Color(0x6cc6dc), tc = new THREE.Color();
 function ui() { const p = Math.round(KZ.shown * 100); tc.copy(dirtC).lerp(cleanC, KZ.shown);
