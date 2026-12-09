@@ -45,7 +45,7 @@ function buildSegs() {
   // Kordon: rıhtım yürüyüş yolu + apartman kaldırımı (uzun, ağırlığı yarıya)
   for (const [x, w] of [[-40.2, 6], [-11, 4.4]]) segs.push({ ax: x, az: -34, ux: 0, uz: -1, L: 380, w, t0: 1, t1: 378, kordon: 1 });
 }
-const segW = g => (g.t1 - g.t0) * (g.kordon ? (isEve() ? 2.2 : .45) : 1); // gün batımında herkes Kordon'a
+const segW = g => (g.t1 - g.t0) * (g.kordon ? (isEve() || CLOCK.day === 7 ? 2.2 : .45) : 1); // gün batımında herkes Kordon'a
 function pickSeg() { let tot = 0; for (const g of segs) tot += segW(g); let r = rnd() * tot; for (const g of segs) { r -= segW(g); if (r <= 0) return g; } return segs[0]; }
 function plazaPt() { for (let k = 0; k < 20; k++) { const x = -40 + rnd() * 76, z = -28 + rnd() * 56; if (Math.hypot(x - TOWER.x, z - TOWER.z) > 10 && Math.hypot(x + 26, z - 16) > 7 && !(x > 21 && x < 34 && z < -20)) return [x, z]; } return [20, 10]; }
 function clearOfTower(ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((TOWER.x - ax) * dx + (TOWER.z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - TOWER.x, az + dz * t - TOWER.z) > 9.5; }
