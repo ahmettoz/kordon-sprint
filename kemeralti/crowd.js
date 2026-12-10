@@ -1,6 +1,7 @@
 // Kemeraltı kalabalığı: InstancedMesh ile ucuz, çok sayıda yürüyen insan (7 çizim çağrısı)
 import * as THREE from '../js/three.module.min.js';
 import { walkable, scene, H, STREETS, TOWER, tm, rnd, lerp, isTouch, TICKS, inflate, INK_M, CTRL } from './k.js';
+import { crowdKit } from './people.js';
 import { CLOCK } from './tod.js';
 import { newAnim, newPose, stepPose, react } from './anim.js';
 export const CLUBS = []; // clubs.js doldurur: {x, dz, sz, x0, x1}
@@ -15,24 +16,56 @@ const PANTS = [0x3e5566, 0x4a4a55, 0x5a4a3e, 0x2f3b45, 0x7a6a58, 0x3b3632];
 const HAIR = [0x2a2420, 0x3a2c25, 0x5a4a3e, 0xbdbdbd, 0x8a6a4f, 0x1b1d21, 0xd9cfc0];
 const SKIN = [0xf0c9a5, 0xe3b48c, 0xd2a27a, 0xb98462, 0xf3d5b8];
 
-function part(geo, colorFrom) { const m = new THREE.InstancedMesh(geo, new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: tm(0xffffff).gradientMap }), N); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; for (let i = 0; i < N; i++) m.setColorAt(i, new THREE.Color(colorFrom(i))); scene.add(m); return m; }
 export const P = []; // insan verisi
 for (let i = 0; i < NW; i++) P.push({ shirt: SHIRTS[Math.floor(rnd() * SHIRTS.length)], pants: PANTS[Math.floor(rnd() * PANTS.length)], hair: HAIR[Math.floor(rnd() * HAIR.length)], skin: SKIN[Math.floor(rnd() * SKIN.length)], s: rnd() < .12 ? .72 : .9 + rnd() * .18, ph: rnd() * 6.28 });
 for (let i = NW; i < N; i++) P.push({ shirt: SHIRTS[Math.floor(r2() * SHIRTS.length)], pants: PANTS[Math.floor(r2() * PANTS.length)], hair: HAIR[Math.floor(r2() * HAIR.length)], skin: SKIN[Math.floor(r2() * SKIN.length)], s: .9 + r2() * .14, ph: r2() * 6.28, seat: null, off: true, x: 1e5, z: 1e5 });
-const torso = part(new THREE.CapsuleGeometry(.3, .45, 4, 10), i => P[i].shirt);
-const head = part(new THREE.SphereGeometry(.27, 12, 10), i => P[i].skin);
-const hair = part(new THREE.SphereGeometry(.28, 12, 8, 0, 6.3, 0, 1.35), i => P[i].hair);
-const leg = part(new THREE.CapsuleGeometry(.1, .42, 3, 8).translate(0, -.31, 0), i => P[i % N].pants);
-const legR = part(new THREE.CapsuleGeometry(.1, .42, 3, 8).translate(0, -.31, 0), i => P[i].pants);
-const arm = part(new THREE.CapsuleGeometry(.08, .38, 3, 8).translate(0, -.27, 0), i => P[i].shirt);
-const armR = part(new THREE.CapsuleGeometry(.08, .38, 3, 8).translate(0, -.27, 0), i => P[i].shirt);
-// bazıları alışveriş poşeti taşır
-// mürekkep konturları (arka yüz, dışa şişirilmiş) + gözler
-function hull(src) { const m = new THREE.InstancedMesh(inflate(src.geometry, .03), INK_M, N); m.frustumCulled = false; scene.add(m); return m; }
-const HULLS = [[torso, hull(torso)], [head, hull(head)], [leg, hull(leg)], [legR, hull(legR)], [arm, hull(arm)], [armR, hull(armR)]];
-const eyeG = new THREE.SphereGeometry(.036, 6, 5), eyeM = new THREE.MeshBasicMaterial({ color: 0x2a2420 });
-const eyeL = new THREE.InstancedMesh(eyeG, eyeM, N), eyeR = new THREE.InstancedMesh(eyeG, eyeM, N); eyeL.frustumCulled = eyeR.frustumCulled = false; scene.add(eyeL, eyeR);
-const bag = part(new THREE.BoxGeometry(.24, .3, .1).translate(0, -.62, 0), i => i < NW ? [0xf6efe2, 0xd96c9a, 0xe9c46a][Math.floor(rnd() * 3)] : 0xf6efe2);
+// ---------- görünüş: people.js kalabalık kiti → yüzlü, saçlı/şapkalı, kıyafetli insanlar (karakterlerle aynı çizgi) ----------
+// Her parça tek InstancedMesh; kişiye özel varyant (saç stili, sakal, üst tipi, kol boyu) shader'da seçilir → çizim çağrısı artmaz.
+let sd3 = 4242; const r3 = () => { sd3 = (sd3 * 16807) % 2147483647; return (sd3 - 1) / 2147483646; }; // görünüş zarı (dünya rnd sırasını bozmaz)
+const KIT = isTouch ? crowdKit(.4, .3, { hair: ['short', 'bald', 'long', 'bun', 'curly', 'cap', 'scarf'], face: ['stache', 'beard', 'glasses'] }) : crowdKit(.45, .34); // telefonda daha az varyant + üçgen
+const HB = KIT.bits.hair, FB = KIT.bits.face, TB = KIT.bits.top, SLB = KIT.bits.sleeve, HALT = { buzz: 'short', pony: 'bun', flat: 'cap' };
+const HATC = [0x3b3632, 0x5a4a3e, 0x2f3b45, 0xd96c9a, 0x6f9fb3, 0xe9c46a, 0x9baa6b], SCARFC = [0xd96c9a, 0xa8d5e2, 0x9baa6b, 0xe9c46a, 0xb79ac4, 0xf6efe2];
+const pk3 = a => a[Math.floor(r3() * a.length)];
+P.forEach(p => { const kid = p.s < .8, old = p.hair === 0xbdbdbd || p.hair === 0xd9cfc0, fem = r3() < .5;
+  let hs, top, face = 0;
+  if (fem) { hs = kid ? pk3(['pony', 'bun', 'curly']) : !old && r3() < .16 ? 'scarf' : pk3(old ? ['bun', 'short', 'curly', 'scarf'] : ['long', 'bun', 'pony', 'curly', 'long']); top = kid ? pk3(['teeS', 'dress']) : pk3(old ? ['sweater', 'dress', 'teeS'] : ['dress', 'teeS', 'teeS', 'dress', 'sweater']); }
+  else { hs = kid ? pk3(['short', 'curly', 'cap']) : old ? pk3(['bald', 'flat', 'buzz', 'bald', 'short']) : pk3(['short', 'buzz', 'curly', 'cap', 'short', 'cap', 'short']); top = kid ? 'tee' : pk3(old ? ['shirt', 'sweater', 'shirt', 'sweater'] : ['tee', 'shirt', 'tee', 'shirt', 'sweater']);
+    if (!kid) { const f = r3(); face = f < (old ? .4 : .22) ? FB.stache : f < (old ? .55 : .34) ? FB.beard : f < (old ? .6 : .42) ? FB.goatee || FB.stache : 0; } }
+  if (!kid && r3() < (old ? .35 : .12)) face |= FB.glasses;
+  if (top === 'dress') p.pants = p.skin; // elbise: bacaklar çıplak
+  p.look = { hair: HB[hs] || HB[HALT[hs]] || HB.short, face, top: TB[top], sleeve: top === 'shirt' || top === 'sweater' ? SLB.long : SLB.short, hatC: hs === 'scarf' ? pk3(SCARFC) : pk3(HATC) }; });
+const lookHair = i => P[i].hair === P[i].skin ? HB.bald : P[i].look.hair; // oturanlarda saç = ten → kel
+// malzeme: renk yuvası (0 sabit, 1 instanceColor, 2 iC2) + varyant çökertme
+const DECL = '#include <common>\nattribute float aSlot;\nattribute float aVar;\nattribute float iVar;\nattribute vec3 iC2;\n';
+const COLLAPSE = 'vec3 transformed = vec3( position );\nif ( aVar > .5 && mod( floor( iVar / aVar + .01 ), 2. ) < .5 ) transformed = vec3( 0. );';
+const MAT = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: tm(0xffffff).gradientMap });
+MAT.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', DECL).replace('#include <begin_vertex>', COLLAPSE).replace('#include <color_vertex>', 'vColor = aSlot < .5 ? color : aSlot < 1.5 ? instanceColor : iC2;'); };
+const varOnly = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aVar;\nattribute float iVar;\n').replace('#include <begin_vertex>', COLLAPSE); };
+const INKC = new THREE.MeshBasicMaterial({ side: THREE.BackSide }); INKC.color = INK_M.color; INKC.onBeforeCompile = varOnly; // gece koyulaşması INK_M ile ortak
+const DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); DEPTH.onBeforeCompile = varOnly;
+const _pc = new THREE.Color();
+// o: {c2: i → ikinci renk, v: i → varyant maskesi, fixed: renk addSeat'te değişmez, shadow: gölge verir (sadece gövde/kafa/bacak: ucuz)}
+function part(key, colorFrom, o = {}) {
+  const geo = KIT[key], m = new THREE.InstancedMesh(geo, MAT, N); m.castShadow = !!o.shadow; m.receiveShadow = false; m.frustumCulled = false; m.customDepthMaterial = DEPTH;
+  const iv = new THREE.InstancedBufferAttribute(new Float32Array(N), 1), ic = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); geo.setAttribute('iVar', iv); geo.setAttribute('iC2', ic);
+  const set = i => { THREE.InstancedMesh.prototype.setColorAt.call(m, i, _pc.setHex(colorFrom(i))); if (o.c2) { _pc.setHex(o.c2(i)); ic.setXYZ(i, _pc.r, _pc.g, _pc.b); ic.needsUpdate = true; } if (o.v) { iv.setX(i, o.v(i)); iv.needsUpdate = true; } };
+  for (let i = 0; i < N; i++) set(i);
+  if (!o.fixed) m.setColorAt = i => set(i); // addSeat çağırınca renkleri P'den yeniden okur (verilen rengi değil)
+  scene.add(m);
+  const ink = KIT.ink[key]; if (ink) { ink.setAttribute('iVar', iv); const h = new THREE.InstancedMesh(ink, INKC, N); h.instanceMatrix = m.instanceMatrix; h.frustumCulled = false; h.userData.ink = 1; scene.add(h); } // kontur aynı matrisleri paylaşır
+  return m;
+}
+const torso = part('torso', i => P[i].shirt, { c2: i => P[i].pants, v: i => P[i].look.top, shadow: 1 });
+const head = part('head', i => P[i].skin, { c2: i => P[i].hair, v: i => P[i].look.face, shadow: 1 });
+const hair = part('hair', i => P[i].hair, { c2: i => P[i].look.hatC, v: lookHair });
+const leg = part('leg', i => P[i % N].pants, { shadow: 1 }), legR = part('legR', i => P[i].pants, { shadow: 1 });
+const arm = part('arm', i => P[i].shirt, { c2: i => P[i].skin, v: i => P[i].look.sleeve }), armR = part('armR', i => P[i].shirt, { c2: i => P[i].skin, v: i => P[i].look.sleeve });
+const fore = part('fore', i => P[i].skin, { c2: i => P[i].shirt, v: i => P[i].look.sleeve }), foreR = part('foreR', i => P[i].skin, { c2: i => P[i].shirt, v: i => P[i].look.sleeve }); // ön kol + el (anim.js dirseği büker)
+const HULLS = []; // konturlar instanceMatrix'i paylaştığı için kopyalamaya gerek yok
+const EYE = { x: .112, y: .31, z: .26 }; // boyun pivotuna göre (people.js ile aynı yüz)
+const eyeM = new THREE.MeshBasicMaterial({ vertexColors: true });
+const eyeL = new THREE.InstancedMesh(KIT.eye, eyeM, N), eyeR = new THREE.InstancedMesh(KIT.eye, eyeM, N); eyeL.frustumCulled = eyeR.frustumCulled = false; scene.add(eyeL, eyeR);
+const bag = part('bag', i => i < NW ? [0xf6efe2, 0xd96c9a, 0xe9c46a][Math.floor(rnd() * 3)] : 0xf6efe2, { fixed: true });
 
 // ---------- yollar: meydanda serbest dolaşma, sokaklarda segment boyunca git-gel ----------
 const segs = []; // {ax,az,ux,uz,L,w,t0,t1}
@@ -118,7 +151,7 @@ function instPose(i, p, A, x, y, z, h, tumble = 0) {
   put(null, i, UPM, 0, NECK, 0, A.hx, A.hy, A.hz, 'YXZ', 1, 1, 1, HM);
   put(head, i, HM, 0, .24, 0, 0, 0, 0, 'XYZ'); put(hair, i, HM, 0, .28, -.02, 0, 0, 0, 'XYZ');
   const ey = Math.max(.1, (1 - A.blink) * A.eye), ex = Math.max(1, A.eye);
-  put(eyeL, i, HM, -.095, .27, .25, 0, 0, 0, 'XYZ', ex, ey, 1); put(eyeR, i, HM, .095, .27, .25, 0, 0, 0, 'XYZ', ex, ey, 1);
+  put(eyeL, i, HM, -EYE.x, EYE.y, EYE.z, 0, 0, 0, 'XYZ', ex, ey, 1); put(eyeR, i, HM, EYE.x, EYE.y, EYE.z, 0, 0, 0, 'XYZ', ex, ey, 1);
   put(leg, i, BASE, -.13, HIP, 0, A.lLx - tumble * 0, 0, -A.lLz, 'XYZ'); put(legR, i, BASE, .13, HIP, 0, A.lRx, 0, A.lRz, 'XYZ');
   put(arm, i, UPM, -.38, 1.3, 0, A.aLx, 0, -A.aLz, 'XYZ', 1, 1, 1, AL); arm.setMatrixAt(i, AL);
   put(armR, i, UPM, .38, 1.3, 0, A.aRx, 0, A.aRz, 'XYZ', 1, 1, 1, AR); armR.setMatrixAt(i, AR);
