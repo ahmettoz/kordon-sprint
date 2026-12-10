@@ -1,6 +1,6 @@
 // Mini oyunlar: rıhtımda balık tutma (sonra: güvercin besleme, simit satma)
 import * as THREE from '../js/three.module.min.js';
-import { scene, tm, H, hero, CTRL, TICKS, PLAZA, SOLIDS, $, rnd, isTouch, REDUCED, walkable } from './k.js';
+import { scene, tm, H, hero, CTRL, TICKS, PLAZA, SOLIDS, $, rnd, isTouch, REDUCED, walkable , heroReact } from './k.js';
 import { FEED, nearFlock } from './plaza.js';
 import { P as CROWD } from './crowd.js';
 import { carAct, inCar } from './cars.js';
@@ -66,14 +66,14 @@ function nearQuay() { if (H.x > X0 + 2.4 || H.z > 30 || H.z < -415 || (H.x < X0 
 function startFish() {
   saveObj();
   if (CTRL.bike) bikeOff();
-  MINI.on = true; MINI.kind = 'fish'; CTRL.lock = true; H.vx = H.vz = 0; H.h = -Math.PI / 2; H.x = Math.min(H.x, X0 + 1.6);
+  MINI.on = true; MINI.kind = 'fish'; CTRL.pose = 'fish'; CTRL.lock = true; H.vx = H.vz = 0; H.h = -Math.PI / 2; H.x = Math.min(H.x, X0 + 1.6);
   const far = innerWidth < innerHeight ? 1.8 : 1; CTRL.cam = { pos: new THREE.Vector3(H.x + 3.4 * far, 2.6 + far - 1, H.z + 4.2 * far), look: new THREE.Vector3(H.x - 5, .2, H.z - .6) };
   ROD.visible = true; F.st = 1; F.t = 0; F.bx = H.x - 6.5 - rnd() * 1.5; F.bz = H.z + (rnd() - .5) * 2;
   A.whoosh(); showAct('fish', PULL_SVG, 'ÇEK!', pull); A.setObj(ROD_SVG.replace(/#fff/g, '#2a2420'), 'Şamandırayı izle'); $('oMeta').textContent = '';
   A.meterHide();
 }
 function stopFish() {
-  MINI.on = false; MINI.kind = null; CTRL.lock = false; CTRL.cam = null; ROD.visible = false; BOB.visible = false; LINE.visible = false; F.st = 0; hideAct(); restoreObj();
+  MINI.on = false; MINI.kind = null; CTRL.pose = null; CTRL.lock = false; CTRL.cam = null; ROD.visible = false; BOB.visible = false; LINE.visible = false; F.st = 0; hideAct(); restoreObj();
 }
 function pull() {
   if (F.st === 2) { // erken çekti
@@ -83,7 +83,7 @@ function pull() {
   } else if (F.st === 6) { stopFish(); }
 }
 function landFish() {
-  const f = F.fish; ROD.visible = false; A.setObj(ROD_SVG.replace(/#fff/g, '#2a2420'), `Toplam ${F.caught + 1} balık`); F.caught++; localStorage.setItem('km-fish', F.caught);
+  const f = F.fish; heroReact(f.junk ? 'shrug' : 'cheer', { pri: 2 }); ROD.visible = false; A.setObj(ROD_SVG.replace(/#fff/g, '#2a2420'), `Toplam ${F.caught + 1} balık`); F.caught++; localStorage.setItem('km-fish', F.caught);
   if (f.junk) { A.float('Eski terlik 😄', H.x, 2.6, H.z, 'big'); A.tone(220, 0, .3, 'sawtooth', .05, 110); A.talk('Balıkçı Amca', [(window.__kzClean && window.__kzClean() < 1) ? 'Denizden balıktan çok çöp çıkıyor evlat. Bunu da körfeze iyilik say!' : 'Hahaha! Terlik de balıktır, at kovaya!']); dispatchEvent(new CustomEvent('km-junk')); }
   else { A.gain(f.tl, 3, H.x, 2.2, H.z); A.float(`${f.ad} +₺${f.tl}`, H.x, 2.6, H.z, 'big'); if (f.rare) { A.unlock(); A.burstAt(H.x, 2.4, H.z, 60); A.talk('Balıkçı Amca', ['Vay! Kalamar mı çıkardın? Şanslı gündesin evlat!']); } else A.coin(); }
   A.kick();
@@ -158,7 +158,7 @@ const FD = { t: 0 };
 function startFeed() {
   saveObj();
   if (CTRL.bike) bikeOff();
-  MINI.on = true; MINI.kind = 'feed'; CTRL.lock = true; H.vx = H.vz = 0; FD.t = 0; hideAct();
+  MINI.on = true; MINI.kind = 'feed'; CTRL.pose = 'feed'; CTRL.lock = true; H.vx = H.vz = 0; FD.t = 0; hideAct();
   const far = innerWidth < innerHeight ? 1.6 : 1; CTRL.cam = { pos: new THREE.Vector3(H.x + 3.2 * far, 1.7 * far, H.z + 3.6 * far), look: new THREE.Vector3(H.x, .5, H.z) };
   FEED.on = true; FEED.x = H.x; FEED.z = H.z; FEED.eat = 0; hasSimit = false; HELD.visible = false; throwCrumbs(); A.whoosh();
   A.setObj(SEED_SVG.replace(/#fff/g, '#2a2420'), 'Güvercinler geliyor…'); $('oMeta').textContent = '';
@@ -167,7 +167,7 @@ function feedTick(dt, t) {
   FD.t += dt;
   if (FD.t > 1.2 && FD.t - dt <= 1.2) A.coo();
   if (FD.t > 2.6 && FD.t - dt <= 2.6) A.coo();
-  if (FD.t > 4.2) { FEED.on = false; MINI.on = false; MINI.kind = null; CTRL.lock = false; CTRL.cam = null; restoreObj(); A.gain(0, 3, H.x, 2, H.z); A.float('Güvercinler mutlu +3 XP', H.x, 2.6, H.z, 'big'); A.burstAt(H.x, 1.5, H.z, 30); A.unlock(); A.kick(); }
+  if (FD.t > 4.2) { FEED.on = false; MINI.on = false; MINI.kind = null; CTRL.pose = null; CTRL.lock = false; CTRL.cam = null; restoreObj(); A.gain(0, 3, H.x, 2, H.z); A.float('Güvercinler mutlu +3 XP', H.x, 2.6, H.z, 'big'); A.burstAt(H.x, 1.5, H.z, 30); A.unlock(); A.kick(); }
 }
 // tablayla satış
 const TRAYG = new THREE.Group(); TRAYG.visible = false; TRAYG.position.set(0, 2.05, 0); hero.body.add(TRAYG);

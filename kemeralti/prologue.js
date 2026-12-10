@@ -3,6 +3,7 @@
 // Ertesi sabah (1. gün) taze başlangıç: kuş sesleri, parlak sabah. Silah yok.
 import * as THREE from '../js/three.module.min.js';
 import { scene, tm, H, hero, CTRL, TICKS, SOLIDS, inkHull, $ } from './k.js';
+import { newAnim, newPose, stepPose, applyRig, react } from './anim.js';
 import { HOOKS } from './minigames.js';
 import { CLOCK } from './tod.js';
 import { HOME, onNewDay } from './home.js';
@@ -37,9 +38,13 @@ function figure(shirt, hood) {
   const arms = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .38, 1.3, 0); B.add(p); m(new THREE.CapsuleGeometry(.08, .42, 3, 6), shirt, 0, -.3, 0, p); return p; });
   inkHull(G, .03); return { G, B, legs, arms, x: 0, z: 0, h: 0, ph: 0 };
 }
-function stride(F, v, dt) { F.ph += dt * v * 2.4; const a = Math.sin(F.ph) * Math.min(1, v / 3) * .8; F.legs[0].rotation.x = a; F.legs[1].rotation.x = -a; F.arms[0].rotation.x = -a * .8; F.arms[1].rotation.x = a * .8; F.B.position.y = Math.abs(Math.cos(F.ph)) * .06 * Math.min(1, v / 3); }
+// yürüyüş/koşu anim.js ile (ağırlık, diz, kol); o.post ile özel kol pozu (fener, hortum)
+function stride(F, v, dt, o) { if (!F.A) { F.A = newAnim(F.hood ? 'young' : 'adult', F.hood ? 78 : 77); F.Q = newPose(); }
+  const A = stepPose(F.A, F.Q, dt, performance.now() / 1000, { v, run: F.hood && v > 4 ? 1 : undefined, lookYaw: o && o.look, still: true }); if (o && o.post) o.post(A);
+  applyRig(F.rig || { G: F.G, body: F.B, armL: F.arms[0], armR: F.arms[1], legL: F.legs[0], legR: F.legs[1] }, A); }
+const torch = A => { A.aRx = Math.min(A.aRx, -1.05); A.aRz = .05; A.eR = .35; }; // bekçi feneri önüne tutar
 function place(F) { F.G.position.set(F.x, 0, F.z); F.G.rotation.y = F.h; }
-const guard = figure(0x2f3b45, false), hood = figure(0x4a3a5a, true);
+const guard = figure(0x2f3b45, false), hood = figure(0x4a3a5a, true); hood.hood = true;
 // fener: ışık konisi (zeminde) + gerçek spot ışık (yüklemede eklenir, gölge yok)
 const CONE_L = 8.5, CONE_A = .5;
 const coneG = new THREE.CircleGeometry(CONE_L, 18, -CONE_A, CONE_A * 2).rotateX(-Math.PI / 2).rotateY(Math.PI / 2);
@@ -105,12 +110,12 @@ function setupStealth() {
   for (const c of CRATES) SOLIDS.push([c.x, c.z, 1]);
 }
 function caught() {
-  PRO.step = 2; A.talk('Bekçi', ['Hey! Kim var orada?!'], { x: guard.x, z: guard.z, y: 2.3 }); A.tone(180, 0, .4, 'sawtooth', .08, 90); fade.classList.add('on'); CTRL.lock = true;
+  if (guard.A) react(guard.A, 'point', { pri: 3, yaw: 0 }); PRO.step = 2; A.talk('Bekçi', ['Hey! Kim var orada?!'], { x: guard.x, z: guard.z, y: 2.3 }); A.tone(180, 0, .4, 'sawtooth', .08, 90); fade.classList.add('on'); CTRL.lock = true;
   setTimeout(() => { H.x = CHECK.x; H.z = CHECK.z; H.h = CHECK.h; H.vx = H.vz = 0; guard.x = -39.2; guard.z = -126; guard.h = Math.PI; patrol = 0; patrolDir = 1; pause = 1.5; seen = 0;
     fade.classList.remove('on'); CTRL.lock = false; PRO.step = 1; A.talk('İç ses', ['Az kalsın... Fenerin ışığına girme. Kasaların arkasından git, o arkasını dönünce ilerle.']); }, 1300);
 }
 function snapPhoto() {
-  if (PRO.step !== 1) return; PRO.step = 3; flash.classList.add('on'); setTimeout(() => flash.classList.remove('on'), 60);
+  if (PRO.step !== 1) return; PRO.step = 3; if (hood.A) react(hood.A, 'surprise', { pri: 3 }); if (guard.A) react(guard.A, 'surprise', { pri: 3 }); flash.classList.add('on'); setTimeout(() => flash.classList.remove('on'), 60);
   A.tone(2400, 0, .05, 'square', .06); A.tone(900, .05, .12, 'triangle', .05);
   addEvidence('pro-van', 'FOTO', 'Gece minibüsü', 'Plakasız minibüs, hortumla denize bir şey boşaltıyor. Saat 23:40.');
   setTimeout(() => { A.talk('Kapüşonlu', ['Flaş! Biri bizi çekiyor!', 'Kaç! Kaç!'], () => hood.G.visible ? { x: hood.x, z: hood.z, y: 2.3 } : null); hood.h = Math.atan2(H.x - hood.x, H.z - hood.z); A.kick(); }, 700);
@@ -146,10 +151,10 @@ TICKS.push((dt, t) => {
   }
   if (PRO.step === 1 || PRO.step === 2) {
     // bekçi devriyesi: z -126 ↔ -113, uçlarda durup etrafa bakar
-    if (pause > 0) { pause -= dt; guard.h += Math.sin(t * 1.6) * dt * .9; stride(guard, 0, dt); }
-    else { guard.z += patrolDir * -1 * 1.35 * dt * -1; patrol += dt; const tgtH = patrolDir > 0 ? 0 : Math.PI; guard.h += (tgtH - guard.h) * Math.min(1, dt * 4); stride(guard, 1.35, dt);
+    if (pause > 0) { pause -= dt; guard.h += Math.sin(t * 1.6) * dt * .9; stride(guard, 0, dt, { look: Math.sin(t * 1.3) * .8, post: torch }); }
+    else { guard.z += patrolDir * -1 * 1.35 * dt * -1; patrol += dt; const tgtH = patrolDir > 0 ? 0 : Math.PI; guard.h += (tgtH - guard.h) * Math.min(1, dt * 4); stride(guard, 1.35, dt, { post: torch });
       if (patrolDir > 0 && guard.z > -113) { patrolDir = -1; pause = 2.2; } else if (patrolDir < 0 && guard.z < -127) { patrolDir = 1; pause = 2.6; } }
-    place(guard); stride(hood, 0, dt); hood.arms[0].rotation.x = -.6 + Math.sin(t * 2) * .1;
+    place(guard); stride(hood, 0, dt, { post: A => { A.aLx = -.75 + Math.sin(t * 2) * .1; A.eL = .7; A.aLz = .1; A.hx += .25; } }); // hortumu tutar, yere bakar
     cone.position.set(guard.x, .04, guard.z); cone.rotation.y = guard.h; spot.position.set(guard.x + Math.sin(guard.h) * .4, 1.4, guard.z + Math.cos(guard.h) * .4); spot.target.position.set(guard.x + Math.sin(guard.h) * 6, 0, guard.z + Math.cos(guard.h) * 6); spot.intensity = 30;
     const near = Math.hypot(H.x - VAN.x, H.z - VAN.z) < 30; eye.hidden = !near || PRO.step !== 1;
     if (PRO.step === 1) { const vis = inCone(H.x, H.z); seen = Math.max(0, Math.min(1, seen + (vis ? dt * 1.6 : -dt * .8))); eyeSet(vis ? 'DİKKAT!' : seen > .05 ? 'ŞÜPHELENİYOR' : 'GİZLİSİN', seen, vis); if (seen >= 1) { eye.hidden = true; caught(); } }
@@ -158,7 +163,7 @@ TICKS.push((dt, t) => {
   if (vanFlee && van.G.visible) { van.z -= dt * 13; van.G.position.z = van.z; haz.position.z = van.z + 2.4; if (van.z < -300) van.G.visible = haz.visible = false; }
   if (PRO.step === 4) { // kovalamaca: lastik bant hız (her zaman yakalanabilir), uzak kalırsan yine de bir şey düşürür
     const [tx, tz] = PATH[run.i], dx = tx - hood.x, dz = tz - hood.z, dl = Math.hypot(dx, dz), pd = Math.hypot(H.x - hood.x, H.z - hood.z);
-    const v = pd < 6 ? 6.25 : pd > 18 ? 4.3 : 5.7; const s = Math.min(dl, v * dt); hood.x += dx / dl * s; hood.z += dz / dl * s; run.dist += s; hood.h = Math.atan2(dx, dz); stride(hood, v, dt); place(hood);
+    const v = pd < 6 ? 6.25 : pd > 18 ? 4.3 : 5.7; const s = Math.min(dl, v * dt); hood.x += dx / dl * s; hood.z += dz / dl * s; run.dist += s; hood.h = Math.atan2(dx, dz); if (hood.A && !hood.A.react && Math.random() < dt * .35) react(hood.A, 'lookback', { dur: 1.1 }); stride(hood, v, dt); place(hood); // arada omzunun üstünden geriye bakar
     if (dl < .6 && run.i < PATH.length - 1) run.i++;
     eye.hidden = false; eyeSet(`ŞÜPHELİ · ${Math.round(pd)} M`, Math.max(0, 1 - pd / 30), pd < 8);
     if (pd > 45) run.far += dt; else run.far = 0;

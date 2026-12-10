@@ -429,8 +429,8 @@ function heroAnim(dt, t) {
   if (CTRL.bike) { const pd = H.ph * .9, s = Math.sin(pd), c = Math.cos(pd); P.lLx = -1.05 + s * .45; P.lRx = -1.05 - s * .45; P.kL = 1.35 - c * .45; P.kR = 1.35 + c * .45; P.aLx = P.aRx = -1.15; P.eL = P.eR = .35; P.aLz = P.aRz = .12; P.y = .38; P.rx = .22; P.ry = 0; P.rz = Math.max(-.2, Math.min(.2, -(H.turn || 0) * .05)); P.sq = 1; P.hx = -.18; }
   if (CTRL.sit) { const br = Math.sin(t * 1.7); P.lLx = P.lRx = -1.5; P.kL = P.kR = 1.45; P.lLz = P.lRz = .06; P.aLx = P.aRx = -.55; P.eL = P.eR = .75; P.aLz = P.aRz = .1; P.y = -.2; P.rx = -.06 + br * .012; P.ry = 0; P.rz = 0; P.sq = 1 + br * .01; P.x = 0; P.hx -= .05; }
   if (CTRL.dance) { const b = t * Math.PI * 4, s = Math.sin(b); P.lLx = -Math.max(0, s) * .45; P.lRx = -Math.max(0, -s) * .45; P.kL = Math.max(0, s) * .7 + .15; P.kR = Math.max(0, -s) * .7 + .15; P.aLx = -2.6 + s * .4; P.aRx = -2.6 - s * .4; P.eL = P.eR = .5 + Math.abs(s) * .4; P.aLz = P.aRz = .3; P.y = Math.abs(s) * .16 - .05; P.rz = Math.sin(b * .5) * .15; P.rx = .05; P.ry = Math.sin(b * .25) * .3; P.sq = 1 - Math.abs(Math.cos(b)) * .06; P.hx = Math.sin(b) * .12; P.mouth = .6; }
-  if (CTRL.pose === 'fish') { P.aRx = -1.05; P.aRz = -.1; P.eR = .9; P.aLx = -.9; P.aLz = -.2; P.eL = 1.1; P.rx = .05; }
-  if (CTRL.pose === 'feed') { const k = Math.max(0, Math.sin(t * 5)); P.aRx = -.9 - k * .5; P.aRz = .2; P.eR = .6; P.rx = .18; P.hx += .2; }
+  if (CTRL.pose === 'fish' && !HA.react) { P.aRx = -1.05; P.aRz = -.1; P.eR = .9; P.aLx = -.9; P.aLz = -.2; P.eL = 1.1; P.rx = .05; }
+  if (CTRL.pose === 'feed' && !HA.react) { const k = Math.max(0, Math.sin(t * 5)); P.aRx = -.9 - k * .5; P.aRz = .2; P.eR = .6; P.rx = .18; P.hx += .2; }
   // yumruk: geri çekil (hazırlık) → vur (öne atıl, gövde döner) → toparlan
   if (CTRL.punchT > 0) { CTRL.punchT -= dt; const u = 1 - CTRL.punchT / .32, wind = sstep(0, .22, u) * (1 - sstep(.22, .36, u)), hit = sstep(.22, .36, u) * (1 - sstep(.6, 1, u));
     P.aRx = lerp(lerp(P.aRx, .5, wind), -1.65, hit); P.eR = lerp(lerp(P.eR, 1.7, wind), .1, hit); P.aRz = lerp(P.aRz, .1, hit);
@@ -524,5 +524,9 @@ export function setOnStart(f) { onStart = f; }
 export function setCamYaw(y) { camYaw = y; camInit = false; }
 export function camYawNow() { return camYaw; }
 export function heroReact(kind, o) { return reactA(HA, kind, o); }
+// olaylara bedenle tepki: defter sayfası → sevinç, körfez temizlendi → sevinç, kovalamacada çarpışma → sendeleme
+addEventListener('km-page', () => setTimeout(() => reactA(HA, 'cheer', { pri: 2 }), 300));
+addEventListener('km-korfez', () => reactA(HA, 'cheer', { pri: 2 }));
+addEventListener('km-dance', () => reactA(HA, 'cheer', { pri: 2 }));
 export { setTOD, TOD };
 export function snap() { composer.render(0); return renderer.domElement.toDataURL('image/png'); }
