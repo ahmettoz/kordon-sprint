@@ -1,6 +1,7 @@
 // Konak kıyısı: çizgi film deniz, rıhtım, balıkçılar, vapurlar, yelkenliler, uzak Karşıyaka kıyısı, uçan martılar
 import * as THREE from '../js/three.module.min.js';
-import { TOD, scene, tm, PLAZA, TICKS, VIS, SOLIDS, rnd, pick, isTouch, inkHull } from './k.js';
+import { TOD, scene, tm, PLAZA, TICKS, VIS, SOLIDS, rnd, pick, isTouch, inkHull, SKY_U } from './k.js';
+import { GFX } from './gfx.js';
 import { person } from './people.js';
 
 const X0 = PLAZA.x0 - .6; // rıhtım kenarı
@@ -42,6 +43,60 @@ export const seaMat = new THREE.ShaderMaterial({
       #include <fog_fragment>
     }`,
 });
+// ---------- gerçekçi deniz (stil: gerçekçi): dalga normalleri, Fresnel gökyüzü yansıması, güneş parıltısı, derinlik rengi, kıyı köpüğü ----------
+if (GFX.real) {
+  const U = seaMat.uniforms; U.uSkyH = SKY_U.uH; U.uSkyT = SKY_U.uT; U.uSD = SKY_U.uSD; U.uSC = SKY_U.uSC;
+  seaMat.vertexShader = `varying vec3 vW; uniform float uT;
+    #include <fog_pars_vertex>
+    void main(){ vec4 w = modelMatrix * vec4(position,1.);
+      w.y += sin(w.x*.09+uT*.8)*.06 + sin(w.z*.13-uT*.65)*.05 + sin((w.x+w.z)*.21+uT*1.3)*.025; vW = w.xyz;
+      vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`;
+  seaMat.fragmentShader = `varying vec3 vW; uniform float uT, uX0, uWarm, uDirty, uNight; uniform vec3 uSkyH, uSkyT, uSD, uSC;
+    #include <fog_pars_fragment>
+    float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f);
+      return mix(mix(h2(i), h2(i+vec2(1,0)), u.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), u.x), u.y); }
+    // yüzey yüksekliği: yönlü dalgalar + iki kat gürültü (rüzgâr kırışıkları)
+    float H(vec2 p){ float t = uT;
+      float h = sin(dot(p, vec2(.35,.12)) + t*1.1)*.30 + sin(dot(p, vec2(-.18,.41)) + t*.9)*.22 + sin(dot(p, vec2(.71,-.33)) + t*1.7)*.10;
+      h += (vn(p*.9 + vec2(t*.35, t*.2)) - .5)*.55 + (vn(p*2.3 - vec2(t*.5, -t*.3)) - .5)*.22 + (vn(p*5.1 + vec2(t*.9, t*.6)) - .5)*.04;
+      return h; }
+    void main(){ float d = uX0 - vW.x; // kıyıdan uzaklık
+      vec3 V = cameraPosition - vW; float dist = length(V); V /= dist;
+      float e = .12, fade = 1. - smoothstep(60., 380., dist);
+      vec2 p = vW.xz * .32;
+      float h0 = H(p), hx = H(p + vec2(e,0.)), hz = H(p + vec2(0.,e));
+      vec3 n = normalize(vec3(-(hx-h0)/e * .22 * fade, 1., -(hz-h0)/e * .22 * fade));
+      float ndv = max(dot(n, V), 0.);
+      float fres = .02 + .98 * pow(1. - ndv, 5.);
+      vec3 R = reflect(-V, n); R.y = abs(R.y);
+      vec3 sky = mix(uSkyH, uSkyT, smoothstep(0., .45, R.y));
+      float sd = max(dot(R, normalize(uSD)), 0.);
+      vec3 spec = uSC * (pow(sd, 1400.) * 40. + pow(sd, 120.) * .9) * (1. - uNight * .6);
+      // su gövdesi: kıyıda yeşilimsi turkuaz, açıkta derin mavi
+      vec3 shallow = vec3(.05,.25,.27), mid = vec3(.025,.13,.20), deep = vec3(.012,.07,.13);
+      vec3 body = mix(shallow, mid, smoothstep(0., 30., d)); body = mix(body, deep, smoothstep(50., 220., d));
+      body *= .55 + .45 * clamp(uSD.y * 1.6, 0., 1.);
+      // kirli körfez: bulanık zeytin-kahve gövde, yağ lekeleri
+      float nn = vn(vW.xz*.05 + uT*.01) * .7 + vn(vW.xz*.17) * .3;
+      vec3 murk = mix(vec3(.13,.13,.06), vec3(.09,.10,.06), smoothstep(10., 120., d));
+      murk = mix(murk, vec3(.20,.17,.08), smoothstep(.55, .85, nn) * .7);
+      body = mix(body, murk, uDirty * .92);
+      vec3 c = mix(body, sky, fres * (1. - uDirty * .35)) + min(spec * (1. - uDirty * .5) * (.25 + .75 * fade), vec3(2.5));
+      // tepe köpüğü (dalga sırtında) + kıyıda kırılan köpük
+      float crest = smoothstep(.62, .9, h0 * .5 + .5) * (vn(vW.xz * .8 + uT * .3)) * fade;
+      float shore = 1. - smoothstep(0., 1.2 + vn(vec2(vW.z * .6, uT * .8)) * 1.4, d);
+      float foam = max(crest * .35, shore * (.55 + .45 * vn(vW.xz * 3. + uT)));
+      vec3 foamC = mix(vec3(.85,.88,.86), vec3(.55,.52,.38), uDirty) * (.35 + .65 * max(uSD.y, .15));
+      c = mix(c, foamC, foam * (1. - uNight * .5));
+      c = mix(c, c * vec3(1.15, .97, .85), uWarm * .5);
+      c = mix(c, c * vec3(.35, .4, .6), uNight * .5);
+      gl_FragColor = vec4(c, 1.);
+      #include <fog_fragment>
+    }`;
+}
 { const sea = new THREE.Mesh(new THREE.PlaneGeometry(700, 1400, 70, 140).rotateX(-Math.PI / 2), seaMat); sea.position.set(X0 - 350, -.9, -250); G.add(sea); }
 
 // ---------- rıhtım: taş kenar, demir babalar, zincir ----------

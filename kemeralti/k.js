@@ -6,6 +6,10 @@ import { EffectComposer } from '../js/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from '../js/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from '../js/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from '../js/jsm/postprocessing/OutputPass.js';
+import { UnrealBloomPass } from '../js/jsm/postprocessing/UnrealBloomPass.js';
+import { GTAOPass } from '../js/jsm/postprocessing/GTAOPass.js';
+import { GFX } from './gfx.js';
+import { realify, hideInk, updateEnv } from './realmat.js';
 import { newAnim, newPose, stepPose, applyRig, react as reactA, speakerPos, heroSpeaking, mouthOn } from './anim.js';
 import { person, setPeopleEnv, peopleCull } from './people.js';
 import { CAST } from './cast.js';
@@ -27,9 +31,9 @@ const WALLS = [0xeadbc8, 0xf4ece0, 0xe9d3c0, 0xeec3cf, 0xcfe3ea, 0xdfe3c2, 0xf2e
 const AWN = [[0xd96c9a, 0xf6efe2], [0x9baa6b, 0xf6efe2], [0xa8d5e2, 0xf6efe2], [0xd08a6a, 0xf6efe2], [0xe9c46a, 0xf6efe2], [0x6f9fb3, 0xf6efe2]];
 
 // ---------- renderer, sahne, ışık ----------
-const canvas = $('c');
+const canvas = $('c'); document.body.classList.toggle('real', GFX.real);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.25 : 1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? (GFX.low ? 1.1 : 1.25) : GFX.low ? 1.25 : 1.75));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
@@ -37,18 +41,28 @@ scene.background = new THREE.Color(0xbfe0ea);
 scene.fog = new THREE.Fog(0xd4e7ee, 120, 430);
 const camera = new THREE.PerspectiveCamera(55, 1, .3, 900);
 // gökyüzü kubbesi: ufukta arka plan rengi, tepede daha koyu mavi (düz bej gökyüzü yerine)
-const SKY_U = { uH: { value: new THREE.Color() }, uT: { value: new THREE.Color() } };
+const SKY_U = { uH: { value: new THREE.Color() }, uT: { value: new THREE.Color() }, uSD: { value: new THREE.Vector3(0, 1, 0) }, uSC: { value: new THREE.Color() }, uR: { value: GFX.real ? 1 : 0 } };
 const SKY = new THREE.Mesh(new THREE.SphereGeometry(800, 24, 12), new THREE.ShaderMaterial({ uniforms: SKY_U, side: THREE.BackSide, depthWrite: false, fog: false,
-  vertexShader: 'varying float vY; void main(){ vY = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: 'uniform vec3 uH; uniform vec3 uT; varying float vY; void main(){ float k = smoothstep(-.02, .45, vY); gl_FragColor = vec4(mix(uH, uT, k), 1.); }' }));
+  vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform vec3 uH, uT, uSD, uSC; uniform float uR; varying vec3 vD;
+    void main(){ vec3 d = normalize(vD); float k = smoothstep(-.02, .45, d.y); vec3 c = mix(uH, uT, k);
+      if (uR > 0.) { float sd = max(dot(d, normalize(uSD)), 0.);
+        c = mix(c, uH * 1.04, (1. - smoothstep(0., .14, d.y)) * .45); // ufuk pusu
+        c += uSC * (pow(sd, 5.) * .16 + pow(sd, 48.) * .35 + smoothstep(.99965, .9999, sd) * 14.) * smoothstep(-.03, .02, d.y); }
+      gl_FragColor = vec4(c, 1.); }` }));
 SKY.renderOrder = -1; SKY.frustumCulled = false; scene.add(SKY);
 const _skyTop = new THREE.Color();
 const _inkD = new THREE.Color(0x2a2420), _inkN = new THREE.Color(0x06070c);
 const TLIGHT = new THREE.PointLight(0xffc06a, 0, 34, 1.4); TLIGHT.position.set(0, 4, 4); scene.add(TLIGHT); // gece kule aydınlatması
-function skyTick() { if (typeof INK_M !== 'undefined') INK_M.color.copy(_inkD).lerp(_inkN, TOD.n); TLIGHT.intensity = TOD.n * 60; SKY.position.copy(camera.position); SKY_U.uH.value.copy(scene.background); _skyTop.setHex(0x4f86c6).lerp(new THREE.Color(0x4a6aa6), Math.min(1, TOD.p * 1.2)).lerp(new THREE.Color(0x0b1026), TOD.n); SKY_U.uT.value.copy(_skyTop); }
+let envK = '', envT = 0;
+function skyTick() { if (typeof INK_M !== 'undefined') INK_M.color.copy(_inkD).lerp(_inkN, TOD.n); TLIGHT.intensity = TOD.n * 60; SKY.position.copy(camera.position); SKY_U.uH.value.copy(scene.background); _skyTop.setHex(0x4f86c6).lerp(new THREE.Color(0x4a6aa6), Math.min(1, TOD.p * 1.2)).lerp(new THREE.Color(0x0b1026), TOD.n); SKY_U.uT.value.copy(_skyTop);
+  if (GFX.real) { SKY_U.uSD.value.set(TOD.sx, TOD.sy, 30).normalize(); SKY_U.uSC.value.copy(sun.color).multiplyScalar(Math.min(1, sun.intensity / 2.6));
+    const k = (TOD.p * 40 | 0) + ':' + (TOD.n * 40 | 0), now = performance.now();
+    if (k !== envK && now - envT > 1500) { envK = k; envT = now; updateEnv(renderer, scene, SKY_U.uH.value, SKY_U.uT.value, _envG.copy(hemi.groundColor).multiplyScalar(.55), SKY_U.uSD.value, SKY_U.uSC.value); scene.environmentIntensity = .9 * (1 - TOD.n * .6); } } }
+const _envG = new THREE.Color();
 const hemi = new THREE.HemisphereLight(0xf4f1ea, 0xb8a98f, 1.4); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(-40, 70, 30); sun.castShadow = true;
-sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
+{ const sm = GFX.low ? 1024 : GFX.high ? 3072 : 2048; sun.shadow.mapSize.set(sm, sm); } Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
 scene.add(sun, sun.target);
 // günün saati: 0 = öğle, 1 = gün batımı (gece yok). Işık, gök, sis ve renk sıcaklığı birlikte kayar.
 const TOD = { p: 0, n: 0, sx: -40, sy: 70 }, _ca = new THREE.Color(), _cb = new THREE.Color();
@@ -58,9 +72,9 @@ const lc = (o, k, p) => o.setHex(TC[k][0]).lerp(_cb.setHex(TC[k][1]), p);
 const NC = { sun: 0x8fa6d8, sky: 0x1b2540, fog: 0x253150, hs: 0x7d8cc0, hg: 0x2c2b3d };
 function setTOD(p, n = TOD.n) { p = Math.max(0, Math.min(1, p)); n = Math.max(0, Math.min(1, n)); TOD.p = p; TOD.n = n; const e = p * p * (3 - 2 * p), m = n * n * (3 - 2 * n);
   lc(sun.color, 'sun', e); sun.intensity = (2.6 - e * .8) * (1 - m * .82); TOD.sx = -40 - e * 60 + m * 70; TOD.sy = 70 - e * 44 + m * 30;
-  lc(scene.background, 'sky', e); lc(scene.fog.color, 'fog', e); lc(hemi.color, 'hs', e); lc(hemi.groundColor, 'hg', e); hemi.intensity = (1.4 - e * .3) * (1 - m * .6);
+  lc(scene.background, 'sky', e); lc(scene.fog.color, 'fog', e); lc(hemi.color, 'hs', e); lc(hemi.groundColor, 'hg', e); hemi.intensity = (1.4 - e * .3) * (1 - m * .6) * (GFX.real ? .42 : 1);
   if (m > 0) for (const [o, k] of [[sun.color, 'sun'], [scene.background, 'sky'], [scene.fog.color, 'fog'], [hemi.color, 'hs'], [hemi.groundColor, 'hg']]) o.lerp(_ca.setHex(NC[k]), m);
-  renderer.toneMappingExposure = 1.05 + m * .15;
+  renderer.toneMappingExposure = (GFX.real ? 1.0 : 1.05) + m * .15;
   if (INK) { INK.uniforms.uWarm.value = e * (1 - m); INK.uniforms.uN.value = m; } }
 let INK = null;
 
@@ -351,6 +365,7 @@ const WORLD = mergeStatic();
 // ---------- karakter: bize ait sevimli kurye (şapka, çanta) ----------
 // mürekkep kontur: arka yüzü dışa itilmiş koyu kopya (karakterlerde kalın Messenger çizgisi)
 const INK_M = new THREE.MeshBasicMaterial({ color: 0x2a2420, side: THREE.BackSide });
+if (GFX.real) hideInk(INK_M); // gerçekçi görünümde kontur yok
 function inflate(geo, w) { const g = geo.clone(); if (!g.attributes.normal) g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * w, p.getY(i) + n.getY(i) * w, p.getZ(i) + n.getZ(i) * w); return g; }
 function inkHull(root, w = .03) { const list = []; root.traverse(o => { if (o.isMesh && !o.userData.ink && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry.attributes.normal && !(o.material && o.material.transparent)) list.push(o); }); for (const o of list) { const h = new THREE.Mesh(inflate(o.geometry, w), INK_M); h.userData.ink = 1; h.raycast = () => {}; o.add(h); } return root; }
 function makeHero() { // people.js: tek parça iskeletli karakter (yüz, saç, şapka, çanta); rig sözleşmesi anim ile ortak
@@ -494,10 +509,31 @@ class InkPass extends ShaderPass {
   render(r, w, rb, dt, m) { this.uniforms.tDepth.value = rb.depthTexture; super.render(r, w, rb, dt, m); }
   setSize(w, h) { this.uniforms.uRes.value.set(w, h); this.uniforms.uK.value = Math.max(2.4, w / 520); }
 }
-const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: isTouch ? 0 : 2 }); rt.depthTexture = new THREE.DepthTexture(1, 1);
+// gerçekçi görünüm: hafif sinematik renk (kontrast, serin gölge / sıcak ışık, vinyet). Çıkış geçişinden sonra çalışır.
+class GradePass extends ShaderPass {
+  constructor() {
+    super({ uniforms: { tDiffuse: { value: null }, uWarm: { value: 0 }, uN: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float uWarm, uN; varying vec2 vUv;
+      void main() { vec4 col = texture2D(tDiffuse, vUv); vec3 c = col.rgb; float lum = dot(c, vec3(.2126, .7152, .0722));
+        c = mix(vec3(lum), c, 1.08 - uN * .2);
+        c = clamp((c - .5) * 1.05 + .5, 0., 1.);
+        c *= mix(vec3(.95, .985, 1.04), vec3(1.03, 1.0, .96), smoothstep(.15, .8, lum));
+        c = mix(c, c * vec3(1.07, .98, .9), uWarm * .5);
+        float v = length((vUv - .5) * vec2(1.15, 1.)); c *= mix(1., .78, smoothstep(.35, .85, v));
+        gl_FragColor = vec4(c, col.a); }` });
+  }
+}
+const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: isTouch ? 0 : GFX.high ? 4 : 2 }); rt.depthTexture = new THREE.DepthTexture(1, 1);
 const composer = new EffectComposer(renderer, rt); composer.renderTarget2.depthTexture = new THREE.DepthTexture(1, 1);
-composer.addPass(new RenderPass(scene, camera)); INK = new InkPass(); composer.addPass(INK); composer.addPass(new OutputPass());
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 68 : 55; camera.updateProjectionMatrix(); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); }
+composer.addPass(new RenderPass(scene, camera));
+let AO = null, BLOOM = null;
+if (GFX.real) {
+  if (GFX.high) { AO = new GTAOPass(scene, camera, 256, 256); AO.blendIntensity = .8; AO.updateGtaoMaterial({ radius: 1.4, distanceExponent: 1.6, thickness: 1.4, scale: 1.2, samples: 12 }); AO.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 }); composer.addPass(AO); }
+  if (!GFX.low) { BLOOM = new UnrealBloomPass(new THREE.Vector2(256, 256), .18, .45, 1.05); composer.addPass(BLOOM); }
+  composer.addPass(new OutputPass()); INK = new GradePass(); composer.addPass(INK);
+} else { INK = new InkPass(); composer.addPass(INK); composer.addPass(new OutputPass()); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 68 : 55; camera.updateProjectionMatrix(); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); if (BLOOM) BLOOM.setSize(innerWidth / 2, innerHeight / 2); }
 addEventListener('resize', resize); resize();
 
 // ---------- giriş: intro kamerası Saat Kulesi etrafında süzülür ----------
@@ -517,6 +553,7 @@ const clock = new THREE.Clock(); const TICKS = [], VIS = []; // VIS: menüde de 
 let FREEZE = false, simOff = 0; // dbg: kareyi dondurup elle adımla (pürüzsüz video kaydı için)
 function update(dt, t) { skyTick(); if (playing) { heroTick(dt, t); camTick(dt); TICKS.forEach(f => f(dt, t)); } else introCam(dt); VIS.forEach(f => f(dt, t)); }
 VIS.push(dt => peopleCull(camera.position, dt, isTouch ? 80 : 110)); // uzak karakterleri çizme
+let realN = 0; if (GFX.real) VIS.push(() => { if (realN++ % 20 === 0) realify(scene); }); // yeni eklenen nesneler de PBR'a geçsin
 function loop() {
   const d = clock.getDelta();
   if (!FREEZE) { const dt = Math.min(d, .05); update(dt, clock.elapsedTime + simOff); composer.render(dt); } else simOff -= d;
@@ -537,5 +574,5 @@ export function heroReact(kind, o) { return reactA(HA, kind, o); }
 addEventListener('km-page', () => setTimeout(() => reactA(HA, 'cheer', { pri: 2 }), 300));
 addEventListener('km-korfez', () => reactA(HA, 'cheer', { pri: 2 }));
 addEventListener('km-dance', () => reactA(HA, 'cheer', { pri: 2 }));
-export { setTOD, TOD };
+export { setTOD, TOD, sun, SKY_U, renderer };
 export function snap() { composer.render(0); return renderer.domElement.toDataURL('image/png'); }

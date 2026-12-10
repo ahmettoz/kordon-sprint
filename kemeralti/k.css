@@ -178,3 +178,11 @@ body #reveal h2{font:700 clamp(38px,6vw,56px)/1 Caveat,cursive;color:#fff}body #
 body #kesSh>small{display:block;font:700 44px/1 Caveat,cursive;letter-spacing:0;text-transform:none;color:#fff;margin-bottom:14px}
 body.exp #kesSh,body #kesSh{top:0}body #kesSh>small{font-size:46px}
 html body #kesSh,html body.exp #kesSh{top:0;bottom:0;left:0;right:0}
+/* ---------- gerçekçi stil: buzlu cam HUD (ince, yarı saydam, bulanık arka plan) ---------- */
+body.real{--glass:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.05)),rgba(16,20,26,.34);--glassB:1px solid rgba(255,255,255,.24);--glassS:0 10px 30px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.22)}
+body.real :is(#wallet,#clk,#davaBtn,#kesBtn,#muteBtn,#bkBtn,#crBtn,#photoBtn,#punchBtn,#actBtn,#lvl,#meter,#obj,#kzGoal){background:var(--glass);border:var(--glassB);box-shadow:var(--glassS);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+body.real #kzGoal em{color:rgba(255,255,255,.7)}
+body.real #kzGoal i{box-shadow:0 0 0 3px rgba(92,195,220,.25)}
+body.real :is(#davaBtn,#kesBtn,#clk){letter-spacing:.06em}
+body.real #wMoney{color:#c8ff8a;text-shadow:0 0 14px rgba(150,255,90,.35),0 1px 2px rgba(0,0,0,.3)}
+body.real #minimap{border:1.5px solid rgba(255,255,255,.55);box-shadow:0 10px 30px rgba(0,0,0,.22),0 0 0 5px rgba(255,255,255,.12)}
