@@ -1,0 +1,418 @@
+[
+ {
+  "id": "cc6c833d",
+  "who": "Bekçi",
+  "voice": "kKjdoARj5ZuHJ2TofcBS",
+  "text": "Hey! Kim var orada?!",
+  "prompt": "[shouting] Hey! Kim var orada?!",
+  "pri": 1
+ },
+ {
+  "id": "698344e7",
+  "who": "İç ses",
+  "voice": "wUrOaPFTi2R6OmN70H5b",
+  "text": "Az kalsın... Fenerin ışığına girme. Kasaların arkasından git, o arkasını dönünce ilerle.",
+  "prompt": "[whispers] Az kalsın... Fenerin ışığına girme. Kasaların arkasından git, o arkasını dönünce ilerle.",
+  "pri": 1
+ },
+ {
+  "id": "2c56aa37",
+  "who": "Kapüşonlu",
+  "voice": "nhdKQlPtAiGaPMemdVVb",
+  "text": "Flaş! Biri bizi çekiyor!",
+  "prompt": "[panicked] [shouting] Flaş! Biri bizi çekiyor!",
+  "pri": 1
+ },
+ {
+  "id": "c14a2e37",
+  "who": "Kapüşonlu",
+  "voice": "nhdKQlPtAiGaPMemdVVb",
+  "text": "Kaç! Kaç!",
+  "prompt": "[shouting] Kaç! Kaç!",
+  "pri": 1
+ },
+ {
+  "id": "0d24a087",
+  "who": "İç ses",
+  "voice": "wUrOaPFTi2R6OmN70H5b",
+  "text": "Necati Amca bir şeyin peşinde... Ama bu gecelik yeter.",
+  "prompt": "[whispers] Necati Amca bir şeyin peşinde... Ama bu gecelik yeter.",
+  "pri": 1
+ },
+ {
+  "id": "075b4401",
+  "who": "İç ses",
+  "voice": "wUrOaPFTi2R6OmN70H5b",
+  "text": "Eve gidip uyuyayım. Sabah Rıza Abi'ye sorarım.",
+  "prompt": "[whispers] Eve gidip uyuyayım. Sabah Rıza Abi'ye sorarım.",
+  "pri": 1
+ },
+ {
+  "id": "60773dd4",
+  "who": "İç ses",
+  "voice": "wUrOaPFTi2R6OmN70H5b",
+  "text": "Necati Amca'nın teknesi... bomboş. Ağları bile yerinde.",
+  "prompt": "[whispers] Necati Amca'nın teknesi... bomboş. Ağları bile yerinde.",
+  "pri": 1
+ },
+ {
+  "id": "1d4b6cf6",
+  "who": "İç ses",
+  "voice": "wUrOaPFTi2R6OmN70H5b",
+  "text": "Şşş... İleride farları sönük bir minibüs var. Bir de fenerli biri.",
+  "prompt": "[whispers] Şşş... İleride farları sönük bir minibüs var. Bir de fenerli biri.",
+  "pri": 1
+ },
+ {
+  "id": "6382c74b",
+  "who": "İç ses",
+  "voice": "wUrOaPFTi2R6OmN70H5b",
+  "text": "Görünmeden yaklaş. Fenerin ışığına girme.",
+  "prompt": "[whispers] Görünmeden yaklaş. Fenerin ışığına girme.",
+  "pri": 1
+ },
+ {
+  "id": "ae935483",
+  "who": "Kapüşonlu",
+  "voice": "nhdKQlPtAiGaPMemdVVb",
+  "text": "Bırak beni! Ben sadece şoförüm, tesis dolu diyorlar!",
+  "prompt": "[nervous] Bırak beni! Ben sadece şoförüm, tesis dolu diyorlar!",
+  "pri": 1
+ },
+ {
+  "id": "3530badd",
+  "who": "İç ses",
+  "voice": "wUrOaPFTi2R6OmN70H5b",
+  "text": "Kaçtı... ama bir şey düşürdü.",
+  "prompt": "[whispers] Kaçtı... ama bir şey düşürdü.",
+  "pri": 1
+ },
+ {
+  "id": "54132a33",
+  "who": "İç ses",
+  "voice": "wUrOaPFTi2R6OmN70H5b",
+  "text": "Rıza Abi aradı: \"Necati Amca akşam denize çıktı, dönmedi.\"",
+  "prompt": "[whispers] Rıza Abi aradı: \"Necati Amca akşam denize çıktı, dönmedi.\"",
+  "pri": 1
+ },
+ {
+  "id": "c414db60",
+  "who": "İç ses",
+  "voice": "wUrOaPFTi2R6OmN70H5b",
+  "text": "Teknesi rıhtımın ilerisinde sürükleniyormuş. Bir bakayım.",
+  "prompt": "[whispers] Teknesi rıhtımın ilerisinde sürükleniyormuş. Bir bakayım.",
+  "pri": 1
+ },
+ {
+  "id": "beb2b17f",
+  "who": "Rıza Abi",
+  "voice": "TqNc7APmsiuh2GbDHtCn",
+  "text": "Evlat, duydun mu? Necati Amca dün akşamdan beri yok!",
+  "prompt": "[worried] Evlat, duydun mu? Necati Amca dün akşamdan beri yok!",
+  "pri": 1
+ },
+ {
+  "id": "675396a8",
+  "who": "Rıza Abi",
+  "voice": "TqNc7APmsiuh2GbDHtCn",
+  "text": "Teknesi boş bulundu, rıhtıma da ölü balıklar vurmuş. Önce teknesine bak, sonra şu balıkları topla, belki bir şey anlarız.",
+  "prompt": "Teknesi boş bulundu, rıhtıma da ölü balıklar vurmuş. Önce teknesine bak, sonra şu balıkları topla, belki bir şey anlarız.",
+  "pri": 1
+ },
+ {
+  "id": "77e9c1e5",
+  "who": "Rıza Abi",
+  "voice": "TqNc7APmsiuh2GbDHtCn",
+  "text": "Balıklar boğulmuş gibi... Necati bir şeyin peşindeydi.",
+  "prompt": "Balıklar boğulmuş gibi... Necati bir şeyin peşindeydi.",
+  "pri": 1
+ },
+ {
+  "id": "05b93186",
+  "who": "Rıza Abi",
+  "voice": "TqNc7APmsiuh2GbDHtCn",
+  "text": "Akşam oluyor. Kordon'da bir yürü, kulağını aç. Sonra evine git, uyu.",
+  "prompt": "Akşam oluyor. Kordon'da bir yürü, kulağını aç. Sonra evine git, uyu.",
+  "pri": 1
+ },
+ {
+  "id": "6e24fc1d",
+  "who": "Balıkçı Hüsnü",
+  "voice": "mF7tIc9VLrznhGooGjaT",
+  "text": "Necati benim en eski dostumdur. Bana \"suyun rengi borunun önünde değişiyor\" demişti.",
+  "prompt": "Necati benim en eski dostumdur. Bana \"suyun rengi borunun önünde değişiyor\" demişti.",
+  "pri": 1
+ },
+ {
+  "id": "f718c05c",
+  "who": "Balıkçı Hüsnü",
+  "voice": "mF7tIc9VLrznhGooGjaT",
+  "text": "Al şu tüpleri. Rıhtımdan numune al, en kirli yeri bulalım.",
+  "prompt": "Al şu tüpleri. Rıhtımdan numune al, en kirli yeri bulalım.",
+  "pri": 1
+ },
+ {
+  "id": "531631cf",
+  "who": "Balıkçı Hüsnü",
+  "voice": "mF7tIc9VLrznhGooGjaT",
+  "text": "Numuneler konuşuyor: kir o borudan geliyordu.",
+  "prompt": "Numuneler konuşuyor: kir o borudan geliyordu.",
+  "pri": 1
+ },
+ {
+  "id": "37497315",
+  "who": "Balıkçı Hüsnü",
+  "voice": "mF7tIc9VLrznhGooGjaT",
+  "text": "Su biraz açıldı mı ne? Neyse, akşam rıhtımda çay içeriz.",
+  "prompt": "Su biraz açıldı mı ne? Neyse, akşam rıhtımda çay içeriz.",
+  "pri": 1
+ },
+ {
+  "id": "0a7b2e97",
+  "who": "Mühendis Selin",
+  "voice": "9PGcPEh9s69tuqMoqRUn",
+  "text": "Necati Amca geçen hafta bana geldi, ızgaraları sordu.",
+  "prompt": "Necati Amca geçen hafta bana geldi, ızgaraları sordu.",
+  "pri": 1
+ },
+ {
+  "id": "222fa819",
+  "who": "Mühendis Selin",
+  "voice": "9PGcPEh9s69tuqMoqRUn",
+  "text": "Alsancak'ta bazı binalar pis suyu yağmur ızgarasına bağlamış. Fotoğrafla, raporla, kapattıralım.",
+  "prompt": "Alsancak'ta bazı binalar pis suyu yağmur ızgarasına bağlamış. Fotoğrafla, raporla, kapattıralım.",
+  "pri": 1
+ },
+ {
+  "id": "f24003c3",
+  "who": "Mühendis Selin",
+  "voice": "9PGcPEh9s69tuqMoqRUn",
+  "text": "Üç rapor da tamam! Necati haklıymış.",
+  "prompt": "[happy] Üç rapor da tamam! Necati haklıymış.",
+  "pri": 1
+ },
+ {
+  "id": "c3ecf0c8",
+  "who": "Mühendis Selin",
+  "voice": "9PGcPEh9s69tuqMoqRUn",
+  "text": "Bu akşam Alsancak'ta kulüp açılışı var, millet orada. Belki biri bir şey görmüştür.",
+  "prompt": "Bu akşam Alsancak'ta kulüp açılışı var, millet orada. Belki biri bir şey görmüştür.",
+  "pri": 1
+ },
+ {
+  "id": "f2b612f4",
+  "who": "Esnaf Halil",
+  "voice": "JAVZZYOJHsb1P8jIHzsg",
+  "text": "Necati Amca dün gece buradaydı, kapüşonlu, kimseye görünmeden.",
+  "prompt": "Necati Amca dün gece buradaydı, kapüşonlu, kimseye görünmeden.",
+  "pri": 1
+ },
+ {
+  "id": "4f353edd",
+  "who": "Esnaf Halil",
+  "voice": "JAVZZYOJHsb1P8jIHzsg",
+  "text": "Esnafa \"atıklarınız nereye gidiyor\" diye soruyormuş. Kimse kötü değil ama herkes ızgaraya döküyor. Sen konuş onlarla.",
+  "prompt": "Esnafa \"atıklarınız nereye gidiyor\" diye soruyormuş. Kimse kötü değil ama herkes ızgaraya döküyor. Sen konuş onlarla.",
+  "pri": 1
+ },
+ {
+  "id": "22bc0a9e",
+  "who": "Esnaf Halil",
+  "voice": "JAVZZYOJHsb1P8jIHzsg",
+  "text": "Herkes kabul etti. Suçlu tek kişi değilmiş, hepimizmişiz.",
+  "prompt": "Herkes kabul etti. Suçlu tek kişi değilmiş, hepimizmişiz.",
+  "pri": 1
+ },
+ {
+  "id": "a8083e6b",
+  "who": "Esnaf Halil",
+  "voice": "JAVZZYOJHsb1P8jIHzsg",
+  "text": "Çarşının akşamı güzeldir, biraz gez.",
+  "prompt": "Çarşının akşamı güzeldir, biraz gez.",
+  "pri": 1
+ },
+ {
+  "id": "ab87f7c8",
+  "who": "Vapurcu Hasan",
+  "voice": "KYsh8S7c7ErpEjskLHAc",
+  "text": "Necati'yi dün sabah vapurda gördüm! Meles'in ağzına bakıp not alıyordu.",
+  "prompt": "Necati'yi dün sabah vapurda gördüm! Meles'in ağzına bakıp not alıyordu.",
+  "pri": 1
+ },
+ {
+  "id": "f25f9171",
+  "who": "Vapurcu Hasan",
+  "voice": "KYsh8S7c7ErpEjskLHAc",
+  "text": "Pasaport'ta vapura bin, denizden bak. Ne gördüğünü bana anlat.",
+  "prompt": "Pasaport'ta vapura bin, denizden bak. Ne gördüğünü bana anlat.",
+  "pri": 1
+ },
+ {
+  "id": "fd9e1734",
+  "who": "Vapurcu Hasan",
+  "voice": "KYsh8S7c7ErpEjskLHAc",
+  "text": "Gördün mü? Meles'in ağzı kahverengi akıyor.",
+  "prompt": "Gördün mü? Meles'in ağzı kahverengi akıyor.",
+  "pri": 1
+ },
+ {
+  "id": "15cd686f",
+  "who": "Vapurcu Hasan",
+  "voice": "KYsh8S7c7ErpEjskLHAc",
+  "text": "Necati'nin notunda gece bir kamyonet geliyor yazıyor. Gece Meles ağzına git, fotoğrafla!",
+  "prompt": "Necati'nin notunda gece bir kamyonet geliyor yazıyor. Gece Meles ağzına git, fotoğrafla!",
+  "pri": 1
+ },
+ {
+  "id": "0deb4888",
+  "who": "Vapurcu Hasan",
+  "voice": "KYsh8S7c7ErpEjskLHAc",
+  "text": "Şoför: \"Abi ben sadece taşıyorum! Tesis dolu, su bir yere gitmeli, bana burayı gösterdiler.\"",
+  "prompt": "[nervous] Şoför: \"Abi ben sadece taşıyorum! Tesis dolu, su bir yere gitmeli, bana burayı gösterdiler.\"",
+  "pri": 1
+ },
+ {
+  "id": "d5edd651",
+  "who": "Vapurcu Hasan",
+  "voice": "KYsh8S7c7ErpEjskLHAc",
+  "text": "Kötü adam yok... Sistem bozuk. Necati bunu herkese anlatmak istiyormuş. Git uyu, yarın büyük iş var.",
+  "prompt": "Kötü adam yok... Sistem bozuk. Necati bunu herkese anlatmak istiyormuş. Git uyu, yarın büyük iş var.",
+  "pri": 1
+ },
+ {
+  "id": "e24ea3f0",
+  "who": "Öğrenci Deniz",
+  "voice": "C8MZBDZCotBm4GnHKHTy",
+  "text": "Selam! Necati Amca bana bir not bıraktı: \"Pazar herkesi Kordon'a çağır.\"",
+  "prompt": "[excited] Selam! Necati Amca bana bir not bıraktı: \"Pazar herkesi Kordon'a çağır.\"",
+  "pri": 1
+ },
+ {
+  "id": "0e9f73b0",
+  "who": "Öğrenci Deniz",
+  "voice": "C8MZBDZCotBm4GnHKHTy",
+  "text": "Dosyan hazır sayılır. Afişleri as, kalan çöp adalarını da toplayalım, yarın herkes görsün.",
+  "prompt": "[excited] Dosyan hazır sayılır. Afişleri as, kalan çöp adalarını da toplayalım, yarın herkes görsün.",
+  "pri": 1
+ },
+ {
+  "id": "06faaea5",
+  "who": "Öğrenci Deniz",
+  "voice": "C8MZBDZCotBm4GnHKHTy",
+  "text": "Afişler her yerde! Yarın büyük gün, erken yat.",
+  "prompt": "[excited] Afişler her yerde! Yarın büyük gün, erken yat.",
+  "pri": 1
+ },
+ {
+  "id": "297ddb4d",
+  "who": "Necati Amca",
+  "voice": "0DihkedLJYKoWg7H1u4d",
+  "text": "Evlat! Defterimi sen mi buldun? Saklanmak zorundaydım, kimse inanmıyordu.",
+  "prompt": "[warmly] Evlat! Defterimi sen mi buldun? Saklanmak zorundaydım, kimse inanmıyordu.",
+  "pri": 1
+ },
+ {
+  "id": "a2e380a2",
+  "who": "Necati Amca",
+  "voice": "0DihkedLJYKoWg7H1u4d",
+  "text": "Ama bak, kanıtların her biri bir kaynağı kapatmış. Gel, kalanı herkesle birlikte bitirelim!",
+  "prompt": "[warmly] Ama bak, kanıtların her biri bir kaynağı kapatmış. Gel, kalanı herkesle birlikte bitirelim!",
+  "pri": 1
+ },
+ {
+  "id": "ac052d91",
+  "who": "Necati Amca",
+  "voice": "0DihkedLJYKoWg7H1u4d",
+  "text": "Fark ettin mi evlat? Dava dediğin buymuş: körfezi sen temizledin.",
+  "prompt": "[warmly] Fark ettin mi evlat? Dava dediğin buymuş: körfezi sen temizledin.",
+  "pri": 1
+ },
+ {
+  "id": "79f1ab32",
+  "who": "Necati Amca",
+  "voice": "0DihkedLJYKoWg7H1u4d",
+  "text": "Hadi, atla!",
+  "prompt": "[excited] [shouting] Hadi, atla!",
+  "pri": 1
+ },
+ {
+  "id": "a29b5ef9",
+  "who": "Necati Amca",
+  "voice": "0DihkedLJYKoWg7H1u4d",
+  "text": "Bak evlat, herkes geldi! Bütün İzmir burada!",
+  "prompt": "[excited] Bak evlat, herkes geldi! Bütün İzmir burada!",
+  "pri": 1
+ },
+ {
+  "id": "41793860",
+  "who": "Necati (defter)",
+  "voice": "0DihkedLJYKoWg7H1u4d",
+  "text": "Ağustosta Bayraklı'da tonlarca balık öldü. Sebep: suda oksijen kalmamış. Bu sabah Kordon'da yine aynısı. Bir şey suyu boğuyor. Kimse bakmıyorsa ben bakacağım.",
+  "prompt": "[softly] Ağustosta Bayraklı'da tonlarca balık öldü. Sebep: suda oksijen kalmamış. Bu sabah Kordon'da yine aynısı. Bir şey suyu boğuyor. Kimse bakmıyorsa ben bakacağım.",
+  "pri": 1
+ },
+ {
+  "id": "56625a4c",
+  "who": "Necati (defter)",
+  "voice": "0DihkedLJYKoWg7H1u4d",
+  "text": "Hüsnü'yle konuştum. Suyun rengi borunun önünde değişiyor. Numune almak lazım ama beni görmesinler. Pasaport'tan güneye doğru üç yer işaretledim.",
+  "prompt": "[softly] Hüsnü'yle konuştum. Suyun rengi borunun önünde değişiyor. Numune almak lazım ama beni görmesinler. Pasaport'tan güneye doğru üç yer işaretledim.",
+  "pri": 1
+ },
+ {
+  "id": "2cb6b8e3",
+  "who": "Necati (defter)",
+  "voice": "0DihkedLJYKoWg7H1u4d",
+  "text": "Alsancak'ta yağmur ızgaraları denize gidiyor. Bazı binalar pis suyu oraya bağlamış. Yağmur yağınca kanalizasyon da taşıyor. Fotoğraf çekmek lazım.",
+  "prompt": "[softly] Alsancak'ta yağmur ızgaraları denize gidiyor. Bazı binalar pis suyu oraya bağlamış. Yağmur yağınca kanalizasyon da taşıyor. Fotoğraf çekmek lazım.",
+  "pri": 1
+ },
+ {
+  "id": "36783df7",
+  "who": "Necati (defter)",
+  "voice": "0DihkedLJYKoWg7H1u4d",
+  "text": "Çarşıda herkes atığı ızgaraya döküyor. Kimse kötü niyetli değil, sadece kimse bilmiyor nereye gittiğini. Bir konuşsalar...",
+  "prompt": "[softly] Çarşıda herkes atığı ızgaraya döküyor. Kimse kötü niyetli değil, sadece kimse bilmiyor nereye gittiğini. Bir konuşsalar...",
+  "pri": 1
+ },
+ {
+  "id": "02a72d64",
+  "who": "Necati (defter)",
+  "voice": "0DihkedLJYKoWg7H1u4d",
+  "text": "Gece Meles'in ağzına plakasız bir kamyonet geliyor. Çiğli'deki tesis günde 150-200 bin metreküp suyu arıtamıyormuş. O su bir yere gidiyor. Bu gece göreceğim.",
+  "prompt": "[softly] Gece Meles'in ağzına plakasız bir kamyonet geliyor. Çiğli'deki tesis günde 150-200 bin metreküp suyu arıtamıyormuş. O su bir yere gidiyor. Bu gece göreceğim.",
+  "pri": 1
+ },
+ {
+  "id": "ee6362b8",
+  "who": "Necati (defter)",
+  "voice": "0DihkedLJYKoWg7H1u4d",
+  "text": "Elimde her şey var: fotoğraflar, numuneler, ifadeler. Tek başıma kimseyi ikna edemem. Pazar herkesi Kordon'a çağıralım. Ben orada olacağım. — N.",
+  "prompt": "[softly] Elimde her şey var: fotoğraflar, numuneler, ifadeler. Tek başıma kimseyi ikna edemem. Pazar herkesi Kordon'a çağıralım. Ben orada olacağım. — N.",
+  "pri": 1
+ },
+ {
+  "id": "48194851",
+  "who": "Rıza Abi",
+  "voice": "TqNc7APmsiuh2GbDHtCn",
+  "text": "Hoş geldin evlat! Ben Rıza, Kemeraltı'nın boyozcusu.",
+  "prompt": "Hoş geldin evlat! Ben Rıza, Kemeraltı'nın boyozcusu.",
+  "pri": 1
+ },
+ {
+  "id": "5e83c7c6",
+  "who": "Rıza Abi",
+  "voice": "TqNc7APmsiuh2GbDHtCn",
+  "text": "Bugünden itibaren benim çırağımsın. Gel bakalım tezgâha!",
+  "prompt": "Bugünden itibaren benim çırağımsın. Gel bakalım tezgâha!",
+  "pri": 1
+ },
+ {
+  "id": "003bc3d9",
+  "who": "Rıza Abi",
+  "voice": "TqNc7APmsiuh2GbDHtCn",
+  "text": "Daha gün bitmedi evlat! İşimiz var, akşam gelir yatarsın.",
+  "prompt": "Daha gün bitmedi evlat! İşimiz var, akşam gelir yatarsın.",
+  "pri": 1
+ }
+]

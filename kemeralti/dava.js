@@ -7,6 +7,7 @@ import { onNewDay } from './home.js';
 import { CLOCK } from './tod.js';
 import { HOOKS } from './minigames.js';
 import { SRC, clustersDone } from './korfez.js';
+import { playVoice, stopVoice } from './voice.js';
 
 let A = null;
 const LS = 'km-dava';
@@ -73,8 +74,8 @@ export function addEvidence(id, k, t, d) {
 export const hasPage = k => D.pages.includes(+k);
 export const evCount = () => D.ev.length;
 function showPage(k) {
-  card.innerHTML = `<small>NECATİ'NİN DEFTERİ · ${k}. SAYFA</small>${PAGES[k].t}<button>Dosyaya ekle</button>`; card.hidden = false; CTRL.lock = true;
-  card.querySelector('button').onclick = () => { card.hidden = true; CTRL.lock = false; btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); dispatchEvent(new CustomEvent('km-page', { detail: k })); };
+  card.innerHTML = `<small>NECATİ'NİN DEFTERİ · ${k}. SAYFA</small>${PAGES[k].t}<button>Dosyaya ekle</button>`; card.hidden = false; CTRL.lock = true; playVoice(PAGES[k].t);
+  card.querySelector('button').onclick = () => { stopVoice(); card.hidden = true; CTRL.lock = false; btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); dispatchEvent(new CustomEvent('km-page', { detail: k })); };
 }
 function takePage(k) { if (hasPage(k)) return; D.pages.push(+k); save(); hud(); A.pick(); A.burstAt(PAGES[k].x, 1, PAGES[k].z, 24); showPage(k); }
 const PAGE_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>';

@@ -33,6 +33,7 @@ import { initChaos } from './chaos.js';
 import { STORY, TGT, initStory, giver } from './story.js';
 import { unlockAlsancak } from './alsancak.js';
 import { initMinimap } from './minimap.js';
+import { initVoice, playVoice, stopVoice, preloadVoice } from './voice.js';
 import { initTaxi } from './taxi.js';
 import { initGarage } from './garage.js';
 import { CTRL, CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart, inkHull, setCamYaw } from './k.js';
@@ -167,16 +168,18 @@ function lvHud() { const L = lvOf(S.xp); $('lvN').textContent = L.lv; $('lvT').t
 // ---------- konuşma balonu (tek seferde tek) ----------
 const say = document.createElement('div'); say.id = 'say'; say.hidden = true; say.innerHTML = '<b id="sayN"></b><p id="sayT"></p>'; $('hud').appendChild(say);
 let sayQ = [], sayCur = null, sayT0 = 0, sayK = 0;
-function talk(name, lines) { sayQ = lines.map(t => [name, t]); nextLine(); } // yeni konuşma eskisini keser: tek balon
+let sayVo = false, sayLen = 0; // seslendirilmiş replik: balon ses bitene kadar kalır
+function talk(name, lines) { sayQ = lines.map(t => [name, t]); preloadVoice(lines); nextLine(); } // yeni konuşma eskisini keser: tek balon
 function nextLine() {
-  const it = sayQ.shift(); sayCur = it || null; if (!it) { say.hidden = true; return; }
+  const it = sayQ.shift(); sayCur = it || null; if (!it) { say.hidden = true; stopVoice(); sayVo = false; return; }
+  sayLen = 0; sayVo = playVoice(it[1], d => { sayLen = d; sayT0 = performance.now(); });
   say.hidden = false; $('sayN').textContent = it[0]; $('sayT').textContent = ''; sayT0 = performance.now(); sayK = 0;
   say.animate([{ transform: 'translateX(-50%) translateY(14px)', opacity: 0 }, { transform: 'translateX(-50%)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' });
 }
 function sayTick() {
   if (!sayCur) return; const el = (performance.now() - sayT0) / 1000, txt = sayCur[1], k = REDUCED ? txt.length : Math.min(txt.length, Math.floor(el * 45));
-  if (k !== sayK) { if (k % 3 === 0 && k < txt.length) tone(700 + rnd() * 200, 0, .03, 'triangle', .03); sayK = k; $('sayT').textContent = txt.slice(0, k); }
-  if (el > txt.length / 45 + 1.6 + txt.length * .03) nextLine();
+  if (k !== sayK) { if (!sayVo && k % 3 === 0 && k < txt.length) tone(700 + rnd() * 200, 0, .03, 'triangle', .03); sayK = k; $('sayT').textContent = txt.slice(0, k); }
+  if (sayVo ? (sayLen && el > Math.max(sayLen + .7, txt.length / 45 + .8)) || el > 25 : el > txt.length / 45 + 1.6 + txt.length * .03) nextLine();
 }
 function skipSay() { if (sayCur && sayK < sayCur[1].length) sayT0 = performance.now() - sayCur[1].length / 45 * 1000; else nextLine(); }
 addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'KeyE') && !say.hidden) skipSay(); });
@@ -671,7 +674,7 @@ initMini(API); initGaleri(API); initCars({ ...API, ctx: () => [AC, MASTER] }); i
 openGates(lvOf(S.xp).lv, false); initCrowd(GATES);
 setOnStart(() => {
   const off = offlineIncome(); S.shown = S.tl - off;
-  audio(); startAmbient(AC, MASTER); muteBtn.hidden = false; $('wallet').hidden = false; lvEl.hidden = false; money(); walletSub(); lvHud();
+  audio(); initVoice(AC, MASTER); startAmbient(AC, MASTER); muteBtn.hidden = false; $('wallet').hidden = false; lvEl.hidden = false; money(); walletSub(); lvHud();
   if (U.own) shopBtn.hidden = false;
   if (MODE.exp) { // keşif: iş, görev, polis baskısı yok; bütün semtler açık
     document.body.classList.add('exp'); openGates(99, false); unlockAlsancak(false); unlockPark(false); MK.G.visible = false; $('obj').hidden = true; initExplore(API); initKorfez(API); initIkna(API); initFauna(API); initHome(API); initDays(API); initClubs(API); initDava(API);
