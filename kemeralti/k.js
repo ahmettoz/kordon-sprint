@@ -7,7 +7,7 @@ import { RenderPass } from '../js/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from '../js/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from '../js/jsm/postprocessing/OutputPass.js';
 import { newAnim, newPose, stepPose, applyRig, react as reactA, speakerPos, heroSpeaking, mouthOn } from './anim.js';
-import { person, setPeopleEnv } from './people.js';
+import { person, setPeopleEnv, peopleCull } from './people.js';
 import { CAST } from './cast.js';
 
 const $ = id => document.getElementById(id);
@@ -354,8 +354,8 @@ const INK_M = new THREE.MeshBasicMaterial({ color: 0x2a2420, side: THREE.BackSid
 function inflate(geo, w) { const g = geo.clone(); if (!g.attributes.normal) g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * w, p.getY(i) + n.getY(i) * w, p.getZ(i) + n.getZ(i) * w); return g; }
 function inkHull(root, w = .03) { const list = []; root.traverse(o => { if (o.isMesh && !o.userData.ink && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry.attributes.normal && !(o.material && o.material.transparent)) list.push(o); }); for (const o of list) { const h = new THREE.Mesh(inflate(o.geometry, w), INK_M); h.userData.ink = 1; h.raycast = () => {}; o.add(h); } return root; }
 function makeHero() { // people.js: tek parça iskeletli karakter (yüz, saç, şapka, çanta); rig sözleşmesi anim ile ortak
-  setPeopleEnv(INK_M, GRAD);
-  const r = person(CAST.hero, { ink: .035 });
+  setPeopleEnv(INK_M, GRAD, isTouch ? .62 : .8);
+  const r = person(CAST.hero, { ink: .035, q: 1, keep: true });
   const blob = new THREE.Mesh(new THREE.CircleGeometry(.45, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .18, depthWrite: false })); blob.position.y = .03; r.G.add(blob);
   scene.add(r.G);
   return r;
@@ -516,6 +516,7 @@ let onStart = () => {};
 const clock = new THREE.Clock(); const TICKS = [], VIS = []; // VIS: menüde de çalışan görsel tikler
 let FREEZE = false, simOff = 0; // dbg: kareyi dondurup elle adımla (pürüzsüz video kaydı için)
 function update(dt, t) { skyTick(); if (playing) { heroTick(dt, t); camTick(dt); TICKS.forEach(f => f(dt, t)); } else introCam(dt); VIS.forEach(f => f(dt, t)); }
+VIS.push(dt => peopleCull(camera.position, dt, isTouch ? 80 : 110)); // uzak karakterleri çizme
 function loop() {
   const d = clock.getDelta();
   if (!FREEZE) { const dt = Math.min(d, .05); update(dt, clock.elapsedTime + simOff); composer.render(dt); } else simOff -= d;

@@ -8,7 +8,15 @@ import { mergeGeometries } from '../js/BufferGeometryUtils.js';
 
 // k.js kurulurken verilir (döngüsel import olmasın diye)
 const ENV = { ink: null, grad: null, mat: null };
-export function setPeopleEnv(ink, grad) { ENV.ink = ink; ENV.grad = grad; }
+export function setPeopleEnv(ink, grad, q) { ENV.ink = ink; ENV.grad = grad; if (q) ENV.q = q; }
+// çözünürlük: telefonda daha az üçgen (q < 1 → segment sayıları düşer); kahraman q:1 ile kurulur
+let QS = 1; const SG = (n, m = 3) => Math.max(m, Math.round(n * QS));
+// uzaktaki kişiler çizilmez (kalabalık instanced olduğu için uzakta yine insan görünür)
+const ALL = []; let cullT = 0;
+export function peopleCull(cam, dt, far = 100) {
+  if ((cullT -= dt) > 0) return; cullT = .25; const f2 = far * far;
+  for (let i = ALL.length - 1; i >= 0; i--) { const r = ALL[i]; if (r.keep) continue; const e = r.G.matrixWorld.elements, dx = e[12] - cam.x, dz = e[14] - cam.z, v = dx * dx + dz * dz < f2; if (r.mesh.visible !== v) r.mesh.visible = r.hull.visible = v; }
+}
 function personMat() { if (!ENV.mat) ENV.mat = new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: ENV.grad }); return ENV.mat; }
 
 // ---------- paletler (Ege pastel + doğal tonlar) ----------
@@ -34,12 +42,12 @@ const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THRE
 function place(geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
   tmpE.set(rx, ry, rz); tmpQ.setFromEuler(tmpE); tmpM.compose(tmpP.set(x, y, z), tmpQ, tmpS.set(sx, sy, sz)); geo.applyMatrix4(tmpM); return geo;
 }
-const sph = (r, w = 12, h = 9, ps = 0, pl = PI * 2, ts = 0, tl = PI) => new THREE.SphereGeometry(r, w, h, ps, pl, ts, tl);
-const cap = (r, l, cs = 4, rs = 10) => new THREE.CapsuleGeometry(r, l, cs, rs);
-const cyl = (rt, rb, h, s = 12, open = false, ts = 0, tl = PI * 2) => new THREE.CylinderGeometry(rt, rb, h, s, 1, open, ts, tl);
-const tor = (r, t, rs = 6, ts = 16, arc = PI * 2) => new THREE.TorusGeometry(r, t, rs, ts, arc);
+const sph = (r, w = 12, h = 9, ps = 0, pl = PI * 2, ts = 0, tl = PI) => new THREE.SphereGeometry(r, SG(w, 4), SG(h, 3), ps, pl, ts, tl);
+const cap = (r, l, cs = 4, rs = 10) => new THREE.CapsuleGeometry(r, l, SG(cs, 2), SG(rs, 5));
+const cyl = (rt, rb, h, s = 12, open = false, ts = 0, tl = PI * 2) => new THREE.CylinderGeometry(rt, rb, h, SG(s, Math.min(s, 6)), 1, open, ts, tl);
+const tor = (r, t, rs = 6, ts = 16, arc = PI * 2) => new THREE.TorusGeometry(r, t, SG(rs, 3), SG(ts, Math.min(ts, 6)), arc);
 const boxg = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const circ = (r, s = 12, ts = 0, tl = PI * 2) => new THREE.CircleGeometry(r, s, ts, tl);
+const circ = (r, s = 12, ts = 0, tl = PI * 2) => new THREE.CircleGeometry(r, SG(s, 6), ts, tl);
 // kafa yüzeyine yapışık konum (yüz parçaları için)
 function onHead(x, y, lift = 0) { const ny = (y - HC.y) / HS[1], k = HR * HR - x * x - ny * ny; return Math.sqrt(Math.max(.001, k)) * HS[2] + lift; }
 
@@ -142,12 +150,12 @@ function faceParts(L, s) {
 // ---------- gövde, kollar, bacaklar ----------
 // profilin bir y aralığını ayrı parça yap (renk sınırları keskin olsun)
 function rAt(prof, y) { for (let i = 1; i < prof.length; i++) { const a = prof[i - 1], b = prof[i]; if (y >= a.y && y <= b.y) return a.x + (b.x - a.x) * ((y - a.y) / (b.y - a.y || 1)); } return 0; }
-function slice(prof, y0, y1) { const pts = [new THREE.Vector2(rAt(prof, y0), y0)]; for (const v of prof) if (v.y > y0 + 1e-4 && v.y < y1 - 1e-4) pts.push(v.clone()); pts.push(new THREE.Vector2(rAt(prof, y1), y1)); return new THREE.LatheGeometry(pts, 20); }
+function slice(prof, y0, y1) { const pts = [new THREE.Vector2(rAt(prof, y0), y0)]; for (const v of prof) if (v.y > y0 + 1e-4 && v.y < y1 - 1e-4) pts.push(v.clone()); pts.push(new THREE.Vector2(rAt(prof, y1), y1)); return new THREE.LatheGeometry(pts, SG(20, 10)); }
 function bodyParts(L, s) {
   const top = s.top || 'tee', tc = s.topC, tc2 = s.topC2 !== undefined ? s.topC2 : 0xf6efe2, pc = s.pants, belt = s.belt !== undefined ? s.belt : mix(pc, 0x1b1d21, .5);
   const prof = torsoProfile(s.build || 'avg', top), yb = prof[0].y, yt = prof[prof.length - 1].y, sep = top !== 'dress' && top !== 'coat';
   const lath = (y0, y1, c, tag = 'top') => P(L, place(slice(prof, y0, y1), 0, 0, 0, 0, 0, 0, 1, 1, .78), c, 'body', { tag, ink: false });
-  P(L, place(new THREE.LatheGeometry(prof, 20), 0, 0, 0, 0, 0, 0, 1, 1, .78), 0, 'body', { only: 'ink' });
+  P(L, place(new THREE.LatheGeometry(prof, SG(20, 10)), 0, 0, 0, 0, 0, 0, 1, 1, .78), 0, 'body', { only: 'ink' });
   let y = yb; if (sep) { lath(yb, .745, pc, 'legs'); lath(.745, .785, belt, 'belt'); y = .785; }
   if (s.stripes) { for (let k = 0, yy = .84; yy < 1.3; k++, yy += .075) { lath(y, yy, k % 2 ? tc2 : tc); y = yy; } }
   lath(y, yt, tc);
@@ -235,7 +243,7 @@ export function person(look = {}, o = {}) {
   const s = Object.assign({ skin: 0xe3b48c, hair: 0x2a2420, hairStyle: 'short', hat: null, hatC: 0xd96c9a, top: 'tee', topC: 0x6f9fb3, pants: 0x3e5566, shoes: 'shoe', build: 'avg' }, look);
   if (s.hat === 'scarf' || s.hat === 'hood' || s.hat === 'captain' || s.hat === 'guard' || s.hat === 'flat' || s.hat === 'hard' || s.hat === 'beanie' || s.hat === 'cap' || s.hat === 'bucket') { if (s.hairStyle === 'curly' || s.hairStyle === 'bun' || s.hairStyle === 'long' && (s.hat === 'scarf' || s.hat === 'hood')) s.hairStyle = s.hat === 'scarf' || s.hat === 'hood' ? 'none' : 'short'; }
   if (s.hat === 'scarf' || s.hat === 'hood') s.hairStyle = 'none';
-  const L = [];
+  const L = []; QS = o.q || ENV.q || 1;
   faceParts(L, s); if (s.hairStyle !== 'none') hairParts(L, s); hatParts(L, s); bodyParts(L, s); propParts(L, s);
   const { geo, ranges } = bake(L, false), inkGeo = inflate(bake(L, true).geo, o.ink || .032);
   // iskelet
@@ -254,7 +262,8 @@ export function person(look = {}, o = {}) {
   // bir bölgeyi yeniden boya (ör. şapka rengi ödülü)
   rig.recolor = (tag, hex) => { const c = geo.attributes.color; _c.setHex(hex); for (const r of ranges) if (r.tag === tag && r.fixed) for (let i = r.start; i < r.start + r.count; i++) c.setXYZ(i, _c.r, _c.g, _c.b); c.needsUpdate = true; };
   if (s.scale) G.scale.setScalar(s.scale);
-  G.userData.rig = rig;
+  G.userData.rig = rig; QS = 1;
+  if (!o.keep) ALL.push(rig); else rig.keep = true;
   return rig;
 }
 
@@ -275,3 +284,10 @@ export function townLook(r, o = {}) { // r: 0..1 üreten fonksiyon
   return Object.assign(L, o);
 }
 export function seeded(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+// geliştirici: bölüm başına üçgen sayısı (performans ayarı için)
+export function _partStats(look, q = 1) {
+  QS = q; const s = Object.assign({ skin: 0xe3b48c, hair: 0x2a2420, hairStyle: 'short', top: 'tee', shoes: 'shoe', build: 'avg' }, look), out = {};
+  const tri = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  for (const [k, f] of Object.entries({ faceParts, hairParts, hatParts, bodyParts, propParts })) { const L = []; f(L, s); out[k] = { mesh: Math.round(L.filter(p => p.only !== 'ink').reduce((a, p) => a + tri(p.geo), 0)), ink: Math.round(L.filter(p => p.ink).reduce((a, p) => a + tri(p.geo), 0)), n: L.length, big: L.map(p => [Math.round(tri(p.geo)), p.tag || '', p.ink ? 'i' : '']).sort((a, b) => b[0] - a[0]).slice(0, 6) }; }
+  QS = 1; return out;
+}
