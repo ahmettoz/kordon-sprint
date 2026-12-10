@@ -1,138 +1,15 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0B0C10">
-<title>Kordon Sprint · İzmir yarış oyunu</title>
-<meta name="description" content="Kordon Sprint: İzmir Kordon boyunca tarayıcıda oynanan ücretsiz yarış demosu.">
-<script>
-  // Klasör /demo (sonunda / olmadan) açılırsa göreli yollar bozulmasın diye <base> ekler.
-  (function(){var p=location.pathname;if(!/\/$/.test(p)&&!/\.[a-z0-9]+$/i.test(p)){document.write('<base href="'+p.replace(/[^\w\/.\-%]/g,'')+'/">')}})();
-</script>
-<script>
-  // === AYARLAR / SETTINGS (web geliştirici burayı düzenleyebilir) ===
-  window.KORDON_CONFIG = {
-    fullGameUrl: "",          // "Tam oyun" butonu linki (boşsa buton "Yakında" yazar)
-    fullGameLabel: ""         // İsteğe bağlı buton yazısı
-  };
-</script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%81%3C/text%3E%3C/svg%3E">
-<link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kayıp Balıkçı: İzmir</title>
+<link rel="canonical" href="kemeralti/">
+<meta http-equiv="refresh" content="0; url=kemeralti/">
+<script>location.replace('kemeralti/' + location.search + location.hash);</script>
+<style>body{margin:0;height:100vh;display:grid;place-items:center;background:#f3e9d8;font-family:system-ui,sans-serif;color:#3a3a3a}a{color:#2a6f97}</style>
 </head>
-<body class="inMenu">
-<canvas id="c"></canvas>
-
-<!-- köşe işaretleri (+) -->
-<div id="marks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-
-<header id="bar">
-  <div class="logo"><b>KORDON</b><b>SPRINT</b><span class="mono">İZMİR · 38.43°N 27.14°E</span></div>
-  <nav class="pills">
-    <button id="bSnd" class="pill mono"><span data-t="snd"></span> · <em></em></button>
-    <div class="pill seg mono" id="lSeg"><button data-l="tr">TR</button><button data-l="en">EN</button></div>
-    <div class="pill seg mono" id="qSeg"><button data-q="0" data-t="q0"></button><button data-q="1" data-t="q1"></button><button data-q="2" data-t="q2"></button></div>
-  </nav>
-</header>
-
-<section id="menu" class="scr">
-  <div class="mLabel mono"><span>+</span> <span data-t="kick"></span></div>
-  <h1 class="title"><span class="w"><span>Kordon</span></span> <span class="w"><span>Sprint</span></span></h1>
-  <p class="lead" data-t="sub"></p>
-  <div class="ctaRow">
-    <button id="bStart" class="pill acc magnet"><span data-t="start"></span><i>→</i></button>
-    <button id="bRace" class="pill ghost" data-t="race"></button>
-    <span class="mono hint" data-t="hint"></span>
-  </div>
-  <aside class="mInfo mono">
-    <div><span data-t="money"></span><b id="mMoney">₺0</b></div>
-    <div><span data-t="nz"></span><b id="mNz">0/14</b></div>
-    <div><span data-t="jobs"></span><b id="mJobs">0</b></div>
-    <div><span data-t="best"></span><b id="bestM">—</b></div>
-  </aside>
-  <div class="keys mono" data-t="keys"></div>
-</section>
-
-<div id="hud" hidden>
-  <div id="hudL">
-    <div class="hr"><label class="mono" data-t="posL"></label><div id="pos"><b>1</b><span>/3</span></div></div>
-    <div class="hr"><label class="mono" data-t="time"></label><div id="time">0:00.00</div></div>
-    <div class="hr"><label class="mono" data-t="rank"></label><div id="posN">4/4</div></div>
-  </div>
-  <div id="objPill"><i id="oIc"></i><span id="oTxt"></span><span id="oMeta" class="mono"></span></div>
-  <div id="wallet"><div class="wMain"><i id="wCoin"></i><b id="wMoney">₺0</b></div><div class="wRow mono"><span id="wNz"></span><span id="wDay"></span></div><div id="wBar"><i></i></div></div>
-  <div id="coinFx"></div><div id="flash"></div>
-  <canvas id="mini" width="272" height="240"></canvas>
-  <canvas id="rmap" width="400" height="400"></canvas><div id="spd"><b>0</b><span class="mono">km/h</span></div>
-  <div id="draft" class="mono" hidden></div>
-  <div id="gaugeW"><canvas id="gauge" width="300" height="300"></canvas><div id="nos"><label class="mono">NITRO</label><div><i></i></div><span class="mono">Shift</span></div></div>
-  <div id="pops"></div>
-  <div id="prog"><i></i><em></em></div>
-  <div id="place" class="mono"></div>
-</div>
-
-<div id="count" hidden></div>
-
-<div id="touch" hidden>
-  <div class="tl"><button id="tL" aria-label="sol">◀</button><button id="tR" aria-label="sağ">▶</button></div>
-  <div class="tr"><button id="tO" class="mono" aria-label="nitro">NITRO</button><button id="tN" class="mono" aria-label="drift">DRİFT</button><button id="tB" class="mono" aria-label="fren">FREN</button></div>
-</div>
-
-<div id="top" hidden>
-  <button id="bCam" class="mono" title="Kamera (C)">◉</button>
-  <button id="bHorn" class="mono" title="Korna (H)">📯</button>
-  <button id="bMute" class="mono" title="Ses">♪</button>
-  <button id="bFs" class="mono" title="Tam ekran">⤢</button>
-  <button id="bPause" class="mono" title="Duraklat">II</button>
-</div>
-
-<div id="spin" class="scr sheet" hidden>
-  <div class="panel spinc">
-    <div class="pHead mono"><span>+ <span data-t="spinK"></span></span><span id="spinN">#0001</span></div>
-    <h2 data-t="spinT"></h2>
-    <div class="reels">
-      <div class="reel"><label class="mono"><em>01</em> <span data-t="rRace"></span></label><div class="win"><div class="strip" id="s0"></div></div></div>
-      <div class="reel"><label class="mono"><em>02</em> <span data-t="rTime"></span></label><div class="win"><div class="strip" id="s1"></div></div></div>
-      <div class="reel"><label class="mono"><em>03</em> <span data-t="rLvl"></span></label><div class="win"><div class="strip" id="s2"></div></div></div>
-    </div>
-    <div id="spinRes"></div>
-    <button id="bGo" class="pill acc magnet big" hidden><span data-t="go2"></span><i>→</i></button>
-    <button id="bRoam2" class="pill ghost big" data-t="roamB"></button>
-  </div>
-</div>
-
-<div id="pauseS" class="scr sheet" hidden>
-  <div class="panel"><div class="pHead mono"><span>+ PAUSE</span><span>P / ESC</span></div><h2 data-t="paused"></h2><button id="bResume" class="pill acc big" data-t="resume"></button><button id="bRestart2" class="pill ghost big" data-t="restart"></button><button id="bMenu2" class="pill ghost big" data-t="menuB"></button></div>
-</div>
-
-<div id="end" class="scr sheet" hidden>
-  <div class="panel">
-    <div class="pHead mono"><span>+ <span data-t="finish"></span></span><span id="eRace"></span></div>
-    <div class="eTop"><div id="ePos">1</div><h2 id="eTitle"></h2></div>
-    <div id="eStats" class="mono"></div>
-    <div class="eBtns"><button id="bAgain" class="pill acc magnet big"><span data-t="again"></span><i>→</i></button>
-    <button id="bSame" class="pill ghost big" data-t="same"></button><button id="bRoam" class="pill ghost big" data-t="roamB"></button></div>
-    <a id="bFull" class="pill ghost big" target="_blank" rel="noopener" hidden></a>
-  </div>
-</div>
-
-<div id="curtain" aria-hidden="true"></div>
-<div id="load">
-  <div class="lTop mono"><span>KORDON SPRINT ©2026</span><span>İZMİR · TR</span></div>
-  <div id="lNum">000</div>
-  <div class="lBot mono"><span>+ <span id="lMsg">KORDON YÜKLENİYOR</span></span><span id="lPct">0%</span></div>
-  <div id="lBar"><i></i></div>
-</div>
-<div id="credit" class="mono">three.js (MIT) · Geist (OFL)</div>
-<script>
-// yükleme sayacı: oyun hazır olana kadar 90'a kadar sayar, sonra 100'e tamamlar
-(function(){var n=0,el=document.getElementById('lNum'),b=document.querySelector('#lBar i'),pc=document.getElementById('lPct'),t0=performance.now(),lt=t0;
-function f(now){var dt=Math.min(.5,(now-lt)/1000);lt=now;var t=(now-t0)/1000,tg=window.__ready?100:Math.min(90,100*(1-Math.exp(-t*1.4)));n+=(tg-n)*(1-Math.exp(-dt*(window.__ready?9:5)));if(window.__ready&&n>99.3)n=100;var v=Math.floor(n);el.textContent=('00'+v).slice(-3);b.style.transform='scaleX('+n/100+')';pc.textContent=v+'%';
-if(n>=100){window.__loaded&&window.__loaded();return}requestAnimationFrame(f)}requestAnimationFrame(f)})();
-</script>
-<noscript><p style="color:#fff;padding:20px">Bu demo için JavaScript gerekli.</p></noscript>
-<script type="module" src="js/game.js"></script>
+<body>
+<p>Oyun açılıyor… <a href="kemeralti/">Kayıp Balıkçı: İzmir</a> · <a href="yaris.html">Eski yarış (Kordon Sprint)</a></p>
 </body>
 </html>
