@@ -1,6 +1,6 @@
 // Kordon çimleri: battaniyede oturan gruplar (çay + simit); gün batımında lambalar yanar.
 import * as THREE from '../js/three.module.min.js';
-import { scene, tm, TICKS, TOD, STREETS, COURTS, SOLIDS, mergeStatic, inkHull, rnd, pick } from './k.js';
+import { scene, tm, TICKS, VIS, TOD, STREETS, COURTS, SOLIDS, mergeStatic, inkHull, rnd, pick } from './k.js';
 import { KORDON, lampM } from './kordon.js';
 
 const EG = new THREE.Group(); scene.add(EG);
@@ -26,7 +26,7 @@ for (let z = KORDON.z0 + 16.5; z < KORDON.z1 - 12; z += 26) {
 inkHull(mergeStatic(EG), .025);
 // lambalar: altın saatte hafif parlar
 lampM.emissive = new THREE.Color(0xffc978); lampM.emissiveIntensity = 0;
-TICKS.push(() => { lampM.emissiveIntensity = Math.max(0, (TOD.p - .55) / .45) * .9; });
+VIS.push(() => { lampM.emissiveIntensity = Math.max(0, (TOD.p - .55) / .45) * .9; });
 
 // çarşı sokaklarında karşıdan karşıya ampul dizileri: gündüz sönük, akşamüstü yanar
 {
@@ -45,6 +45,6 @@ TICKS.push(() => { lampM.emissiveIntensity = Math.max(0, (TOD.p - .55) / .45) * 
   const hc = document.createElement('canvas'); hc.width = hc.height = 64; const hx = hc.getContext('2d'), gr = hx.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,214,130,.9)'); gr.addColorStop(.35, 'rgba(255,190,100,.35)'); gr.addColorStop(1, 'rgba(255,170,80,0)'); hx.fillStyle = gr; hx.fillRect(0, 0, 64, 64);
   const haloM = new THREE.PointsMaterial({ size: 1.3, map: new THREE.CanvasTexture(hc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
   const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); const HALO = new THREE.Points(hg, haloM); HALO.frustumCulled = false; HALO.visible = false; scene.add(HALO);
-  TICKS.push(() => { const k = Math.round(Math.max(0, (TOD.p - .5) / .5) * 20) / 20; if (k === last) return; last = k; bulbM.color.copy(OFF).lerp(ON, k).multiplyScalar(1 + k * .35); haloM.opacity = k * .85; HALO.visible = k > 0; });
+  VIS.push(() => { const k = Math.round(Math.max(0, (TOD.p - .5) / .5) * 20) / 20; if (k === last) return; last = k; bulbM.color.copy(OFF).lerp(ON, k).multiplyScalar(1 + k * .35); haloM.opacity = k * .85; HALO.visible = k > 0; });
   if (location.search.includes('dbg')) window.__bulbs = pts.length;
 }

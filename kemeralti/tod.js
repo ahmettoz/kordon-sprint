@@ -1,10 +1,10 @@
 // Gün döngüsü (gece dahil): saat 07:00 sabah → öğle → 19:00 gün batımı → gece → (uyuyunca) ertesi sabah.
 // CLOCK.h = oyun saati (7..31). Ay, yıldızlar, saat rozeti burada.
 import * as THREE from '../js/three.module.min.js';
-import { TICKS, CTRL, setTOD, TOD, scene, camera, $ } from './k.js';
+import { TICKS, VIS, CTRL, setTOD, TOD, scene, camera, $ } from './k.js';
 import { MODE } from './mode.js';
 
-export const CLOCK = { h: +localStorage.getItem('km-hour') || 9, day: +localStorage.getItem('km-day') || 1, rate: 1 / 40, hold: null, sleeping: false };
+export const CLOCK = { h: +localStorage.getItem('km-hour') || 9, day: localStorage.getItem('km-day') === null ? 1 : +localStorage.getItem('km-day'), rate: 1 / 40, hold: null, sleeping: false };
 // saat → (p: gün batımı sıcaklığı, n: gece)
 export function look(h) {
   h = ((h % 24) + 24) % 24;
@@ -35,9 +35,9 @@ const starM = new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenua
 const STARS = new THREE.Points(sg, starM); STARS.frustumCulled = false; scene.add(STARS);
 // ay batıdan (denizin üstünden) batar: gece yarısı tepede, sabaha karşı ufukta
 export function moonPos(h) { h = ((h % 24) + 24) % 24; const u = ((h - 19 + 24) % 24) / 11; const a = Math.PI * Math.min(1, Math.max(0, u)); return [Math.cos(a) * 520, Math.sin(a) * 260 + 6, -120 - Math.sin(a) * 60]; }
-TICKS.push(() => {
+VIS.push(() => {
   const n = TOD.n; STARS.position.copy(camera.position); starM.opacity = Math.max(0, n * 1.1 - .15);
-  const [x, y, z] = moonPos(CLOCK.h); MOON.position.set(camera.position.x + x, y, camera.position.z + z); MOON.material.opacity = Math.min(1, n * 1.4); MOON.visible = n > .02;
+  const [x, y, z] = moonPos(document.body.classList.contains('intro') ? 21.2 : CLOCK.h); MOON.position.set(camera.position.x + x, y, camera.position.z + z); MOON.material.opacity = Math.min(1, n * 1.4); MOON.visible = n > .02;
 });
 
 // ---------- saat rozeti ----------
@@ -48,7 +48,7 @@ document.head.appendChild(css);
 let lastTxt = '';
 TICKS.push(() => {
   if (!MODE.exp) return; el.hidden = false; const h = ((CLOCK.h % 24) + 24) % 24, hh = Math.floor(h), mm = Math.floor((h - hh) * 6) * 10;
-  const ic = h >= 20 || h < 6 ? '🌙' : h >= 17 ? '🌇' : '☀️'; const t = `<i>${ic}</i><small>${CLOCK.day}. GÜN</small>${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  const ic = h >= 20 || h < 6 ? '🌙' : h >= 17 ? '🌇' : '☀️'; const t = `<i>${ic}</i><small>${CLOCK.day < 1 ? "İLK GECE" : CLOCK.day + ". GÜN"}</small>${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   if (t !== lastTxt) { lastTxt = t; el.innerHTML = t; }
 });
 

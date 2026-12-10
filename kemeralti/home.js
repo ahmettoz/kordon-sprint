@@ -1,6 +1,6 @@
 // Evin: Kordon'da körfeze bakan apartman. Kapıda E'yi basılı tut → uyku sineması (ay Karşıyaka üstünden batar, güneş doğar) → yeni gün.
 import * as THREE from '../js/three.module.min.js';
-import { scene, tm, H, hero, CTRL, TICKS, $, inkHull, SOLIDS } from './k.js';
+import { scene, tm, H, hero, CTRL, TICKS, $, inkHull, SOLIDS, setCamYaw } from './k.js';
 import { HOOKS } from './minigames.js';
 import { CLOCK } from './tod.js';
 import { inCar } from './cars.js';
@@ -57,7 +57,7 @@ function startSleep() {
   CLOCK.sleeping = true; A.tone(392, 0, .6, 'sine', .05); A.tone(330, .5, .9, 'sine', .045); A.tone(262, 1.2, 1.4, 'sine', .04);
 }
 function endSleep() {
-  SL.on = false; CLOCK.sleeping = false; CTRL.cam = null; CTRL.lock = false; hero.G.visible = true; H.x = HOME.sx; H.z = HOME.z; H.h = -Math.PI / 2;
+  SL.on = false; CLOCK.sleeping = false; CTRL.cam = null; CTRL.lock = false; hero.G.visible = true; H.x = HOME.sx; H.z = HOME.z; H.h = -1.24; setCamYaw(-1.4); // kordon'a dönük; kamera binanın içine girmesin
   document.body.classList.remove('sleep'); fx.classList.remove('on'); CLOCK.dayDone = false;
   card.innerHTML = `<div><b>${CLOCK.day}. Gün</b><small>GÜNAYDIN İZMİR</small></div>`; card.classList.add('on'); setTimeout(() => card.classList.remove('on'), 2600);
   A.chime(4); localStorage.setItem('km-day', CLOCK.day); localStorage.setItem('km-hour', CLOCK.h.toFixed(2));

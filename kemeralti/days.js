@@ -76,7 +76,7 @@ for (const k in HOSTS) { const P = HOSTS[k], G = new THREE.Group(); G.position.s
   inkHull(G, .03);
   P.tag = new THREE.Sprite(TAG_M); P.tag.scale.setScalar(.9); P.tag.position.y = 2.7; G.add(P.tag); }
 const host = () => HOSTS[Math.min(7, CLOCK.day)];
-function meet() { const d = D(); st.met[day()] = 1; save(); CLOCK.hold = 15.5; CLOCK.rate = 1 / 40; A.talk(d.who, d.intro); A.chime(3); }
+function meet() { const d = D(); st.met[day()] = 1; save(); CLOCK.hold = 15.5; CLOCK.rate = 1 / 40; const pre = day() === 1 && localStorage.getItem('km-pro') ? ['Dün gece seni Kordon\'da birinin peşinde koşarken görmüşler! Ne oldu?', 'Plakasız minibüs mü? Hortum mu?! Necati de hep bundan bahsederdi...'] : []; A.talk(d.who, [...pre, ...d.intro]); A.chime(3); }
 
 // goal(): sıradaki iş ({x,z,txt}) ya da null (gündüz işi bitti). night(): gece işi (yalnızca 5. gün).
 const DAYS = {
@@ -124,6 +124,7 @@ function finishDay() { // gündüz işi bitti → güneş batmaya başlar
 }
 function finishNight() { st.done[day()] = 2; save(); CLOCK.dayDone = true; A.talk(D().who, D().nightEnd); A.unlock(); }
 window.__dayGoal = () => {
+  if (CLOCK.day < 1) return window.__proGoal ? window.__proGoal() : null; // ilk gece (prologue.js)
   if (!A || day() > 7) return undefined;
   const d = D(), h = ((CLOCK.h % 24) + 24) % 24, done = st.done[day()] || 0;
   if (!done && !st.met[day()]) { const P = host(); return { x: P.x, z: P.z, txt: `${d.who} seni bekliyor`, k: 'meet' }; }
@@ -154,7 +155,7 @@ TICKS.push((dt, t) => {
   if (CLOCK.rate > 1 / 40 && ((CLOCK.h % 24) >= 19.3)) CLOCK.rate = 1 / 40; // akşam olunca normal hız
   if (day() === 7 && KZ.clean < 1 && !st.big && Math.hypot(H.x - -41.5, H.z - -120) < 12) { st.big = 1; save(); A.talk('Necati Amca', ['Bak evlat, herkes geldi! Bütün İzmir burada!']); const r = 1 - KZ.clean; for (let i = 0; i < 6; i++) setTimeout(() => addClean(r / 6 + (i === 5 ? .001 : 0), -46, -100 - i * 10), 1200 + i * 900); }
 });
-export function dayIntro() { if (!A || day() > 7) return; const d = D(); if (st.done[day()]) { A.talk(d.who, ['Bugünün işi tamam. Akşamın tadını çıkar, sonra evine git uyu.']); return; } if (st.met[day()]) { CLOCK.hold = 15.5; A.talk(d.who, ['Kaldığımız yerden devam! Yukarıdaki işi takip et.']); return; } CLOCK.hold = 15.5; CLOCK.rate = 1 / 40; }
+export function dayIntro() { if (!A || day() > 7 || day() < 1) return; const d = D(); if (st.done[day()]) { A.talk(d.who, ['Bugünün işi tamam. Akşamın tadını çıkar, sonra evine git uyu.']); return; } if (st.met[day()]) { CLOCK.hold = 15.5; A.talk(d.who, ['Kaldığımız yerden devam! Yukarıdaki işi takip et.']); return; } CLOCK.hold = 15.5; CLOCK.rate = 1 / 40; }
 onNewDay(() => { evening = false; setTimeout(dayIntro, 2400); });
 if (location.search.includes('dbg')) window.__days = { st, DAYS, finishDay, dayIntro };
-export function initDays(api) { A = api; if (CLOCK.day > 7) return; const d = st.done[day()] || 0; if (!d) { CLOCK.hold = 15.5; if (CLOCK.h > 15.5) CLOCK.h = 9; } else if (d === 2) CLOCK.dayDone = true; }
+export function initDays(api) { A = api; if (CLOCK.day > 7 || CLOCK.day < 1) return; const d = st.done[day()] || 0; if (!d) { CLOCK.hold = 15.5; if (CLOCK.h > 15.5) CLOCK.h = 9; } else if (d === 2) CLOCK.dayDone = true; }

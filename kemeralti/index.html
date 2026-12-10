@@ -15,11 +15,12 @@
 
 <div id="load"><div class="lw"><b>KEMERALTI</b><span id="lpct">000</span></div></div>
 
+<div id="noir" aria-hidden="true"></div>
 <div id="intro">
-  <p class="kick">İZMİR · 7 GÜNLÜK BİR DAVA</p>
+  <p class="kick"><span class="rec"></span>DAVA NO. 35/07 · KONAK RIHTIMI · 23:47</p>
   <h1>Kayıp Balıkçı</h1>
-  <p class="sub">Necati Amca kayboldu. Kordon'a ölü balıklar vurdu. Defterindeki ipuçlarını takip et, kanıt topla, İzmir'in sakladığı sırrı çöz.</p>
-  <div class="modes"><button id="bGo" class="pill">Başla</button><button id="bGame" class="pill ghost" hidden>Oyun modu</button></div>
+  <p class="sub" id="iSub" data-t="Necati Amca bu gece kayboldu. Teknesi boş sürükleniyor, rıhtımda farları sönük bir minibüs bekliyor. Kimse bir şey görmemiş. Sen göreceksin.">Necati Amca bu gece kayboldu. Teknesi boş sürükleniyor, rıhtımda farları sönük bir minibüs bekliyor. Kimse bir şey görmemiş. Sen göreceksin.</p>
+  <div class="modes"><button id="bGo" class="pill">Davayı aç</button><button id="bGame" class="pill ghost" hidden>Oyun modu</button></div>
   <p class="keys">W A S D / OKLAR · YÜRÜ &nbsp;·&nbsp; SHIFT · KOŞ &nbsp;·&nbsp; E · ETKİLEŞİM &nbsp;·&nbsp; SÜRÜKLE · KAMERA</p>
 </div>
 
@@ -28,6 +29,11 @@
   <div id="wallet" hidden><span id="wIc"></span><b id="wMoney">₺0</b><small id="wSub"></small></div>
   <div id="stick" aria-hidden="true"><i></i></div>
 </div>
+<script>
+// daktilo: alt yazı harf harf gelir (hareket azaltılmışsa direkt)
+(() => { const el = document.getElementById('iSub'), t = el.dataset.t; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; el.textContent = ''; let i = 0;
+  setTimeout(function k() { el.textContent = t.slice(0, ++i); if (i < t.length) setTimeout(k, t[i - 1] === '.' ? 260 : 26); }, 1400); })();
+</script>
 <script type="module" src="loop.js"></script>
 </body>
 </html>

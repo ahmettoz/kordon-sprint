@@ -39,7 +39,9 @@ const SKY = new THREE.Mesh(new THREE.SphereGeometry(800, 24, 12), new THREE.Shad
   fragmentShader: 'uniform vec3 uH; uniform vec3 uT; varying float vY; void main(){ float k = smoothstep(-.02, .45, vY); gl_FragColor = vec4(mix(uH, uT, k), 1.); }' }));
 SKY.renderOrder = -1; SKY.frustumCulled = false; scene.add(SKY);
 const _skyTop = new THREE.Color();
-function skyTick() { SKY.position.copy(camera.position); SKY_U.uH.value.copy(scene.background); _skyTop.setHex(0x4f86c6).lerp(new THREE.Color(0x4a6aa6), Math.min(1, TOD.p * 1.2)).lerp(new THREE.Color(0x0b1026), TOD.n); SKY_U.uT.value.copy(_skyTop); }
+const _inkD = new THREE.Color(0x2a2420), _inkN = new THREE.Color(0x06070c);
+const TLIGHT = new THREE.PointLight(0xffc06a, 0, 34, 1.4); TLIGHT.position.set(0, 4, 4); scene.add(TLIGHT); // gece kule aydınlatması
+function skyTick() { if (typeof INK_M !== 'undefined') INK_M.color.copy(_inkD).lerp(_inkN, TOD.n); TLIGHT.intensity = TOD.n * 60; SKY.position.copy(camera.position); SKY_U.uH.value.copy(scene.background); _skyTop.setHex(0x4f86c6).lerp(new THREE.Color(0x4a6aa6), Math.min(1, TOD.p * 1.2)).lerp(new THREE.Color(0x0b1026), TOD.n); SKY_U.uT.value.copy(_skyTop); }
 const hemi = new THREE.HemisphereLight(0xf4f1ea, 0xb8a98f, 1.4); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(-40, 70, 30); sun.castShadow = true;
 sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
@@ -55,7 +57,7 @@ function setTOD(p, n = TOD.n) { p = Math.max(0, Math.min(1, p)); n = Math.max(0,
   lc(scene.background, 'sky', e); lc(scene.fog.color, 'fog', e); lc(hemi.color, 'hs', e); lc(hemi.groundColor, 'hg', e); hemi.intensity = (1.4 - e * .3) * (1 - m * .6);
   if (m > 0) for (const [o, k] of [[sun.color, 'sun'], [scene.background, 'sky'], [scene.fog.color, 'fog'], [hemi.color, 'hs'], [hemi.groundColor, 'hg']]) o.lerp(_ca.setHex(NC[k]), m);
   renderer.toneMappingExposure = 1.05 + m * .15;
-  if (INK) INK.uniforms.uWarm.value = e * (1 - m); }
+  if (INK) { INK.uniforms.uWarm.value = e * (1 - m); INK.uniforms.uN.value = m; } }
 let INK = null;
 
 // ---------- toon malzemeler (3 ton) ----------
@@ -374,7 +376,7 @@ hero.G.position.set(H.x, 0, H.z);
 // ---------- girdi ----------
 const keys = {}; addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Enter' && document.body.classList.contains('intro')) start(); }); addEventListener('keyup', e => keys[e.code] = false);
 const joy = { on: false, id: -1, sx: 0, sy: 0, x: 0, y: 0 }, drag = { on: false, id: -1, lx: 0 };
-let camYaw = Math.PI / 2 + Math.PI, camYawT = null, camPitch = .32;
+let camYaw = Math.PI / 2 + Math.PI, camYawT = null, camPitch = innerWidth < innerHeight ? .2 : .32; // telefonda alçak kamera: daha çok deniz/ufuk
 canvas.addEventListener('pointerdown', e => {
   if (document.body.classList.contains('intro')) return;
   if (isTouch && e.clientX < innerWidth * .5 && !joy.on) { joy.on = true; joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY; joy.x = joy.y = 0; const st = $('stick'); st.style.left = e.clientX + 'px'; st.style.top = e.clientY + 'px'; st.style.bottom = 'auto'; st.style.transform = 'translate(-50%,-50%)'; st.classList.add('on'); }
@@ -433,7 +435,7 @@ function camTick(dt) {
   const wx = lerp(H.x, tx, k), wz = lerp(H.z, tz, k);
   const want = new THREE.Vector3(wx, 1.2 + ch * Math.max(k, .7), wz);
   if (!walkable(wx, wz, 1.5)) { want.y = Math.max(want.y, 4.4); const c = streetCenter(wx, wz); if (c && c[2] < 6) { want.x = lerp(wx, c[0], .7); want.z = lerp(wz, c[1], .7); } } // tentelerin üstünden, sokak ortasından bak
-  const look = new THREE.Vector3(H.x, 1.35, H.z);
+  const look = new THREE.Vector3(H.x, camera.aspect < 1 ? 1.85 : 1.35, H.z);
   if (!camInit) { camP.copy(want); camL.copy(look); camInit = true; }
   { const t = rayBoxes(look.x, look.y, look.z, want.x, want.y, want.z); if (t < 1) want.lerpVectors(look, want, Math.max(.12, t - .06));
     // çok yakına çekildiyse kamerayı açık tarafa doğru yavaşça döndür
@@ -446,16 +448,16 @@ function camTick(dt) {
 // ---------- son işlem: mürekkep kenar çizgisi + yumuşak pastel ton ----------
 class InkPass extends ShaderPass {
   constructor() {
-    super({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, cNear: { value: .3 }, cFar: { value: 900 }, uK: { value: 1 }, uWarm: { value: 0 } },
+    super({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, cNear: { value: .3 }, cFar: { value: 900 }, uK: { value: 1 }, uWarm: { value: 0 }, uN: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec2 uRes; uniform float cNear, cFar, uK, uWarm; varying vec2 vUv;
+      fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec2 uRes; uniform float cNear, cFar, uK, uWarm, uN; varying vec2 vUv;
       float lin(vec2 uv) { float z = texture2D(tDepth, uv).x * 2. - 1.; return 2. * cNear * cFar / (cFar + cNear - z * (cFar - cNear)); }
       void main() {
         vec4 col = texture2D(tDiffuse, vUv); vec2 px = uK / uRes;
         float c = lin(vUv), l = lin(vUv - vec2(px.x, 0.)), r = lin(vUv + vec2(px.x, 0.)), d = lin(vUv - vec2(0., px.y)), u = lin(vUv + vec2(0., px.y));
         float e = (abs(l + r - 2. * c) + abs(u + d - 2. * c)) / c;
         float k = smoothstep(.014, .04, e) * (1. - smoothstep(80., 260., c));
-        vec3 ink = vec3(.165, .141, .125) * (.4 + .6 * col.rgb);
+        vec3 ink = vec3(.165, .141, .125) * (.4 + .6 * col.rgb) * (1. - uN * .85);
         // renk: gölgeler serin mor-mavi, ışık sıcak; biraz daha doygun (Messenger hissi)
         vec3 cc = col.rgb; float lum = dot(cc, vec3(.299, .587, .114));
         cc = mix(vec3(lum), cc, 1.28);
@@ -480,19 +482,20 @@ let playing = false, introT = 0;
 function start() { if (playing) return; playing = true; document.body.classList.remove('intro'); camInit = false; camYaw = H.h + Math.PI; onStart(); }
 import { setMode } from './mode.js';
 $('bGo').addEventListener('click', () => start()); $('bGame').addEventListener('click', () => start());
-function introCam(dt) { // altın saat: kule sağda, arkasında körfez ve batan güneş
+function introCam(dt) { // gece yarısı: denizden kuleye, ay ışığı
   introT += dt * (REDUCED ? 0 : .05); const tall = camera.aspect < 1, w = Math.sin(introT) * 2.5;
-  if (!introCam.set) { introCam.set = 1; setTOD(.74, 0); }
+  if (!introCam.set) { introCam.set = 1; setTOD(1, .92); }
   if (tall) { camera.position.set(-82, 12, 2 + w); camera.lookAt(0, 9, -1); } else { camera.position.set(-78, 10 + w * .3, 6 + w); camera.lookAt(0, 8, -15); }
   sun.position.set(-160, 26, -30); sun.target.position.set(0, 0, 0); }
 let onStart = () => {};
 
 // ---------- döngü ----------
-const clock = new THREE.Clock(); const TICKS = [];
+const clock = new THREE.Clock(); const TICKS = [], VIS = []; // VIS: menüde de çalışan görsel tikler
 function loop() {
   skyTick();
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
   if (playing) { heroTick(dt, t); camTick(dt); TICKS.forEach(f => f(dt, t)); } else introCam(dt);
+  VIS.forEach(f => f(dt, t));
   composer.render(dt);
   requestAnimationFrame(loop);
 }
@@ -500,7 +503,7 @@ function loop() {
 { let n = 0; const el = $('lpct'); const iv = setInterval(() => { n = Math.min(100, n + 7 + Math.floor(Math.random() * 9)); el.textContent = String(n).padStart(3, '0'); if (n >= 100) { clearInterval(iv); setTimeout(() => $('load').classList.add('out'), 200); } }, 40); }
 loop();
 
-export { ZONES, building, palm, mergeStatic, keys, inkHull, inflate, INK_M, PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
+export { ZONES, building, palm, mergeStatic, keys, inkHull, inflate, INK_M, PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, VIS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
 if (DBG) window.__k = { H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render, R: renderer, scene };
 export function setOnStart(f) { onStart = f; }
 export function setCamYaw(y) { camYaw = y; camInit = false; }

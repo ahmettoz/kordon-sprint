@@ -1,6 +1,6 @@
 // Konak kıyısı: çizgi film deniz, rıhtım, balıkçılar, vapurlar, yelkenliler, uzak Karşıyaka kıyısı, uçan martılar
 import * as THREE from '../js/three.module.min.js';
-import { TOD, scene, tm, PLAZA, TICKS, SOLIDS, rnd, pick, isTouch, inkHull } from './k.js';
+import { TOD, scene, tm, PLAZA, TICKS, VIS, SOLIDS, rnd, pick, isTouch, inkHull } from './k.js';
 
 const X0 = PLAZA.x0 - .6; // rıhtım kenarı
 const G = new THREE.Group(); scene.add(G);
@@ -36,7 +36,7 @@ export const seaMat = new THREE.ShaderMaterial({
       murk = mix(murk, vec3(.55,.52,.36), smoothstep(.55, .9, n) * .6);
       c = mix(c, murk + line * .05, uDirty * .9);
       c = mix(c, c * vec3(1.18, .98, .86) + vec3(.06, .02, .0), uWarm * .8); // gün batımında sıcak deniz
-      c = mix(c, c * vec3(.22, .28, .48) + vec3(.0, .01, .04), uNight); // gece: koyu lacivert deniz
+      c = mix(c, c * vec3(.06, .09, .2) + vec3(.0, .004, .016), uNight); // gece: koyu lacivert deniz
       gl_FragColor = vec4(c, 1.);
       #include <fog_fragment>
     }`,
@@ -119,7 +119,7 @@ const CLOUDS = []; { const cm = tm(0xffffff), cg = new THREE.IcosahedronGeometry
   for (let i = 0; i < 9; i++) { const C = new THREE.Group(); const n = 4 + Math.floor(rnd() * 3); for (let k = 0; k < n; k++) { const b = new THREE.Mesh(cg, cm); const r = 5 + rnd() * 5; b.scale.set(r * 1.3, r * .75, r); b.position.set((k - n / 2) * 6 + rnd() * 3, rnd() * 2.5, rnd() * 4); C.add(b); }
     C.position.set(-260 + rnd() * 440, 70 + rnd() * 30, -260 + rnd() * 520); C.rotation.y = rnd() * 3; G.add(C); CLOUDS.push(C); } }
 const tmpV = new THREE.Vector3();
-TICKS.push((dt, t) => {
+VIS.push((dt, t) => {
   seaMat.uniforms.uT.value = t; seaMat.uniforms.uWarm.value = TOD.p * TOD.p * (3 - 2 * TOD.p) * (1 - TOD.n); seaMat.uniforms.uNight.value = TOD.n * TOD.n * (3 - 2 * TOD.n);
   for (const c of CLOUDS) { c.position.x += dt * 1.2; if (c.position.x > 220) c.position.x = -280; }
   for (const f of FERRIES) { f.t += dt; let z = f.z0 + f.dir * f.v * f.t; if (Math.abs(z) > 300) { f.t = 0; z = f.z0; } f.F.position.set(f.x, -.2 + Math.sin(t * .8 + f.x) * .08, z); f.F.rotation.y = f.dir > 0 ? 0 : Math.PI; f.F.rotation.z = Math.sin(t * .6 + f.x) * .015; }

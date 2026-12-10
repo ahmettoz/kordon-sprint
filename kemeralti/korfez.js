@@ -44,7 +44,7 @@ function place(t, time) {
   if (t.fly > 0) { const k = 1 - t.fly / .55; x += (H.x - x) * k; z += (H.z - z) * k; y += Math.sin(k * Math.PI) * 2.2 + k * 1; s = 1 - k * .8; }
   e.set(Math.sin(time + t.r) * .2, t.r + time * .1, 0); q.setFromEuler(e); m4.compose(v.set(x, y, z), q, one.clone().multiplyScalar(s * 1.45)); IMs[t.k].setMatrixAt(t.i, m4);
 }
-function nearest() { let b = null, bd = 12; if (H.x > QX + 3.2 || KZ.clean >= 1) return null; for (const t of TR) { if (!t.alive) continue; const d = Math.hypot(t.x - H.x, t.z - H.z); if (d < bd) { bd = d; b = t; } } return b; }
+function nearest() { let b = null, bd = 12; if (H.x > QX + 3.2 || KZ.clean >= 1 || (window.__proOn && window.__proOn())) return null; for (const t of TR) { if (!t.alive) continue; const d = Math.hypot(t.x - H.x, t.z - H.z); if (d < bd) { bd = d; b = t; } } return b; }
 // çöp adaları: 8 küme (5'er parça). Tek tek değil, ağ atıp hepsini birden çek.
 const CLN = 8;
 // her kümenin altında yüzen bir "çöp adası": kirli köpük + yağ parlaması + küçük çöp kırıntıları (toplanınca batar)

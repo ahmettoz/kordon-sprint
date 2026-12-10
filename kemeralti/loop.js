@@ -17,6 +17,7 @@ import { initHome } from './home.js';
 import { initDays, dayIntro } from './days.js';
 import { initClubs } from './clubs.js';
 import { initDava } from './dava.js';
+import { startPrologue } from './prologue.js';
 import { initExplore } from './explore.js';
 import { initMoments } from './moments.js';
 import './tod.js';
@@ -677,6 +678,7 @@ setOnStart(() => {
     // Kordon rıhtımında başla: kirli denize bakarak (ilk "vay" burada)
     if (!localStorage.getItem('km-final')) { H.x = -41.4; H.z = -49; H.h = -Math.PI / 2 - .35; setCamYaw(H.h + Math.PI); }
     const kc = Math.round((window.__kzClean ? window.__kzClean() : 0) * 100);
+    if (startPrologue(API)) { H.x = -40.2; H.h = Math.PI + .09; setCamYaw(H.h + Math.PI); return; } // ilk gece: tekneye doğru bak
     setTimeout(() => (kc >= 100 ? talk('Rıza Abi', ['Körfez pırıl pırıl evlat! Hadi bir de sen atla!']) : dayIntro()), 600); return;
   }
   setTimeout(() => { begin(); if (S.n === 0) talk('Rıza Abi', ['Hoş geldin evlat! Ben Rıza, Kemeraltı\'nın boyozcusu.', 'Bugünden itibaren benim çırağımsın. Gel bakalım tezgâha!']); else if (off) talk('Rıza Abi', [`Hoş geldin ustam! Sen yokken kuryeler ₺${off} kazandı.`]); else talk('Rıza Abi', [U.own ? 'Hoş geldin ustam, dükkân seni bekliyor!' : 'Geldin mi evlat? Hadi iş başına!']); }, 500);
