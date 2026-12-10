@@ -25,11 +25,11 @@ export function newPose() {
 export function newAnim(kind = 'adult', seed) {
   const s = { r: seed || (seedN++ * 7919 + 13) };
   const st = {
-    hero: { stride: 1.0, bounce: 1.15, arm: 1.0, lean: 1.0, hunch: 0, run0: 4.3, run1: 6.2 },
+    hero: { stride: .92, bounce: 1.15, arm: 1.0, lean: 1.0, hunch: 0, run0: 4.3, run1: 6.2 },
     young: { stride: .95, bounce: 1.25, arm: 1.05, lean: .8, hunch: 0, run0: 2.2, run1: 3.4 },
     adult: { stride: 1.0, bounce: .9, arm: .85, lean: .9, hunch: .02, run0: 2.2, run1: 3.4 },
     old: { stride: .8, bounce: .5, arm: .45, lean: 1.4, hunch: .12, run0: 2.0, run1: 3.2, back: 1 },
-    kid: { stride: .72, bounce: 1.5, arm: 1.25, lean: .7, hunch: 0, run0: 2.0, run1: 3.0 },
+    kid: { stride: .72, bounce: 1.5, arm: 1.25, lean: .7, hunch: 0, run0: 2.0, run1: 3.0, leg: .78 },
   }[kind] || {};
   return Object.assign(s, { kind, sty: st, ph: R(s) * TAU, vs: 0, acc: 0, lv: 0,
     lean: 0, leanV: 0, sq: 1, sqV: 0, hop: 0, hopV: 0, // yaylar
@@ -51,36 +51,50 @@ const env = (u, a = .15, b = .25) => Math.min(sstep(0, a, u), 1 - sstep(1 - b, 1
 
 // I: { v (m/s), turn (rad/s), run (0..1, isteğe bağlı), mode ('walk'|'sit'|'bike'|'dance'|'stand'),
 //      talk (bool: konuşuyor), mouth (bool: ağız oynasın), listen (bool), lookYaw (göreli rad ya da null), lookPitch, still (bool: idle ara hareketi yapma) }
+const LG = { s: 0, v: 0, w: 0 };
 export function stepPose(S, P, dt, t, I) {
   dt = Math.min(dt, .05); const st = S.sty, v = I.v || 0;
   // hız ve ivme (yumuşatılmış)
   const pv = S.vs; S.vs = ease(S.vs, v, 10, dt); const a = (S.vs - pv) / Math.max(dt, 1e-3); S.acc = ease(S.acc, a, 8, dt);
   const moveW = sstep(.12, .9, S.vs); S.moveW = moveW;
   const runT = I.run !== undefined ? I.run : sstep(st.run0, st.run1, S.vs); S.runW = ease(S.runW, runT, 6, dt); const rw = S.runW;
+  // yerinde dönerken küçük adımlar (ayak yerde kaymasın)
+  const tv = Math.min(1.1, Math.abs(I.turn || 0) * .32) * (1 - sat(S.vs / 1.2)), gv = S.vs + tv;
   // adım fazı: hız arttıkça adım uzar (frekans çok artmaz)
-  const strideL = (1.25 + .32 * S.vs) * st.stride; S.ph += dt * S.vs / strideL * TAU; if (S.ph > TAU * 64) S.ph -= TAU * 64;
+  const strideL = (1.0 + .25 * gv) * st.stride; S.ph += dt * gv / strideL * TAU; if (S.ph > TAU * 64) S.ph -= TAU * 64;
   const ph = S.ph, sn = Math.sin(ph), cs = Math.cos(ph);
-  const ampW = sat(S.vs / 1.1);
+  const ampW = sat(gv / 1.1);
   // ---- yürü / koş döngüsü ----
-  const thA = (.42 + .38 * rw) * ampW, armA = (.42 + .5 * rw) * ampW * st.arm;
-  // sol bacak: sin>0 öndedir; salınım fazında (cos>0) diz bükülür ve ayak yerden kalkar
-  const csK = Math.cos(ph + .45), swL = Math.max(0, csK), swR = Math.max(0, -csK);
-  const kA = (.78 + .9 * rw) * ampW, bias = (.06 + .08 * rw) * ampW;
-  P.lLx = -thA * sn - bias; P.lRx = thA * sn - bias;
-  P.kL = kA * Math.pow(swL, 1.3) + .1 * Math.max(0, sn) * ampW + .08 * ampW; P.kR = kA * Math.pow(swR, 1.3) + .1 * Math.max(0, -sn) * ampW + .08 * ampW;
+  // basış (stance) boyunca ayak yerde sabit: uyluk açısı doğrusal geriye süpürülür, salınımda yumuşak öne gelir.
+  // D = basış oranı (yürüyüş > %50 çift destek, koşu < %50 uçuş). Açı, adım boyundan hesaplanır (ayak kaymaz).
+  const D = .54 - .18 * rw, TD = TAU * D, LL = 1.44 * (st.leg || 1);
+  const thW = Math.min(.68, Math.asin(Math.min(.95, D * strideL / LL))), thR = Math.min(.75, Math.asin(Math.min(.95, D * strideL / LL)));
+  const thA = (thW * (1 - rw) + thR * rw) * ampW, sA = Math.sin(thA), armA = ((.25 + .4 * thW) + .5 * rw) * ampW * st.arm;
+  const kA = (.78 + .9 * rw) * ampW, kS = (.1 + .3 * rw) * ampW, bias = (.04 + .08 * rw) * ampW;
+  // sol topuk ph = π/2'de yere değer (sağ π farkla); s: ayağın önde/arkada konumu (+1 önde)
+  const leg = u => { u = ((u % TAU) + TAU) % TAU; if (u < TD) { const v = u / TD; LG.s = 1 - 2 * v; LG.v = v; LG.w = -1; } else { const w = (u - TD) / (TAU - TD); LG.s = -Math.cos(Math.PI * w); LG.v = -1; LG.w = w; } return LG; };
+  let L = leg(ph - Math.PI / 2); const sL = L.s, vL = L.v, wL = L.w; L = leg(ph + Math.PI / 2); const sR = L.s, vR = L.v, wR = L.w;
+  const thL = Math.asin(sL * sA), thRr = Math.asin(sR * sA);
+  P.lLx = -thL - bias; P.lRx = -thRr - bias;
+  const knee = (v, w) => v >= 0 ? kS * Math.sin(Math.PI * Math.min(1, v / .5)) : kA * Math.pow(Math.sin(Math.PI * Math.pow(w, .8)), 1.3);
+  P.kL = knee(vL, wL) + .06 * ampW; P.kR = knee(vR, wR) + .06 * ampW;
   P.lLz = P.lRz = .02;
   P.aLx = armA * sn; P.aRx = -armA * sn;
   P.aLz = .07 + .06 * rw; P.aRz = .07 + .06 * rw;
   P.eL = .22 + .25 * Math.max(0, -sn) * ampW + 1.05 * rw; P.eR = .22 + .25 * Math.max(0, sn) * ampW + 1.05 * rw;
   // kollar koşarken öne toplanır
   P.aLx -= .25 * rw; P.aRx -= .25 * rw;
-  // gövde: geçiş anında yukarı, basışta aşağı (adımda iki kez); koşuda uçuş fazı
   const c2 = Math.cos(2 * ph);
-  // yürürken geçişte (bacak dik) en yüksek; koşarken tersine: uçuşta (bacaklar açık) en yüksek, basışta en alçak
-  const bob = ((.5 + .5 * c2) * .045 * (1 - rw) + (.5 - .5 * c2) * .11 * rw) * ampW * st.bounce;
-  const contact = (Math.pow(Math.max(0, -c2), 6) * (1 - rw) + Math.pow(Math.max(0, c2), 3) * rw) * ampW; // ayağın yere bastığı an
+  // gövde yüksekliği: yürürken basan ayak yere kilitli (bacak açıldıkça gövde iner, dikken yükselir);
+  // koşarken basışın ortasında en alçak, uçuşta en yüksek
+  const h = (th, k) => .33 * (1 - Math.cos(th)) + .39 * (1 - Math.cos(th - k)) - .39 * (1 - Math.cos(k)) * .0;
+  const hL = vL >= 0 ? h(thL + bias, P.kL) : 9, hR = vR >= 0 ? h(thRr + bias, P.kR) : 9, lock = Math.min(hL, hR) < 9 ? -Math.min(hL, hR) : 0;
+  const sdL = vL >= 0 ? Math.sin(Math.PI * vL) : 0, sdR = vR >= 0 ? Math.sin(Math.PI * vR) : 0, sd = Math.max(sdL, sdR);
+  const bob = (lock * .75 + .02 * sd) * (1 - rw) + ((1 - sd) * .11 - .03) * rw * ampW * st.bounce;
+  const hsL = vL >= 0 && vL < .2 ? (1 - vL / .2) ** 2 : 0, hsR = vR >= 0 && vR < .2 ? (1 - vR / .2) ** 2 : 0;
+  const contact = (Math.max(hsL, hsR) * (1 - rw) + sd * sd * rw) * ampW; // ayağın yere bastığı an
   P.y = bob; P.x = 0;
-  P.rz = -.035 * sn * ampW * (1 - .5 * rw); // ağırlık basan bacağa
+  P.rz = -.035 * (sdL - sdR) * ampW * (1 - .5 * rw); // ağırlık basan bacağa
   P.ry = .07 * sn * ampW * (1 - .3 * rw); // omuz-kalça karşı burulma
   // eğilme: hız + ivme, yay ile (durunca hafif geri sallanır)
   const leanT = (st.hunch + (.03 + .05 * moveW + .17 * rw) * st.lean + Math.max(-.14, Math.min(.16, S.acc * .022))) * (I.mode === 'walk' || !I.mode ? 1 : 0);
