@@ -148,7 +148,7 @@ const SIMIT_SVG = '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="1
 const SEED_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><circle cx="7" cy="15" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="16" cy="14" r="1.6"/><circle cx="10" cy="11" r="1.4"/><circle cx="18" cy="19" r="1.3"/><path d="M5 8c3-4 9-5 14-2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 const TRAY_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2"><ellipse cx="12" cy="15" rx="9" ry="3"/><circle cx="8" cy="11" r="2.2"/><circle cx="14" cy="10" r="2.2"/><circle cx="11" cy="7" r="2"/></svg>';
 const simitM = tm(0xc98a4a), simitS = tm(0xe2b56e), sGeo = new THREE.TorusGeometry(.12, .05, 6, 12);
-const HELD = new THREE.Mesh(sGeo, simitM); HELD.position.set(0, -.66, .1); HELD.visible = false; hero.armR.add(HELD);
+const HELD = new THREE.Mesh(sGeo, simitM); HELD.position.set(0, -.08, .1); HELD.visible = false; hero.handR.add(HELD);
 let hasSimit = false;
 function buySimit() { if (A.money() < 5) { A.tone(260, 0, .2, 'triangle', .06, 200); return; } A.spend(5); hasSimit = true; HELD.visible = true; A.pick(); A.float('-₺5', CART.x, 2.4, CART.z, 'small'); A.talk('Simitçi', ['Buyur, taze çıktı! Güvercinlere atarsan bayram ederler.']); }
 // kırıntılar

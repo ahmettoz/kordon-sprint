@@ -4,16 +4,18 @@ import * as THREE from '../js/three.module.min.js';
 import { scene, tm, H, CTRL, TICKS, ZONES, walkable, inkHull, $, rnd } from './k.js';
 import { curCar } from './cars.js';
 import { STORY, TGT } from './story.js';
+import { person, townLook, seeded } from './people.js';
 
 let A = null;
 const TAXI_SVG = '<svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="8" rx="2" fill="#f2c230"/><rect x="9" y="5" width="6" height="3" rx="1" fill="#2a2420"/><circle cx="7.5" cy="17.5" r="2" fill="#2a2420"/><circle cx="16.5" cy="17.5" r="2" fill="#2a2420"/></svg>';
 const SPOTS = () => { const s = [[-11, -60], [-11, -120], [-11, -180], [-11, -300], [-11, -380], [-38, -90], [-38, -240], [-38, -330], [-20, 20], [10, -20], [30, 20], [-30, -10], [-50, -205]];
   if (!ZONES.find(z => z.n === 'Kıbrıs Şehitleri').locked) s.push([50, -180], [50, -280], [50, -380], [30, -250], [80, -150], [100, -345], [70, -250]); return s; };
 const PASS_C = [0xd96c9a, 0x6f9fb3, 0x9baa6b, 0xe9c46a, 0xb79ac4];
-function passenger(x, z) { const G = new THREE.Group(); G.position.set(x, 0, z); scene.add(G); const m = (geo, c, px, py, pz) => { const o = new THREE.Mesh(geo, tm(c)); o.position.set(px, py, pz); G.add(o); return o; };
-  m(new THREE.CapsuleGeometry(.3, .45, 4, 10), PASS_C[Math.floor(rnd() * PASS_C.length)], 0, 1.0, 0); m(new THREE.SphereGeometry(.27, 12, 10), 0xe3b48c, 0, 1.6, 0); m(new THREE.SphereGeometry(.28, 12, 8, 0, 6.3, 0, 1.3), 0x3a2c25, 0, 1.64, -.02);
-  for (const s of [-1, 1]) m(new THREE.CapsuleGeometry(.1, .42, 3, 8), 0x3e5566, s * .13, .38, 0);
-  const arm = m(new THREE.CapsuleGeometry(.08, .38, 3, 8).translate(0, .27, 0), 0xe3b48c, .38, 1.3, 0); inkHull(G, .03); G.userData.arm = arm; return G; }
+const PR = seeded(777), PASS = []; let passI = 0;
+function passenger(x, z) { // people.js yolcular (4 kişilik havuz, tekrar kullanılır); el sallar
+  const c = PASS_C[Math.floor(rnd() * PASS_C.length)]; let G = PASS[passI % 4];
+  if (!G) { G = person(townLook(PR, { topC: c })).G; PASS[passI % 4] = G; G.userData.arm = G.userData.rig.armR; } passI++;
+  G.position.set(x, 0, z); scene.add(G); return G; }
 const beamM = new THREE.MeshBasicMaterial({ color: 0xf2c230, transparent: true, opacity: .35, depthWrite: false });
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, 50, 14, 1, true), beamM); beam.visible = false; scene.add(beam);
 const F = { on: false, st: 0, p: null, to: null, T: 0, t: 0, fare: 0, hits: 0, n: 0 };
@@ -29,7 +31,7 @@ TICKS.push((dt, t) => {
   if (!F.on) { if (c && c.taxi && !STORY.on && !MODE.exp) startShift(); return; }
   if (!c || !c.taxi) return endShift();
   beamM.opacity = .28 + Math.sin(t * 4) * .08;
-  if (F.st === 1) { F.p.userData.arm.rotation.z = -2.6 + Math.sin(t * 9) * .4; F.p.rotation.y = Math.atan2(H.x - F.pos[0], H.z - F.pos[1]);
+  if (F.st === 1) { F.p.userData.arm.rotation.z = 2.6 + Math.sin(t * 9) * .4; F.p.rotation.y = Math.atan2(H.x - F.pos[0], H.z - F.pos[1]);
     const d = Math.hypot(H.x - F.pos[0], H.z - F.pos[1]); if (d < 5.5 && H.v < 2.5) { scene.remove(F.p); F.p = null; A.pick(); A.ring();
       const to = pickSpot(90) || pickSpot(50); if (!to) return endShift(); F.to = to; F.st = 2; F.hits = 0; F.t = 0; const dist = Math.hypot(to[0] - H.x, to[1] - H.z); F.T = Math.round(dist / 8 + 14); F.fare = Math.round((12 + dist * .12) / 5) * 5;
       beam.position.set(to[0], 25, to[1]); TGT.x = to[0]; TGT.z = to[1]; A.talk('Yolcu', [rnd() < .5 ? 'Merhaba usta, acelem var!' : 'Usta beni oraya bırakır mısın?']); A.setObj(TAXI_SVG, `Yolcuyu bırak · ₺${F.fare}`); } }

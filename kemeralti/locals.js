@@ -3,6 +3,8 @@ import * as THREE from '../js/three.module.min.js';
 import { scene, camera, tm, H, TICKS, SOLIDS, mergeStatic, inkHull, rnd , CTRL } from './k.js';
 import { STORY } from './story.js';
 import { newAnim, newPose, stepPose, applyRig, react, talkingAt } from './anim.js';
+import { person } from './people.js';
+import { lookFor } from './cast.js';
 
 let A = null;
 const PEOPLE = [
@@ -14,17 +16,14 @@ const PEOPLE = [
   { ad: 'Öğrenci Ece', x: 52.6, z: -330, ry: -Math.PI / 2, sh: 0xa8d5e2, hat: 0xff8a5b, l: ['Vize haftası ama Alsancak\'ta kahve şart.', 'Gün batımını Kordon\'da izlemeyen İzmirli değildir.', 'Boyozu yumurtasız yiyen çıkarsa haber ver!'] },
   { ad: 'Kedici Halil', x: 160, z: -200, ry: Math.PI / 2, sh: 0x9baa6b, hat: 0x6e5a4a, l: ['Bu parkın kedileri benden sorulur.', 'Cebimde mama, peşimde yirmi kedi.', 'Fuar zamanı burası bambaşka olur.'] },
 ];
-// gövdeler tek seferde birleştirilir (az çizim çağrısı); konuşma balonları ayrı
+// her yerli people.js karakteri (P.rig): yüz, kıyafet, imza eşya; konuşma balonları ayrı
 const LG = new THREE.Group(); scene.add(LG);
 const add = (geo, c, x, y, z, p, rx = 0) => { const o = new THREE.Mesh(geo, tm(c)); o.position.set(x, y, z); o.rotation.x = rx; p.add(o); return o; };
 for (const P of PEOPLE) {
-  const G = new THREE.Group(); G.position.set(P.x, 0, P.z); G.rotation.y = P.ry; LG.add(G);
-  add(new THREE.CapsuleGeometry(.33, .5, 4, 10), P.sh, 0, 1.0, 0, G); add(new THREE.SphereGeometry(.29, 12, 10), 0xe3b48c, 0, 1.66, 0, G);
-  add(new THREE.SphereGeometry(.3, 12, 6, 0, 6.3, 0, 1.3), P.hat, 0, 1.72, 0, G);
-  for (const s of [-1, 1]) { add(new THREE.CapsuleGeometry(.11, .45, 3, 6), 0x3e5566, s * .14, .35, 0, G); add(new THREE.CapsuleGeometry(.08, .4, 3, 6), P.sh, s * .4, 1.0, .05, G, -.2); }
+  const rig = person(lookFor(P.ad, { topC: P.sh, hat: 'cap', hatC: P.hat })); P.rig = rig; rig.name = P.ad;
+  rig.G.position.set(P.x, 0, P.z); rig.G.rotation.y = P.ry; LG.add(rig.G);
   SOLIDS.push([P.x, P.z, .55]);
 }
-inkHull(mergeStatic(LG), .03);
 const bubG = new THREE.Group(), bubM = new THREE.MeshBasicMaterial({ color: 0xffffff }), dotM = new THREE.MeshBasicMaterial({ color: 0x2a2420 });
 for (const P of PEOPLE) { const b = new THREE.Group(); b.position.set(P.x, 2.45, P.z); const s = new THREE.Mesh(new THREE.SphereGeometry(.26, 12, 8).scale(1.5, 1, .5), bubM); b.add(s); for (let i = -1; i <= 1; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(.045, 6, 4), dotM); d.position.set(i * .13, 0, .13); b.add(d); } bubG.add(b); P.b = b; P.cool = 0; P.i = Math.floor(rnd() * 3); }
 scene.add(bubG);

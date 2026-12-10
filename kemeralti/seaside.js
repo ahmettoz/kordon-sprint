@@ -1,6 +1,7 @@
 // Konak kıyısı: çizgi film deniz, rıhtım, balıkçılar, vapurlar, yelkenliler, uzak Karşıyaka kıyısı, uçan martılar
 import * as THREE from '../js/three.module.min.js';
 import { TOD, scene, tm, PLAZA, TICKS, VIS, SOLIDS, rnd, pick, isTouch, inkHull } from './k.js';
+import { person } from './people.js';
 
 const X0 = PLAZA.x0 - .6; // rıhtım kenarı
 const G = new THREE.Group(); scene.add(G);
@@ -84,25 +85,22 @@ for (let i = 0; i < 4; i++) {
 // ---------- balıkçılar: rıhtım kenarında, oltası denize uzanan amcalar ----------
 const FISH = [];
 const SKIN = [0xe3b48c, 0xd2a27a, 0xf0c9a5], SH = [0x6f9fb3, 0x9baa6b, 0x7b8fa0, 0xc96f6f, 0xe8a87c];
-function fisher(z, sit) {
+const FHATS = ['bucket', 'cap', 'beanie', 'flat', 'cap', 'bucket'], FHAIR = [0x8a8a8a, 0x2a2420, 0xbdbdbd, 0x5a4a3e, 0xe8e2d6, 0x3a2c25];
+let fi = 0;
+function fisher(z, sit) { // people.js balıkçı: oturur ya da ayakta, iki eliyle oltayı tutar
   const R = new THREE.Group(); R.position.set(X0 + 1.3, 0, z); R.rotation.y = -Math.PI / 2; G.add(R); // denize bakar (-x)
-  const shirt = tm(pick(SH)), pants = tm(pick([0x3e5566, 0x4a4a55, 0x5a4a3e]));
-  const by = sit ? .55 : 1.05;
-  if (sit) { bx(.55, .45, .55, tm(0x5a7fa0), 0, .22, .2, R); } // tabure / kova
-  const body = new THREE.Group(); body.position.y = by; R.add(body);
-  const t = new THREE.Mesh(new THREE.CapsuleGeometry(.32, .45, 4, 10), shirt); t.position.y = .45; body.add(t);
-  const h = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 10), tm(pick(SKIN))); h.position.y = 1.08; body.add(h);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.27, .29, .14, 12), tm(pick([0xf2ede3, 0x3d4a5a, 0x9baa6b]))); cap.position.set(0, 1.27, 0); body.add(cap);
-  const brim = bx(.4, .04, .28, cap.material, 0, 1.22, .3, body);
-  for (const s of [-1, 1]) { const l = new THREE.Mesh(new THREE.CapsuleGeometry(.1, .42, 3, 8), pants); if (sit) { l.rotation.x = -Math.PI / 2; l.position.set(s * .14, -.02, .3); } else l.position.set(s * .14, -.35, 0); body.add(l); }
-  // olta: kollar öne, uzun ince kamış, misina suya
-  const rod = new THREE.Group(); rod.position.set(.18, .55, .35); body.add(rod);
-  const arm = new THREE.Mesh(new THREE.CapsuleGeometry(.08, .38, 3, 8), shirt); arm.rotation.x = -1.2; arm.position.set(-.05, .02, -.1); rod.add(arm);
+  const sh = pick(SH), pants = pick([0x3e5566, 0x4a4a55, 0x5a4a3e]), skin = pick(SKIN), capC = pick([0xf2ede3, 0x3d4a5a, 0x9baa6b]), k = fi++;
+  const rig = person({ skin, hair: FHAIR[k % 6], hairStyle: k % 3 ? 'short' : 'bald', hat: FHATS[k % 6], hatC: capC, hatC2: capC, top: k % 2 ? 'sweater' : 'shirt', topC: sh, stripes: k === 2, topC2: 0x3e5a7a, pants, shoes: 'boot', shoeC: k % 2 ? 0x2a2420 : 0xe9c46a,
+    facial: ['stache', 'beard', null, 'stubble', 'stache', 'beard'][k % 6], build: k % 2 ? 'belly' : 'avg', eyes: k % 3 ? 'small' : 'sleepy', name: 'Balıkçı' }); R.add(rig.G);
+  if (sit) { bx(.55, .45, .55, tm(0x5a7fa0), 0, .22, -.05, R); rig.body.position.set(0, -.25, -.05); for (const l of [rig.legL, rig.legR]) l.rotation.x = -1.45; for (const n of [rig.kneeL, rig.kneeR]) n.rotation.x = 1.4; }
+  for (const [a, e, sg] of [[rig.armL, rig.elbowL, 1], [rig.armR, rig.elbowR, -1]]) { a.rotation.x = -.95; a.rotation.z = sg * .32; e.rotation.x = -.35; }
+  // olta: iki elin arasında uzun ince kamış, misina suya
+  const rod = new THREE.Group(); rod.position.set(.04, 1.0, .5); rig.body.add(rod);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.02, .04, 4.6, 5).translate(0, 2.3, 0), tm(0x5a4a3e)); pole.rotation.x = .95; rod.add(pole);
   const tipL = new THREE.Vector3(0, Math.cos(.95) * 4.6, Math.sin(.95) * 4.6);
   const lineGeo = new THREE.BufferGeometry().setFromPoints([tipL, tipL.clone().setY(-1)]), line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x2a2420, transparent: true, opacity: .55 })); rod.add(line);
-  const bucket = cy(.2, .16, .35, 10, tm(0xe9c46a), .7, .18, .1, R); inkHull(body, .03);
-  SOLIDS.push([X0 + 1.3, z, .8]); FISH.push({ rod, ph: rnd() * 6, bite: 4 + rnd() * 8, jerk: 0, lineGeo, tipL });
+  const bucket = cy(.2, .16, .35, 10, tm(0xe9c46a), .7, .18, .1, R); inkHull(rod, .03); inkHull(bucket, .03);
+  SOLIDS.push([X0 + 1.3, z, .8]); FISH.push({ rod, rig, ph: rnd() * 6, bite: 4 + rnd() * 8, jerk: 0, lineGeo, tipL });
 }
 [-27, -19, -8, 7, 18, 26].forEach((z, i) => fisher(z + rnd() * 2, i % 2 === 0));
 
