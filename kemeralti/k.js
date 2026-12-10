@@ -514,20 +514,20 @@ let onStart = () => {};
 
 // ---------- döngü ----------
 const clock = new THREE.Clock(); const TICKS = [], VIS = []; // VIS: menüde de çalışan görsel tikler
+let FREEZE = false, simOff = 0; // dbg: kareyi dondurup elle adımla (pürüzsüz video kaydı için)
+function update(dt, t) { skyTick(); if (playing) { heroTick(dt, t); camTick(dt); TICKS.forEach(f => f(dt, t)); } else introCam(dt); VIS.forEach(f => f(dt, t)); }
 function loop() {
-  skyTick();
-  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
-  if (playing) { heroTick(dt, t); camTick(dt); TICKS.forEach(f => f(dt, t)); } else introCam(dt);
-  VIS.forEach(f => f(dt, t));
-  composer.render(dt);
+  const d = clock.getDelta();
+  if (!FREEZE) { const dt = Math.min(d, .05); update(dt, clock.elapsedTime + simOff); composer.render(dt); } else simOff -= d;
   requestAnimationFrame(loop);
 }
+function dbgStep(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) { simOff += dt; update(dt, clock.elapsedTime + simOff); } composer.render(dt); }
 // yükleme sayacı 0→100
 { let n = 0; const el = $('lpct'); const iv = setInterval(() => { n = Math.min(100, n + 7 + Math.floor(Math.random() * 9)); el.textContent = String(n).padStart(3, '0'); if (n >= 100) { clearInterval(iv); setTimeout(() => $('load').classList.add('out'), 200); } }, 40); }
 loop();
 
 export { ZONES, building, palm, mergeStatic, keys, inkHull, inflate, INK_M, PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, VIS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
-if (DBG) window.__k = { CTRL, hero, H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render, R: renderer, scene };
+if (DBG) window.__k = { freeze: v => { FREEZE = v; }, step: dbgStep, CTRL, hero, H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render, R: renderer, scene };
 export function setOnStart(f) { onStart = f; }
 export function setCamYaw(y) { camYaw = y; camInit = false; }
 export function camYawNow() { return camYaw; }
