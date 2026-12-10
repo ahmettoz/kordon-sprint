@@ -90,7 +90,7 @@ function hairParts(L, s) {
   if (st === 'pony') { P(L, place(sph(.1, 10, 8), 0, y0 + .06, -.33), hc, 'head', { tag: 'hair' }); P(L, place(cap(.085, .28), 0, y0 - .14, -.38, .25), hc, 'head', { tag: 'hair' }); }
   if (st === 'bun') P(L, place(sph(.135, 12, 9), 0, y0 + .26, -.14), hc, 'head', { tag: 'hair' });
   if (st === 'curly') { cap0(HR + .01, 1.25, -.15); back(HR + .01, 1.9); for (let k = 0; k < 13; k++) { const a = k / 13 * PI * 2, rr = k % 2 ? .2 : .14; P(L, place(sph(.1, 8, 6), Math.cos(a) * rr * 1.2, y0 + .24 + (k % 3) * .02, Math.sin(a) * rr - .02), hc, 'head', { tag: 'hair' }); } }
-  if (st === 'bald') { P(L, place(sph(HR + .016, 18, 6, PI * .62, PI * 1.76, 1.25, .62), x0, y0, z0, 0, 0, 0, HS[0], HS[1], HS[2]), hc, 'head', { tag: 'hair' }); }
+  if (st === 'bald') { P(L, place(sph(HR + .016, 18, 6, PI * .5 + 1.15, PI * 2 - 2.3, 1.42, .62), x0, y0, z0, 0, 0, 0, HS[0], HS[1], HS[2]), hc, 'head', { tag: 'hair' }); } // kulak hizası + ense (yüzün önüne gelmez)
   if (st === 'buzz') { cap0(HR + .008, 1.15, -.1); back(HR + .008, 1.9); }
 }
 function hatParts(L, s) {
@@ -284,6 +284,72 @@ export function townLook(r, o = {}) { // r: 0..1 üreten fonksiyon
   return Object.assign(L, o);
 }
 export function seeded(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+// ---------- kalabalık kiti (crowd.js: InstancedMesh parçaları, aynı çizgide yüzlü insanlar) ----------
+// Renk yuvası (aSlot): 0 = sabit vertex rengi, 1 = instanceColor, 2 = iC2 (kişi başı ikinci renk).
+// Varyant (aVar): 0 = herkeste, 2^k = sadece iVar'ında k biti olanlarda (diğerlerinde köşeler tek noktaya çöker).
+const SA = 0x0a0b0c, SB = 0x0d0e0f;
+const HAIRS = ['short', 'buzz', 'bald', 'long', 'bun', 'pony', 'curly', 'cap', 'flat', 'scarf'], FACES = ['stache', 'beard', 'goatee', 'glasses'];
+const TORSO_PARTS = ['body', 'slim', 'dress', 'collar', 'neck']; // birleştirilebilir: gömlek = body|collar, kazak = body|neck
+function kitGeo(groups, shift, slotOf, ink) {
+  const gs = [];
+  for (const { L, bit } of groups) for (const p of L) {
+    if (ink ? !p.ink : p.only === 'ink') continue;
+    const g = p.geo.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    if (p.bone === BI.mouth) { g.translate(0, -1.548, 0); g.scale(1, .35, 1); g.translate(0, 1.548, 0); } // kapalı gülümseme
+    g.translate(shift[0], shift[1], shift[2]);
+    const n = g.attributes.position.count, sl = slotOf(p), col = new Float32Array(n * 3);
+    _c.setHex(typeof p.col === 'number' ? p.col : 0x888888); for (let i = 0; i < n; i++) { col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aSlot', new THREE.BufferAttribute(new Float32Array(n).fill(sl), 1)); g.setAttribute('aVar', new THREE.BufferAttribute(new Float32Array(n).fill(bit), 1));
+    if (!g.index) g.setIndex([...Array(n).keys()]);
+    gs.push(g);
+  }
+  const m = mergeGeometries(gs, false); return ink ? inflate(m, .028) : m;
+}
+// q: segment ölçeği, qi: kontur kabuğu (daha seyrek; kalınlık farkı örter), o.hair / o.face: hangi varyantlar (telefonda az)
+export function crowdKit(q = .6, qi = q * .75, o = {}) {
+  const hairs = o.hair || HAIRS, faces = o.face || FACES;
+  const out = crowdKit1(q, false, hairs, faces); out.ink = crowdKit1(qi, true, hairs, faces).ink;
+  const b = a => a.reduce((r, k, i) => (r[k] = 1 << i, r), {}), T = b(TORSO_PARTS);
+  out.bits = { hair: b(hairs), face: b(faces), top: { tee: T.body, shirt: T.body | T.collar, sweater: T.body | T.neck, teeS: T.slim, dress: T.dress }, sleeve: { short: 1, long: 2 } };
+  return out;
+}
+function crowdKit1(q, inkPass, hairs, faces) {
+  QS = q; const out = { ink: {} }, base = { skin: SA, hair: SB, hairStyle: 'none', top: 'tee', topC: SA, pants: SB, shoes: 'shoe', shoeC: 0x2f2a26, build: 'avg', noBlush: true };
+  const lk = o => Object.assign({}, base, o), parts = (fn, o) => { const L = []; fn(L, lk(o)); return L; };
+  const byBone = (L, ...bs) => L.filter(p => bs.includes(p.bone));
+  // kafa: yüz (gözler ayrı InstancedMesh: kırpma) + varyant olarak bıyık / sakal / keçi / gözlük
+  const faceL = parts(faceParts, {}), eyes = faceL.filter(p => p.bone === BI.eyeL), face = faceL.filter(p => p.bone !== BI.eyeL && p.bone !== BI.eyeR);
+  const fx = (o, k) => ({ L: parts(faceParts, o).filter(p => p.tag === 'beard' || (o.glasses && p.col === 0x2a2420 && p.bone === BI.head && !p.tag)), bit: 1 << k });
+  const headG = [{ L: face, bit: 0 }].concat(faces.map((f, k) => fx(f === 'glasses' ? { glasses: 'round' } : { facial: f }, k)));
+  const headSlot = p => p.tag === 'skin' || p.col === SA ? 1 : p.tag === 'beard' || p.col === SB ? 2 : 0;
+  // saç + şapka: instanceColor = saç, iC2 = şapka/başörtüsü
+  const hairG = hairs.map((h, k) => {
+    const hat = { cap: 'cap', flat: 'flat', scarf: 'scarf', beanie: 'beanie' }[h], o = { hairStyle: hat ? (h === 'scarf' ? 'none' : 'short') : h, hat, hatC: SA + 1, hatC2: 0x2a2420 };
+    const L = []; const s = lk(o); if (s.hairStyle !== 'none') hairParts(L, s); hatParts(L, s); return { L, bit: 1 << k };
+  });
+  const hairSlot = p => p.tag === 'hair' ? 1 : p.tag === 'hat' ? 2 : 0;
+  // gövde: instanceColor = üst, iC2 = pantolon
+  const body = o => byBone(parts(bodyParts, o), BI.body), extra = o => body(o).filter(p => p.geo.type !== 'LatheGeometry');
+  const tb = { body: body({}), slim: body({ build: 'slim' }), dress: body({ top: 'dress', build: 'slim', topC2: 0xf6efe2 }), collar: extra({ top: 'shirt' }), neck: extra({ top: 'sweater' }) };
+  const torsoG = TORSO_PARTS.map((t, k) => ({ L: tb[t], bit: 1 << k }));
+  const torsoSlot = p => p.tag === 'top' || p.col === SA ? 1 : p.tag === 'legs' || p.col === SB ? 2 : 0;
+  // kollar: üst kol (instanceColor = üst, iC2 = ten) / ön kol + el (instanceColor = ten, iC2 = üst)
+  const armsS = parts(bodyParts, { sleeves: 'short' }), armsL = parts(bodyParts, { top: 'shirt', sleeves: 'long' });
+  const upSlot = p => p.tag === 'top' ? 1 : 2, foreSlot = p => p.tag === 'skin' ? 1 : 2;
+  const legL = parts(bodyParts, {});
+  const mk = (key, groups, shift, slot) => { if (inkPass) out.ink[key] = kitGeo(groups, shift, slot, true); else out[key] = kitGeo(groups, shift, slot, false); };
+  mk('head', headG, [0, -1.60, 0], headSlot);
+  mk('hair', hairG, [0, -1.64, .02], hairSlot);
+  mk('torso', torsoG, [0, -1.0, 0], torsoSlot);
+  for (const [key, b, sx] of [['arm', BI.armL, .4], ['armR', BI.armR, -.4]]) mk(key, [{ L: byBone(armsS, b), bit: 1 }, { L: byBone(armsL, b), bit: 2 }], [sx, -1.3, 0], upSlot);
+  for (const [key, b, h, sx] of [['fore', BI.elbowL, BI.handL, .4], ['foreR', BI.elbowR, BI.handR, -.4]]) mk(key, [{ L: byBone(armsS, b, h), bit: 1 }, { L: byBone(armsL, b, h), bit: 2 }], [sx, -1.05, 0], foreSlot);
+  for (const [key, b, kn, sx] of [['leg', BI.legL, BI.kneeL, .13], ['legR', BI.legR, BI.kneeR, -.13]]) mk(key, [{ L: byBone(legL, b, kn), bit: 0 }], [sx, -.72, 0], p => p.tag === 'legs' ? 1 : 0);
+  if (!inkPass) out.eye = kitGeo([{ L: eyes, bit: 0 }], [.112, -1.67, -.26], () => 0, false);
+  // alışveriş poşeti (sağ omuz çerçevesinde, elin altında)
+  const bagL = []; P(bagL, place(boxg(.26, .3, .11), 0, -.66, .02), SA, 'body', { tag: 'bag' }); P(bagL, place(tor(.065, .013, 4, 10, PI), 0, -.5, .02), SA, 'body', { tag: 'bag', ink: false });
+  mk('bag', [{ L: bagL, bit: 0 }], [0, 0, 0], () => 1);
+  QS = 1; return out;
+}
 // geliştirici: bölüm başına üçgen sayısı (performans ayarı için)
 export function _partStats(look, q = 1) {
   QS = q; const s = Object.assign({ skin: 0xe3b48c, hair: 0x2a2420, hairStyle: 'short', top: 'tee', shoes: 'shoe', build: 'avg' }, look), out = {};
