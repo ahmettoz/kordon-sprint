@@ -1,13 +1,15 @@
 // Vakalar: her günün dedektif bulmacası (dedektif.js araçlarıyla). days.js her gün önce PRE[gün]() hedefini sorar;
 // null dönünce Necati'nin defter sayfası çıkar ve günün asıl işi (temizlik) başlar. Bulmacayı çözmek = kaynağı bulmak.
 import * as THREE from '../js/three.module.min.js';
-import { H, TICKS, tm, scene } from './k.js';
+import { H, TICKS, tm, scene, CTRL, SOLIDS } from './k.js';
 import { HOOKS } from './minigames.js';
 import { hasPage, addEvidence } from './dava.js';
-import { SRC } from './korfez.js';
+import { SRC, addClean } from './korfez.js';
 import { CLOCK } from './tod.js';
-import { clue, ask, trail, trailGoal, trailDone, hasNote, solved, noteCount, dedBusy, testKit, DED, KIT_COL, photoEv, photoTaken } from './dedektif.js';
+import { clearShot, unclear, clue, ask, trail, trailGoal, trailDone, hasNote, solved, noteCount, dedBusy, testKit, DED, KIT_COL, photoEv, photoTaken } from './dedektif.js';
 import { newAnim, newPose, stepPose, applyRig, react } from './anim.js';
+import { P as CROWD } from './crowd.js';
+import { panoGoal, setPanoApi } from './pano.js';
 import { inkHull } from './k.js';
 
 let A = null;
@@ -114,17 +116,18 @@ export const PRE = {
 // 3. GÜN · Mühendis Selin · "Gizli borular": tesisatçıyı fark ettirmeden takip et → ızgarada fotoğrafla → iş emri → 3 kaynak
 // =====================================================================
 const saveD = () => localStorage.setItem('km-ded', JSON.stringify(DED));
-function npc(shirt, pants, hat) {
+function npc(shirt, pants, hat, o = {}) {
   const G = new THREE.Group(), B = new THREE.Group(); G.add(B); scene.add(G); G.visible = false;
   const q = (g, c, x, y, z, p = B) => { const o = new THREE.Mesh(g, tm(c)); o.position.set(x, y, z); p.add(o); return o; };
   q(new THREE.CapsuleGeometry(.31, .45, 4, 8), shirt, 0, 1.05, 0); q(new THREE.SphereGeometry(.27, 12, 10), 0xd9a882, 0, 1.64, 0);
   q(new THREE.SphereGeometry(.29, 12, 6, 0, 6.3, 0, 1.3), hat, 0, 1.72, 0); q(new THREE.BoxGeometry(.34, .05, .2), hat, 0, 1.73, .25);
   for (const e of [-1, 1]) q(new THREE.SphereGeometry(.03, 6, 5), 0x2a2420, e * .1, 1.68, .24);
-  q(new THREE.BoxGeometry(.5, .5, .06), shirt, 0, .95, .27); q(new THREE.BoxGeometry(.18, .12, .05), 0xe9c46a, 0, 1.1, .31); // tulum cebi
+  if (o.tool !== false) { q(new THREE.BoxGeometry(.5, .5, .06), shirt, 0, .95, .27); q(new THREE.BoxGeometry(.18, .12, .05), 0xe9c46a, 0, 1.1, .31); } // tulum cebi
   const legs = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .13, .72, 0); B.add(p); q(new THREE.CapsuleGeometry(.1, .5, 3, 6), pants, 0, -.36, 0, p); return p; });
   const arms = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .38, 1.3, 0); B.add(p); q(new THREE.CapsuleGeometry(.08, .42, 3, 6), shirt, 0, -.3, 0, p); return p; });
-  const box = q(new THREE.BoxGeometry(.42, .26, .2), 0xc95b4a, .12, -.42, .05, arms[1]); // alet çantası
-  inkHull(G, .03); return { G, B, legs, arms, box, x: 0, z: 0, h: 0, A: newAnim('adult', 333), Q: newPose() };
+  const box = o.tool !== false ? q(new THREE.BoxGeometry(.42, .26, .2), 0xc95b4a, .12, -.42, .05, arms[1]) : null; // alet çantası
+  if (o.extra) o.extra(B, q, arms);
+  inkHull(G, .03); return { G, B, legs, arms, box, x: 0, z: 0, h: 0, A: newAnim('adult', o.seed || 333), Q: newPose() };
 }
 function poseNpc(F, v, dt, t, post) { const P = stepPose(F.A, F.Q, dt, t, { v, still: true }); if (post) post(P); F.rig = F.rig || { G: F.G, body: F.B, armL: F.arms[0], armR: F.arms[1], legL: F.legs[0], legR: F.legs[1] }; applyRig(F.rig, P); F.G.position.set(F.x, 0, F.z); F.G.rotation.y = F.h; }
 const kneel = P => { P.rx = .5; P.y = -.32; P.lLx = -1.35; P.lRx = .25; P.aRx = -1.3; P.aRz = .1; P.eR = .4; P.aLx = -1.05; P.eL = .5; };
@@ -205,13 +208,235 @@ PRE[3] = () => {
 WORK[3] = () => { const l = SRC.filter(s => !s.big && !s.done && s.id !== 'kordon'); if (!l.length) return null; let b = null, bd = 1e9; for (const s of l) { const dd = Math.hypot(s.x - H.x, s.z - H.z); if (dd < bd) { bd = dd; b = s; } }
   const ph = b.id === 'kibris' || photoTaken('src-' + b.id); return { x: b.x, z: b.z, txt: `${ph ? 'Kapat' : 'Fotoğrafla'}: ${b.t} · ${3 - l.length}/3`, k: 'src' }; };
 
+// =====================================================================
+// 4. GÜN · Esnaf Halil · "Yağ kokusu": ara sokakta incele → gevrekçiyi dinle → lokantacıyı sorgula (yalanı notla çürüt)
+// Gerçek veri: 1 litre atık yağ 1 milyon litre suyu kirletir (dunya.com, Çevre Bakanlığı kampanyaları)
+// =====================================================================
+const D4 = ['d4-izgara', 'd4-bidon', 'd4-nuri'];
+const d4on = () => CLOCK.day === 4 && met(4) && !hasPage(4);
+const SED = npc(0x7a4a3a, 0x3a3f4a, 0xfbf7f0, { tool: false, seed: 404, extra(B, q) {
+  q(new THREE.BoxGeometry(.5, .66, .05), 0xfbf7f0, 0, .86, .29); // önlük
+  q(new THREE.CylinderGeometry(.24, .26, .26, 12), 0xfbf7f0, 0, 1.98, -.02); } }); // aşçı şapkası
+SED.x = 64.1; SED.z = -29.9; SED.h = Math.PI / 2;
+const NURI = npc(0xe9e0cc, 0x5a4a3e, 0x4a4a4a, { tool: false, seed: 405, extra(B, q) {
+  q(new THREE.CylinderGeometry(.46, .46, .04, 16), 0xb58a55, 0, 2.02, 0); // gevrek tablası başında
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, r = i ? .27 : 0; const g = q(new THREE.TorusGeometry(.11, .035, 5, 12), 0xc9843f, Math.cos(a) * r, 2.07, Math.sin(a) * r); g.rotation.x = Math.PI / 2; } } });
+NURI.x = 65.7; NURI.z = -35.3; NURI.h = 1.25;
+const sedAt = () => ({ x: SED.x, z: SED.z, y: 2.5 }), nuriAt = () => ({ x: NURI.x, z: NURI.z, y: 2.6 });
+const labelTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f4ead0'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#c0392b'; g.fillRect(0, 0, 256, 18); g.fillRect(0, 110, 256, 18);
+  g.fillStyle = '#7a1f16'; g.textAlign = 'center'; g.font = 'bold 54px Georgia, serif'; g.fillText('SOFRA', 128, 70); g.font = 'bold 22px Georgia, serif'; g.fillText('LOKANTASI · 18 L', 128, 99); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+clue({ id: 'd4-izgara', title: 'Yağlı ızgara', x: 63.6, z: -23.2, y: .05, r: 2.4, on: d4on, camY: 1.1, camD: 1.1,
+  note: 'Izgaranın içi kızartma yağıyla dolu, hâlâ ılık. Bu sabah dökülmüş. Üstelik bu ızgara doğruca denize akıyor!',
+  ev: ['NOT', 'Ilık kızartma yağı', 'Bu sabah ızgaraya dökülmüş. 1 litre atık yağ 1 milyon litre suyu kirletir.'],
+  build(G) { m(new THREE.BoxGeometry(.9, .03, .6), 0x2b2a26, 0, .015, 0, G); for (let i = 0; i < 6; i++) m(new THREE.BoxGeometry(.06, .035, .5), 0x55524a, -.36 + i * .145, .03, 0, G);
+    const oil = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9a6a1c, transparent: true, opacity: .42, depthWrite: false })); oil.scale.set(.8, 1, .6); oil.position.y = .04; G.add(oil);
+    for (const [r, c, x, z] of [[.22, 0xd98fb8, .3, .15], [.16, 0x8fd9c0, -.32, -.1], [.12, 0xe8d27a, .05, -.3]]) { const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + .018, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .22, depthWrite: false })); ring.position.set(x, .045, z); G.add(ring); } } });
+clue({ id: 'd4-bidon', title: 'Boş bidon', x: 64.6, z: -19.3, y: .15, r: 2.3, on: d4on, camY: .9, camD: .75, side: .05,
+  note: 'Boş bir yağ bidonu, 18 litrelik. Etiketinde kocaman yazıyor: SOFRA LOKANTASI.',
+  ev: ['NOT', 'Boş yağ bidonu', 'Etiketinde "Sofra Lokantası" yazıyor. 18 litre.'],
+  build(G) { const o = new THREE.Group(); o.rotation.y = -.5; G.add(o); const b = new THREE.Group(); b.rotation.x = -Math.PI / 2; b.position.y = .12; o.add(b); // sırtüstü yatıyor, etiket gökyüzüne bakar
+    m(new THREE.BoxGeometry(.34, .44, .24), 0xeee8d6, 0, 0, 0, b); m(new THREE.CylinderGeometry(.05, .05, .06, 8), 0xc0392b, .1, .25, 0, b); m(new THREE.TorusGeometry(.07, .02, 4, 10, Math.PI), 0xeee8d6, -.06, .22, 0, b);
+    const lb = new THREE.Mesh(new THREE.PlaneGeometry(.3, .16), new THREE.MeshBasicMaterial({ map: labelTex })); lb.position.set(0, 0, .122); b.add(lb);
+    const lb2 = lb.clone(); lb2.position.z = -.122; lb2.rotation.y = Math.PI; b.add(lb2);
+    const sp = new THREE.Mesh(new THREE.CircleGeometry(.4, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd9a531, transparent: true, opacity: .4, depthWrite: false })); sp.position.set(-.2, .01, .25); G.add(sp); } });
+clue({ id: 'd4-nuri', title: 'Gevrekçi Nuri', label: 'DİNLE', tag: 'İFADE', x: NURI.x, z: NURI.z, y: 1.6, r: 2.8, on: d4on, camY: .05, camD: 2.1, side: .35,
+  note: '"Sabah yedide tezgâhı açtım. Lokantanın çırağı elinde kocaman bir bidonla çıktı, ızgaraya doğru gitti."',
+  ev: ['İFADE', 'Gevrekçi Nuri', 'Sabah 7\'de lokantanın çırağını elinde bidonla ızgaraya giderken görmüş.'] });
+// sorgu: önce yalan söyler, her yalanı bir notla çürüt
+const N_YAG = 'Izgarada ılık kızartma yağı var.', N_BID = 'Bidonun etiketinde "Sofra Lokantası" yazıyor.', N_NUR = 'Nuri: "Çırak sabah yedide elinde bidonla çıktı."';
+const S4 = { st: solved('d4-s2') ? 9 : 0, w: 0, hi: 0 };
+const S4a = { id: 'd4-s1', tag: 'SORGU', stamp: 'YALAN', who: 'Lokantacı Sedat', q: '"Bu sabah dükkândan kimse çıkmadı ki!"', how: 'Bu sözü hangi not çürütüyor? Daire içine al.',
+  opts: [{ t: N_YAG, r: 'Sedat: "Yağ var diye ben mi döktüm? Bütün çarşı kızartma yapıyor."' }, { t: N_BID, r: 'Sedat: "Bidon dışarıda diye biri çıktı mı demek? Rüzgâr getirmiştir!"' }, { t: N_NUR, ok: true }],
+  win: 'Nuri gözüyle görmüş: çırak sabah yedide elinde bidonla çıkmış. Sedat yalan söylüyor!', hint: 'Biri "çıktı" diyor... Bir tanığın sözünü ara.',
+  ev: ['Sedat\'ın ilk yalanı', '"Kimse çıkmadı" dedi; Nuri çırağı elinde bidonla görmüş.'], done: () => { S4.st = 3; A.talk('Lokantacı Sedat', ['Eee... Tamam, çırak çıktı. Çöpe gitti, o kadar!', 'O bidon da bizim değil. Herkes aynı bidonu kullanır.'], sedAt); } };
+const S4b = { id: 'd4-s2', tag: 'SORGU', stamp: 'YALAN', who: 'Lokantacı Sedat', q: '"O bidon da bizim değil!"', how: 'Bidonun kime ait olduğunu hangi not gösteriyor?',
+  opts: [{ t: N_NUR, r: 'Sedat: "Nuri uzaktan ne görecek? Bidon bidondur!"' }, { t: N_BID, ok: true }, { t: N_YAG, r: 'Sedat: "Yağın üstünde kimin olduğu yazmıyor ki!"' }],
+  win: 'Bidonun üstünde lokantanın adı yazıyor. İkinci yalan da çöktü!', hint: 'Bidonu incelediğinde üstünde ne yazıyordu?',
+  ev: ['Sedat itiraf etti', 'Toplama bidonu dolunca çırak yağı ızgaraya dökmüş. Belediye ayda bir geliyor.'], done: () => { S4.st = 5; S4.w = 0;
+    A.talk('Lokantacı Sedat', ['Tamam, tamam... Haklısın. Yağı çırak döktü, ben de göz yumdum.', 'Toplama bidonumuz dolmuştu, belediye ayda bir geliyor. Lavaboya mı dökeceğiz?', 'Necati Amca dün gece de geldi, aynısını sordu. Giderken kapının önüne bir kâğıt bıraktı.'], sedAt); } };
+const SOR_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/><path d="M12 8v3M12 13h.01" stroke-linecap="round"/></svg>';
+HOOKS.unshift(() => {
+  if (!A || dedBusy() || CLOCK.day !== 4 || !met(4) || S4.st >= 5) return null;
+  if (Math.hypot(H.x - SED.x, H.z - SED.z) > 3.2) return null;
+  if (noteCount(D4) < D4.length) return S4.hi ? null : ['sed0', SOR_SVG, 'KONUŞ', () => { S4.hi = 1; A.talk('Lokantacı Sedat', ['Buyur? Daha ocak yanmadı, yemek öğlen.', 'Yağ kokusu mu? Bilmem, bizden değil.'], sedAt); }];
+  if (S4.st === 0 || S4.st === 3) return ['sed', SOR_SVG, 'SORGULA', () => { if (solved('d4-s1')) { S4.st = 3; A.talk('Lokantacı Sedat', ['Yine mi sen? Söyledim ya, o bidon bizim değil!'], sedAt); S4.st = 4; S4.w = 0; return; }
+    S4.st = 1; S4.w = 0; A.talk('Lokantacı Sedat', ['Ne sorgusu? Ben işime bakarım.', 'Bu sabah dükkândan kimse çıkmadı ki!'], sedAt); A.tone(150, 0, .5, 'sine', .05, 110); }];
+  return null;
+});
+TICKS.push((dt, t) => {
+  const on = !!A && CLOCK.day === 4; SED.G.visible = NURI.G.visible = on; if (!on) return;
+  for (const F of [SED, NURI]) { const d = Math.hypot(H.x - F.x, H.z - F.z), base = F === SED ? Math.PI / 2 : 1.25, want = d < 5 ? Math.atan2(H.x - F.x, H.z - F.z) : base;
+    F.h += Math.atan2(Math.sin(want - F.h), Math.cos(want - F.h)) * Math.min(1, dt * 4); poseNpc(F, 0, dt, t); }
+  // sorgu: omuz üstü yakın çekim, kalabalık kadrajdan çekilir
+  const inS = S4.st >= 1 && S4.st < 9 && S4.st !== 2 && S4.st !== 4.5;
+  if (inS) { if (!S4.cam) { const dx = H.x - SED.x, dz = H.z - SED.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d; H.h = Math.atan2(-dx, -dz); H.vx = H.vz = 0;
+      S4.cam = { pos: new THREE.Vector3(H.x + ux * 2.1 - uz * 1.45, 2.25, H.z + uz * 2.1 + ux * 1.45), look: new THREE.Vector3(SED.x + uz * .35, 1.4, SED.z - ux * .35) }; }
+    CTRL.cam = S4.cam; CTRL.lock = true; clearShot(S4.cam.pos, SED); }
+  else if (S4.cam) { S4.cam = null; if (!dedBusy()) { CTRL.cam = null; CTRL.lock = false; } unclear(); }
+  if (dedBusy()) return;
+  // konuşma bitince sıradaki sorgu sorusu
+  if ((S4.st === 1 || S4.st === 3 || S4.st === 4) && !sayOpen()) { S4.w += dt; if (S4.w > .5) { S4.w = 0; if (S4.st === 1) { S4.st = 2; ask(S4a); } else { S4.st = 4.5; ask(S4b); } } }
+  if (S4.st === 3 && sayOpen()) S4.st = 3.5; if (S4.st === 3.5 && !sayOpen()) S4.st = 4;
+  if (S4.st === 5 && !sayOpen()) { S4.w += dt; if (S4.w > .4) { S4.st = 9; addClean(.03, SED.x, SED.z);
+    A.talk('İç ses', ['1 litre atık yağ 1 milyon litre suyu kirletiyormuş... Ve bütün çarşı aynı ızgarayı kullanıyor.', 'Necati\'nin kâğıdı kapının önünde olmalı!']); } }
+});
+let d4i = 0;
+PRE[4] = () => {
+  if (!d4i && !sayOpen()) { d4i = 1; setTimeout(() => A && !hasNote('d4-izgara') && A.talk('İç ses', ['Bu ağır kızartma yağı kokusu da ne? Ara sokaktan geliyor galiba...']), 400); }
+  if (noteCount(D4) < D4.length) return { x: 63.9, z: -27, txt: `Yağ kokusunu araştır · ${noteCount(D4)}/3 ipucu`, k: 'area', area: 10 };
+  if (S4.st < 5) return { x: SED.x, z: SED.z, txt: 'Lokantacı Sedat\'ı sorgula', k: 'meet' };
+  if (S4.st < 9) return { x: SED.x, z: SED.z, txt: 'Sedat\'ı dinle', k: 'meet', noArrow: true };
+  return null;
+};
+
+// =====================================================================
+// 5. GÜN · Vapurcu Hasan · "Saat kaçta?": iskelede 3 ipucu → saat çıkarımı → gece Meles'te saklan, 02:00'yi bekle →
+// boşaltmayı fotoğrafla (plakasız!) → şoförü kovala → hortumu sök (Meles kaynağı). days.js kamyoneti V5'ten okur.
+// =====================================================================
+export const V5 = { on: false, x: -28.6, z: -392, h: 0, hose: false, hx: -35.6, hz: -394.8, hs: 14 / 23 }; // batı park şeridi, hortum rıhtımı geçip denize
+const D5 = ['d5-defter', 'd5-ferhat', 'd5-bekci'];
+const d5on = () => CLOCK.day === 5 && met(5) && !hasPage(5);
+const hh5 = () => ((CLOCK.h % 24) + 24) % 24, night5 = () => { const h = hh5(); return h >= 19.5 || h < 5; };
+const FER = npc(0x4f6d5a, 0x3a3f4a, 0x2a2420, { tool: false, seed: 501, extra(B, q, arms) { const r = q(new THREE.CylinderGeometry(.018, .026, 2.6, 5), 0x5a4a3e, 0, .05, 1.1, arms[1]); r.rotation.x = 1.15; } });
+FER.x = -60; FER.z = -200.9; FER.h = FER.h0 = 0;
+const BEK = npc(0x2f3b45, 0x2f3b45, 0x1f2a36, { tool: false, seed: 502 });
+BEK.x = -38.4; BEK.z = -213.4; BEK.h = BEK.h0 = -Math.PI / 2;
+clue({ id: 'd5-defter', title: 'Seyir defteri', x: -48.6, z: -209.2, y: .6, r: 2.4, on: d5on, camY: .75, camD: .9,
+  note: 'Hasan\'ın seyir defteri: "21:00 son sefer · Meles önü temiz." "06:30 ilk sefer · Meles önünde taze kahverengi leke!"',
+  ev: ['NOT', 'Seyir defteri', 'Akşam 21:00\'de Meles önü temiz, sabah 06:30\'da taze kahverengi leke var.'],
+  build(G) { m(new THREE.CylinderGeometry(.2, .25, .52, 10), 0x2b2a26, 0, .26, 0, G); const b = new THREE.Group(); b.position.y = .54; b.rotation.y = .35; G.add(b);
+    m(new THREE.BoxGeometry(.44, .03, .31), 0x2f5d8a, 0, 0, 0, b); for (const x of [-.105, .105]) { m(new THREE.BoxGeometry(.2, .03, .28), 0xfbf3dc, x, .02, 0, b); for (let i = 0; i < 4; i++) m(new THREE.BoxGeometry(.15, .002, .012), 0x3b3632, x, .036, -.08 + i * .05, b); } } });
+clue({ id: 'd5-ferhat', title: 'Oltacı Ferhat', label: 'DİNLE', tag: 'İFADE', x: FER.x, z: FER.z, y: 1.6, r: 2.8, on: d5on, camY: .05, camD: 2.1, side: .35,
+  note: '"Her gece 12\'ye kadar burada oltadayım. Meles tarafı sessizdi: ne motor sesi ne ışık."',
+  ev: ['İFADE', 'Oltacı Ferhat', 'Gece 12\'ye kadar Meles tarafında ses yokmuş.'] });
+clue({ id: 'd5-bekci', title: 'Gece bekçisi', label: 'DİNLE', tag: 'İFADE', x: BEK.x, z: BEK.z, y: 1.6, r: 2.8, on: d5on, camY: .05, camD: 2.1, side: -.35,
+  note: '"Saat başı tur atarım. Saat 2 turunda Meles\'ten bir motor sesi geldi. 3 turunda ses yoktu, ama koku vardı."',
+  ev: ['İFADE', 'Gece bekçisi', 'Saat 2 turunda Meles tarafından motor sesi duymuş.'] });
+const Q5 = { id: 'd5-q', who: 'İç ses', q: 'Kamyonet Meles\'e saat kaçta geliyor?', how: 'Notları birleştir, doğru saati daire içine al.',
+  opts: [{ t: 'Akşam 21:00', r: 'Seyir defteri: 21:00 seferinde Meles önü temizmiş.' }, { t: 'Gece 00:00', r: 'Ferhat 12\'ye kadar oradaymış, ne ses ne ışık.' },
+    { t: 'Gece 02:00', ok: true }, { t: 'Sabah 06:30', r: '06:30\'da leke zaten tazeymiş. Kamyonet ondan önce gelmiş.' }],
+  win: '21:00\'de temiz, 12\'ye kadar sessiz, 2\'de motor sesi... Kamyonet gece 2\'de geliyor!', hint: 'Bekçi hangi turunda motor sesi duymuş?',
+  ev: ['Kamyonetin saati', 'Akşam temiz, gece yarısı sessiz, 02:00\'de motor sesi: boşaltma gece 2\'de.'],
+  done: () => A.talk('İç ses', ['Gece 2\'de Meles ağzında olmalıyım. Kasaların arkasına saklanıp bekleyeceğim.']) };
+PRE[5] = () => {
+  if (noteCount(D5) < D5.length) return { x: -50, z: -206, txt: `İskelede Necati'nin izini sür · ${noteCount(D5)}/3 ipucu`, k: 'area', area: 14 };
+  if (!solved('d5-q')) return { x: H.x, z: H.z, txt: 'Düşün...', noArrow: true };
+  return null;
+};
+// --- gece: saklan, bekle, fotoğrafla, kovala ---
+const HIDE = { x: -36, z: -371.9 };
+const CR5 = [[-36, -374.4, 1.3, 2], [-39.4, -383.6, 1, 1], [-33.6, -385.8, 1, 1], [-37.4, -388.8, 1, 1], [-41.2, -376.8, 1.05, 0]]; // balıkçı kasaları + çöp konteyneri (rıhtımda)
+{ const g = new THREE.Group(); scene.add(g);
+  for (const [x, z, r, k] of CR5) { if (!k) { m(new THREE.BoxGeometry(1.7, 1.15, 1.05), 0x3d6b4f, x, .58, z, g); m(new THREE.BoxGeometry(1.76, .08, 1.12), 0x2f5540, x, 1.19, z - .02, g, .12); }
+    else if (k === 2) { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) m(new THREE.BoxGeometry(.86, .8, .86), j ? 0x8a6a45 : 0x9c7a50, x - .45 + i * .9, .4 + j * .8, z + (j ? .05 : 0), g, 0, (i + j) * .2); }
+    else { for (let i = 0; i < 2; i++) m(new THREE.BoxGeometry(.86, .8, .86), i ? 0x8a6a45 : 0x9c7a50, x - .45 + i * .9, .4, z, g, 0, i * .25); m(new THREE.BoxGeometry(.7, .32, .5), 0x5f8fae, x - .3, .96, z + .1, g, 0, .4); } // tek kat kasa + balık kasası: üstünden bakılır
+    SOLIDS.push([x, z, r * .85]); }
+  inkHull(g, .02); }
+const SOF = npc(0x4a4e55, 0x2f3b45, 0x2a2420, { tool: false, seed: 503, extra(B, q, arms) { const f = q(new THREE.CylinderGeometry(.045, .055, .26, 8), 0x2b2a26, 0, -.62, .08, arms[1]); f.rotation.x = Math.PI / 2; } });
+const CONE5_L = 8.5, CONE5_A = .5;
+const cone5 = new THREE.Mesh(new THREE.CircleGeometry(CONE5_L, 18, -CONE5_A, CONE5_A * 2).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending })); cone5.position.y = .05; cone5.visible = false; scene.add(cone5);
+const spot5 = new THREE.SpotLight(0xffe2a0, 0, 14, CONE5_A, .5, 1.2); scene.add(spot5, spot5.target);
+const beam5 = new THREE.Mesh(new THREE.CircleGeometry(13, 16, -.3, .6).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: .16, depthWrite: false, blending: THREE.AdditiveBlending })); beam5.position.y = .06; beam5.visible = false; scene.add(beam5);
+const hl5 = [0, 1].map(() => { const o = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff4c8 })); o.visible = false; scene.add(o); return o; });
+const PP5 = [[-30.4, -393.4], [-34, -393.7], [-38, -394], [-41.8, -394.4]]; // şoförün devriyesi: kamyonet ↔ hortum ucu
+const CH5 = [[-30.8, -390], [-31, -378], [-31.4, -362], [-32.5, -346], [-33, -330], [-32, -312], [-33, -294], [-32.5, -275], [-33, -255], [-32.5, -238]]; // kaçış yolu
+const N5 = { st: DED.n5 >= 4 ? 4 : 0, t: 0, seen: 0, i: 0, dir: 1, pause: 0, trip: 0, w: 0, look: 0 };
+const sofAt = () => (SOF.G.visible ? { x: SOF.x, z: SOF.z, y: 2.4 } : null);
+const melesSrc = () => SRC.find(s => s.big);
+{ const ms = melesSrc(); if (ms) ms.lock = () => CLOCK.day <= 5 && !(DED.n5 >= 4); } // şoför yakalanmadan hortum sökülmez
+function inCone5(px, pz) {
+  const dx = px - SOF.x, dz = pz - SOF.z, d = Math.hypot(dx, dz); if (d > CONE5_L) return false;
+  if ((dx * Math.sin(SOF.h) + dz * Math.cos(SOF.h)) / d < Math.cos(CONE5_A)) return false;
+  for (const [x, z, r] of CR5) { const cx = x - SOF.x, cz = z - SOF.z, k = Math.max(0, Math.min(1, (cx * dx + cz * dz) / (d * d))); if (Math.hypot(cx - dx * k, cz - dz * k) < r && k < .97) return false; }
+  return true;
+}
+function wait5() { // kasaların arkasında bekle: saat 01:55'e atlar, kamyonet gelir
+  CTRL.lock = true; H.vx = H.vz = 0; fade3.style.opacity = 1; A.whoosh();
+  setTimeout(() => { if (hh5() < 1.9 || hh5() >= 5) CLOCK.h = 25.92; N5.st = 1; N5.t = 0; fade3.style.opacity = 0; CTRL.lock = false;
+    A.talk('İç ses', ['Saat ikiye geliyor... Bir motor sesi!']); A.tone(70, 0, 3, 'sawtooth', .035, 95); }, 1500);
+}
+function spotted5() {
+  N5.st = 2.5; A.talk('Şoför', ['Hey! Kim var orada?'], sofAt); A.tone(180, 0, .4, 'sawtooth', .07, 90); CTRL.lock = true;
+  setTimeout(() => { fade3.style.opacity = 1; }, 800);
+  setTimeout(() => { H.x = HIDE.x; H.z = HIDE.z + .6; H.vx = H.vz = 0; N5.seen = 0; N5.i = 0; N5.dir = 1; N5.pause = 1.5; SOF.x = PP5[0][0]; SOF.z = PP5[0][1];
+    fade3.style.opacity = 0; CTRL.lock = false; N5.st = 2; A.talk('İç ses', ['Az kalsın... Kasaların arkasından yaklaş, fener dönünce ilerle.']); }, 1800);
+}
+HOOKS.unshift(() => {
+  if (!A || dedBusy() || CLOCK.day !== 5 || !night5()) return null; const ms = melesSrc(); if (!ms || ms.done) return null;
+  if (N5.st === 0 && Math.hypot(H.x - HIDE.x, H.z - HIDE.z) < 2.8) return ['hide5', '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M9 3h6"/></svg>', 'SAKLAN · BEKLE', wait5];
+  if (N5.st === 2 && Math.hypot(H.x + 35.5, H.z + 394.6) < 9.5) return ['ph5', PH_SVG, 'FOTOĞRAF ÇEK', () => photoEv({ id: 'd5-bos', x: -35.5, y: .6, z: -394.6, title: 'Meles ağzına boşaltma', amp: .8, onDone: () => {
+    addEvidence('ph-d5-bos', 'FOTO', 'Meles ağzına boşaltma', 'Plakasız kamyonet gece 02:00\'de hortumla Meles ağzına pis su boşaltıyor.');
+    N5.st = 3; N5.i = 0; N5.w = -1.3; N5.trip = 0; SOF.h = Math.atan2(H.x - SOF.x, H.z - SOF.z); react(SOF.A, 'surprise');
+    A.talk('Şoför', ['Flaş mı o?! Kim var orada?'], sofAt); setTimeout(() => A && A.talk('İç ses', ['Plakası yok... Kaçarsa kim olduğunu asla bilemem. Yakala onu!']), 1600); } })];
+  return null;
+});
+TICKS.push((dt, t) => {
+  if (!A) return; const day5 = CLOCK.day === 5, nt = night5();
+  for (const F of [FER, BEK]) { F.G.visible = day5 && !nt; if (!F.G.visible) continue; const d = Math.hypot(H.x - F.x, H.z - F.z), want = d < 5 ? Math.atan2(H.x - F.x, H.z - F.z) : F.h0;
+    F.h += Math.atan2(Math.sin(want - F.h), Math.cos(want - F.h)) * Math.min(1, dt * 4); poseNpc(F, 0, dt, t, F === FER ? (P => { P.aRx = -.95; P.eR = .3; }) : null); }
+  const ms = melesSrc(), act = day5 && nt && ms && !ms.done;
+  V5.on = act && N5.st >= 1; V5.hose = V5.on && N5.st >= 2;
+  const lights = V5.on && N5.st < 4; beam5.visible = lights; hl5.forEach(o => { o.visible = lights; });
+  SOF.G.visible = act && N5.st >= 2; cone5.visible = act && N5.st >= 2 && N5.st < 3; spot5.intensity = cone5.visible ? 30 : 0;
+  const hold = act && N5.st >= 1 && N5.st < 4; if (hold) CLOCK.hold = 26.6; else if (CLOCK.hold === 26.6) CLOCK.hold = null; // takip sürerken gece bitmesin
+  if (hold) { for (const p of CROWD) if (!p.off && Math.hypot(p.x + 34, p.z + 384) < 20) p.off = 'ded'; N5.cl = 1; } // gece 2'de rıhtım boş
+  else if (N5.cl) { N5.cl = 0; if (!dedBusy()) unclear(); }
+  if (!act) { if (N5.st > 0 && N5.st < 4) N5.st = 0; if (N5.cam) { N5.cam = null; CTRL.cam = null; CTRL.lock = false; } return; }
+  if (lights) { const fx = Math.sin(V5.h), fz = Math.cos(V5.h), cx = V5.x + fx * 2.35, cz = V5.z + fz * 2.35; beam5.position.set(cx, .06, cz); beam5.rotation.y = V5.h; hl5.forEach((o, i) => o.position.set(cx + fz * (i ? .7 : -.7), .8, cz - fx * (i ? .7 : -.7))); }
+  if (N5.st === 1) { N5.t += dt; const k = N5.t;
+    // kasaların yanından gizlice bakış: kamera kamyoneti izler
+    if (!N5.cam) N5.cam = { pos: new THREE.Vector3(HIDE.x - 1.7, 1.2, HIDE.z - 1.1), look: new THREE.Vector3() };
+    N5.cam.look.set(V5.x, 1.1, V5.z); CTRL.cam = N5.cam; CTRL.lock = true; H.vx = H.vz = 0;
+    if (k < 4) { const e = 1 - Math.pow(1 - k / 4, 2); V5.x = -25.2; V5.z = -336 - 48 * e; V5.h = Math.PI; }
+    else if (k < 7) { const e = (k - 4) / 3, s = e * e * (3 - 2 * e); V5.z = -384 - 8 * s; V5.x = -25.2 - 3.4 * s + Math.sin(s * Math.PI) * 1.2; V5.h = Math.PI + Math.PI * s; }
+    else { V5.x = -28.6; V5.z = -392; V5.h = 0; }
+    if (k > 8) { N5.cam = null; CTRL.cam = null; CTRL.lock = false; N5.st = 2; N5.i = 0; N5.dir = 1; N5.pause = 2; SOF.x = PP5[0][0]; SOF.z = PP5[0][1]; SOF.h = Math.PI; N5.seen = 0;
+      A.talk('İç ses', ['İşte geldi! Plakası yok... Boşaltırken fotoğrafını çekmeliyim.', 'Fenerin ışığına girme. Kasaların arkasından yaklaş!']); } return; }
+  if (N5.st === 2 || N5.st === 2.5) { // devriye: hortum boyunca git-gel, uçlarda durup etrafa fenerle bakar
+    if (N5.st === 2 && !dedBusy()) {
+      if (N5.pause > 0) { N5.pause -= dt; SOF.h += Math.atan2(Math.sin(N5.look - SOF.h), Math.cos(N5.look - SOF.h)) * Math.min(1, dt * 2.2) + Math.sin(t * 1.7) * dt * .5; poseNpc(SOF, 0, dt, t, torch5); }
+      else { const [tx, tz] = PP5[N5.i], dx = tx - SOF.x, dz = tz - SOF.z, d = Math.hypot(dx, dz);
+        if (d < .25) { N5.i += N5.dir; if (N5.i >= PP5.length || N5.i < 0) { N5.dir *= -1; N5.i += 2 * N5.dir; N5.pause = 2.6; N5.look = (Math.random() < .65 ? 0 : SOF.h) + (Math.random() - .5) * 1.1; } else if (Math.random() < .3) { N5.pause = 1.6; N5.look = (Math.random() - .5) * 1.4; } }
+        else { const v = 1.05; SOF.x += dx / d * v * dt; SOF.z += dz / d * v * dt; const want = Math.atan2(dx, dz); SOF.h += Math.atan2(Math.sin(want - SOF.h), Math.cos(want - SOF.h)) * Math.min(1, dt * 5); poseNpc(SOF, v, dt, t, torch5); } }
+      const vis = inCone5(H.x, H.z); N5.seen = Math.max(0, Math.min(1, N5.seen + (vis ? dt * 1.5 : -dt * .7)));
+      if (Math.hypot(H.x - SOF.x, H.z - SOF.z) < 22) { eye3.hidden = false; eyeSet3(vis ? 'DİKKAT!' : N5.seen > .05 ? 'ŞÜPHELENİYOR' : 'GİZLİSİN', N5.seen, vis); }
+      if (N5.seen >= 1) { eye3.hidden = true; spotted5(); } }
+    else poseNpc(SOF, 0, dt, t, torch5);
+    cone5.position.set(SOF.x, .05, SOF.z); cone5.rotation.y = SOF.h; spot5.position.set(SOF.x + Math.sin(SOF.h) * .4, 1.4, SOF.z + Math.cos(SOF.h) * .4); spot5.target.position.set(SOF.x + Math.sin(SOF.h) * 6, 0, SOF.z + Math.cos(SOF.h) * 6);
+    return; }
+  if (N5.st === 3) { // kovalamaca: lastik bant hız, bir yerde tökezler; yakalanmak garanti
+    const d = Math.hypot(H.x - SOF.x, H.z - SOF.z);
+    if (d < 1.8 && N5.w >= 0) { N5.st = 4; DED.n5 = 4; saveD(); A.unlock(); A.chime(6); A.kick(); A.burstAt(SOF.x, 1.6, SOF.z, 26);
+      addEvidence('d5-sofor', 'İFADE', 'Şoför yakalandı', '"Tesis dolu, su bir yere gitmeli." Çiğli arıtma tesisi günde 150-200 bin m³ suyu arıtamıyor.');
+      A.talk('Şoför', ['Tamam, tamam! Durdum, durdum!', 'Ben sadece şoförüm abi. Hortum hâlâ denizde... İstersen sök.'], sofAt); react(SOF.A, 'shrug', { dur: 3 }); return; }
+    if (N5.w < 0) { N5.w += dt; poseNpc(SOF, 0, dt, t); return; } // önce irkilir
+    if (N5.trip > 0) { N5.trip -= dt; poseNpc(SOF, 0, dt, t, P => { P.rx = .6; P.y = -.25; P.aLx = P.aRx = -1.4; }); return; }
+    const [tx, tz] = CH5[Math.min(N5.i, CH5.length - 1)], dx = tx - SOF.x, dz = tz - SOF.z, dd = Math.hypot(dx, dz);
+    if (dd < .6 && N5.i < CH5.length - 1) { N5.i++; if (N5.i === 4 && !N5.trip) { N5.trip = 1.5; react(SOF.A, 'surprise'); A.tone(140, 0, .25, 'square', .05, 90); } }
+    let v = d > 26 ? 0 : d > 16 ? 2.4 : d < 6 ? 5.7 : 5; if (N5.i >= CH5.length - 1 && dd < .6) v = 0; // sonda soluklanır
+    if (v > 0 && dd > .01) { SOF.x += dx / dd * v * dt; SOF.z += dz / dd * v * dt; SOF.h = Math.atan2(dx, dz); }
+    poseNpc(SOF, v, dt, t); return; }
+  if (N5.st === 4) { const want = Math.atan2(H.x - SOF.x, H.z - SOF.z); SOF.h += Math.atan2(Math.sin(want - SOF.h), Math.cos(want - SOF.h)) * Math.min(1, dt * 3); poseNpc(SOF, 0, dt, t); }
+});
+const torch5 = P => { P.aRx = Math.min(P.aRx, -1.05); P.aRz = .05; P.eR = .35; };
+export function NIGHT5() {
+  const ms = melesSrc(); if (!ms || ms.done) return null;
+  if (N5.st === 0) return { x: HIDE.x, z: HIDE.z, txt: 'Meles\'te kasaların arkasına saklan', k: 'area', area: 2.6 };
+  if (N5.st === 1) return { x: V5.x, z: V5.z, txt: 'Kıpırdama... Kamyonet geliyor', noArrow: true };
+  if (N5.st < 3) return { x: -35.5, z: -394.6, txt: 'Boşaltmayı fotoğrafla', k: 'photo' };
+  if (N5.st === 3) return { x: SOF.x, z: SOF.z, txt: 'Şoförü yakala!', k: 'chase' };
+  return { x: ms.x, z: ms.z, txt: 'Hortumu sök: Meles ağzı', k: 'src' };
+}
+
 // otomatik soru: bütün notlar toplanınca, konuşma bitince
 let qWait = 0;
 TICKS.push(dt => {
   const w2 = !!A && d2work(); XM.forEach((o, i) => { o.visible = w2; });
   if (!A || dedBusy() || CLOCK.day < 1) return;
   if (CLOCK.day === 1 && met(1) && noteCount(D1) === D1.length && !solved('d1-q')) { if (sayOpen()) { qWait = 0; return; } qWait += dt; if (qWait > .6) { qWait = 0; ask(Q1); } }
+  if (CLOCK.day === 5 && met(5) && noteCount(D5) === D5.length && !solved('d5-q')) { if (sayOpen()) { qWait = 0; return; } qWait += dt; if (qWait > .6) { qWait = 0; ask(Q5); } }
   if (d2work() && sampN() === S2.length && !solved('d2-q')) { if (sayOpen()) { qWait = 0; return; } qWait += dt; if (qWait > .8) { qWait = 0; ask(Q2()); } }
 });
-export function initVaka(api) { A = api; }
-if (/[?&]dbg/.test(location.search)) window.__vaka = { PRE, WORK, Q1, T1, S2, Q2, TL, PLB };
+PRE[6] = panoGoal;
+export function initVaka(api) { A = api; setPanoApi(api); }
+if (/[?&]dbg/.test(location.search)) window.__vaka = { PRE, WORK, Q1, T1, S2, Q2, TL, PLB, S4, SED, NURI, N5, V5, SOF, HIDE, Q5 };

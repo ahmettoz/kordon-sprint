@@ -188,7 +188,7 @@ for (const s of SRC) {
   const pts = new Float32Array(12 * 3); for (let i = 0; i < 12; i++) { pts[i * 3] = s.x + (rnd() - .5) * 1.4; pts[i * 3 + 2] = s.z + (rnd() - .5) * 1.4; }
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(pts, 3)); const P = new THREE.Points(bg, srcSm); P.frustumCulled = false; scene.add(P); SMK.push([s, bg, P]);
 }
-function nearSrc() { for (const s of SRC) if (!s.done && Math.hypot(s.x - H.x, s.z - H.z) < (s.big ? 6 : 3.6)) return s; return null; }
+function nearSrc() { for (const s of SRC) if (!s.done && !(s.lock && s.lock()) && Math.hypot(s.x - H.x, s.z - H.z) < (s.big ? 6 : 3.6)) return s; return null; }
 const WRENCH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>';
 function fixSrc() { const s = nearSrc(); if (!s) return; s.done = true; fixed.add(s.id); localStorage.setItem('km-kzsrc', JSON.stringify([...fixed]));
   s.fix.visible = true; s.fixT = 1; A.unlock ? A.unlock() : A.chime(3); A.burstAt(s.x, 1.2, s.z, 34); A.talk(s.t, [...s.s, 'Belediyeye bildirdin, ekip geldi. Kaynak kapandı!']);

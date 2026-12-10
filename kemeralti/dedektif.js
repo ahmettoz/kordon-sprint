@@ -7,6 +7,7 @@ import * as THREE from '../js/three.module.min.js';
 import { scene, H, hero, CTRL, TICKS, inkHull, camera, snap, heroReact } from './k.js';
 import { HOOKS } from './minigames.js';
 import { addEvidence } from './dava.js';
+import { P as CROWD } from './crowd.js';
 
 let A = null;
 const LS = 'km-ded';
@@ -73,7 +74,7 @@ const clueOn = c => !!A && (!c.on || c.on());
 const INS = { on: null, t: 0, typed: 0, done: false, cool: 0 };
 function nearClue() { if (performance.now() < INS.cool) return null; let b = null, bd = 1e9; for (const id in CLUES) { const c = CLUES[id]; if (hasNote(id) || !clueOn(c)) continue; const d = Math.hypot(H.x - c.x, H.z - c.z); if (d < c.r && d < bd) { bd = d; b = c; } } return b; }
 const MAG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg>';
-HOOKS.unshift(() => { if (!A || busy()) return null; const c = nearClue(); return c ? ['ins', MAG, 'İNCELE', () => inspect(c)] : null; });
+HOOKS.unshift(() => { if (!A || busy()) return null; const c = nearClue(); return c ? ['ins', c.icon || MAG, c.label || 'İNCELE', () => inspect(c)] : null; });
 function inspect(c) {
   if (INS.on) return; Object.assign(INS, { on: c, t: 0, typed: 0, done: false });
   CTRL.lock = true; H.vx = H.vz = 0; H.v = 0;
@@ -82,14 +83,18 @@ function inspect(c) {
   H.h = Math.atan2(c.x - H.x, c.z - H.z); hero.G.visible = false;
   const dist = c.camD ?? 1.45, sx = -uz * (c.side ?? .25), sz = ux * (c.side ?? .25);
   CTRL.cam = { pos: new THREE.Vector3(c.x + ux * dist + sx, cy + (c.camY ?? 1.25), c.z + uz * dist + sz), look: new THREE.Vector3(c.x, cy, c.z) };
-  document.body.classList.add('ins'); noteEl.querySelector('small').textContent = 'İNCELEME · ' + (c.title || 'İPUCU').toLocaleUpperCase('tr');
+  document.body.classList.add('ins'); noteEl.querySelector('small').textContent = (c.tag || 'İNCELEME') + ' · ' + (c.title || 'İPUCU').toLocaleUpperCase('tr');
   noteEl.querySelector('p').textContent = ''; noteEl.classList.remove('st'); noteEl.classList.add('on');
   if (A) { A.whoosh(); A.tone(330, .1, .5, 'sine', .04, 440); }
 }
+// yakın çekimde kalabalık kadraja girmesin: kamera ile ipucu arasındakileri geçici gizle
+const segD = (px, pz, ax, az, bx, bz) => { const vx = bx - ax, vz = bz - az, L = vx * vx + vz * vz || 1, k = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / L)); return Math.hypot(px - ax - vx * k, pz - az - vz * k); };
+export function clearShot(cp, c) { for (const p of CROWD) if (!p.off && (segD(p.x, p.z, cp.x, cp.z, c.x, c.z) < 1.4 || Math.hypot(p.x - c.x, p.z - c.z) < 2.8 || Math.hypot(p.x - cp.x, p.z - cp.z) < 2.2)) p.off = 'ded'; }
+export const unclear = () => { for (const p of CROWD) if (p.off === 'ded') p.off = false; };
 function finishInspect() {
   const c = INS.on; if (!c) return;
   if (!INS.done) { INS.typed = c.note.length; INS.done = true; noteEl.querySelector('p').textContent = c.note; stamp(c); return; }
-  INS.on = null; INS.cool = performance.now() + 450; CTRL.cam = null; CTRL.lock = false; hero.G.visible = true; document.body.classList.remove('ins'); noteEl.classList.remove('on', 'st');
+  INS.on = null; INS.cool = performance.now() + 450; CTRL.cam = null; CTRL.lock = false; hero.G.visible = true; unclear(); document.body.classList.remove('ins'); noteEl.classList.remove('on', 'st');
   if (A) A.tick(); setTimeout(() => heroReact('think', { pri: 1 }), 200); dispatchEvent(new CustomEvent('km-note', { detail: c.id })); if (c.after) c.after();
 }
 function stamp(c) {
@@ -106,6 +111,7 @@ TICKS.push((dt, t) => {
   if (!A) return;
   for (const id in CLUES) { const c = CLUES[id], on = clueOn(c), got = hasNote(id); c.G.visible = on; const d = Math.hypot(H.x - c.x, H.z - c.z);
     const a = on && !got && INS.on !== c ? Math.max(0, Math.min(1, (11 - d) / 4)) : 0; c.sp.visible = a > 0; if (a > 0) { c.sp.material.opacity = a * (.55 + Math.sin(t * 5 + c.ph) * .4); c.sp.material.rotation = t * .8 + c.ph; c.sp.scale.setScalar(.38 + Math.sin(t * 3 + c.ph) * .08); } }
+  if (INS.on && CTRL.cam) clearShot(CTRL.cam.pos, INS.on);
   if (INS.on) { const c = INS.on; INS.t += dt;
     if (!INS.done && INS.t > .55) { const k = Math.min(c.note.length, Math.floor((INS.t - .55) * 38)); if (k !== INS.typed) { INS.typed = k; noteEl.querySelector('p').textContent = c.note.slice(0, k); if (k % 4 === 0) A.tone(1800 + Math.random() * 400, 0, .02, 'triangle', .015); }
       if (k >= c.note.length) { INS.done = true; stamp(c); } } }
@@ -118,9 +124,9 @@ const CIRC = '<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path class="
 export function ask(def) {
   if (Q.on || solved(def.id)) return; Q.on = def; Q.wrong = 0; Q.win = false; CTRL.lock = true; H.vx = H.vz = 0; document.body.classList.add('dq'); qEl.classList.remove('win');
   const rot = [-1.2, .8, -.5, 1.1, -.9];
-  qEl.innerHTML = `<small>ÇIKARIM · ${(def.who || 'İç ses').toLocaleUpperCase('tr')}</small><h2>${def.q}</h2><p class="how">${def.how || 'Hangi not cevaplıyor? Birini daire içine al.'}</p>${def.img ? `<div class="img">${def.img}</div>` : ''}
+  qEl.innerHTML = `<small>${def.tag || 'ÇIKARIM'} · ${(def.who || 'İç ses').toLocaleUpperCase('tr')}</small><h2>${def.q}</h2><p class="how">${def.how || 'Hangi not cevaplıyor? Birini daire içine al.'}</p>${def.img ? `<div class="img">${def.img}</div>` : ''}
     <div class="ns">${def.opts.map((o, i) => `<button class="n" data-i="${i}" data-k="${def.noKey ? '' : String.fromCharCode(65 + i)}" style="--r:${rot[i % rot.length]}deg"><span>${o.t}</span>${CIRC}</button>`).join('')}</div>
-    <p class="ans"></p><div class="st">ÇÖZÜLDÜ</div><button class="go">Devam</button>`;
+    <p class="ans"></p><div class="st">${def.stamp || 'ÇÖZÜLDÜ'}</div><button class="go">Devam</button>`;
   qEl.hidden = false; qEl.querySelectorAll('.n').forEach(b => b.onclick = () => pickQ(+b.dataset.i, b));
   qEl.querySelector('.go').onclick = closeQ;
   if (A) { A.whoosh(); A.tone(196, 0, .9, 'sine', .05, 262); }
@@ -242,7 +248,7 @@ const ccss = document.createElement('style'); ccss.textContent = `
 #dedCam .pol img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}#dedCam .pol span{position:absolute;left:0;right:0;bottom:6px;text-align:center;color:#2b2622;font:600 22px Caveat,cursive;letter-spacing:0}
 @keyframes polIn{from{opacity:0;transform:translate(-50%,-30%) rotate(-14deg) scale(.7)}}
 body.dcam #actBtn,body.dcam #kzGoal,body.dcam #say,body.dcam #crBtn,body.dcam #bkBtn,body.dcam #photoBtn,body.dcam #punchBtn,body.dcam #davaBtn{display:none!important}
-body.dcam #hud,body.dcam #minimap,body.dcam #takEye{visibility:hidden!important}`;
+body.dcam #hud,body.dcam #minimap,body.dcam #takEye,body.ins #hud,body.ins #minimap{visibility:hidden!important}`;
 document.head.appendChild(ccss);
 const PH = { on: null, t: 0, miss: 0, amp: 1, inside: false, done: false };
 const _p = new THREE.Vector3();

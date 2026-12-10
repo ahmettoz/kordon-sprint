@@ -9,7 +9,7 @@ import { HOME, onNewDay } from './home.js';
 import { addCar } from './cars.js';
 import { addEvidence, hasPage, showPageFor, PAGES } from './dava.js';
 import { KZ, SRC, addClean, clustersDone, clusterGoal } from './korfez.js';
-import { PRE, WORK } from './vaka.js';
+import { PRE, WORK, V5, NIGHT5 } from './vaka.js';
 
 let A = null;
 const LS = k => 'km-d-' + k;
@@ -93,15 +93,15 @@ const DAYS = {
     goal: () => WORK[3](),
     end: ['Üç rapor da tamam! Necati haklıymış.', 'Bu akşam Alsancak\'ta kulüp açılışı var, millet orada. Belki biri bir şey görmüştür.'] },
   4: { who: 'Esnaf Halil', intro: ['Necati Amca dün gece buradaydı, kapüşonlu, kimseye görünmeden.', 'Esnafa "atıklarınız nereye gidiyor" diye soruyormuş. Kimse kötü değil ama herkes ızgaraya döküyor. Sen konuş onlarla.'],
-    goal: () => { const l = ikLeft(); return l.length ? (P => ({ x: P.x, z: P.z, txt: `Sorgula: ${P.ad} · ${5 - l.length}/5` }))(near(l)) : null; },
+    goal: () => { const l = ikLeft(); return l.length ? (P => ({ x: P.x, z: P.z, txt: `İkna et: ${P.ad} · ${5 - l.length}/5` }))(near(l)) : null; },
     end: ['Herkes kabul etti. Suçlu tek kişi değilmiş, hepimizmişiz.', 'Çarşının akşamı güzeldir, biraz gez.'] },
   5: { who: 'Vapurcu Hasan', intro: ['Necati\'yi dün sabah vapurda gördüm! Meles\'in ağzına bakıp not alıyordu.', 'Pasaport\'ta vapura bin, denizden bak. Ne gördüğünü bana anlat.'],
     goal: () => !st.ferry && !(meles() || {}).done ? { x: -71, z: -209.5, txt: 'Pasaport İskelesi\'nde vapura bin' } : null,
     end: ['Gördün mü? Meles\'in ağzı kahverengi akıyor.', 'Necati\'nin notunda gece bir kamyonet geliyor yazıyor. Gece Meles ağzına git, fotoğrafla!'],
-    night: () => { const m = meles(); return m && !m.done ? { x: m.x, z: m.z, txt: 'Gece: Meles ağzında kamyoneti yakala' } : null; },
+    night: () => NIGHT5(),
     nightEnd: ['Şoför: "Abi ben sadece taşıyorum! Tesis dolu, su bir yere gitmeli, bana burayı gösterdiler."', 'Kötü adam yok... Sistem bozuk. Necati bunu herkese anlatmak istiyormuş. Git uyu, yarın büyük iş var.'] },
   6: { who: 'Öğrenci Deniz', intro: ['Selam! Necati Amca bana bir not bıraktı: "Pazar herkesi Kordon\'a çağır."', 'Dosyan hazır sayılır. Afişleri as, kalan çöp adalarını da toplayalım, yarın herkes görsün.'],
-    goal: () => { const l = AFIS.map((p, i) => ({ ...p, i })).filter(p => !st.afis.includes(p.i)); if (l.length) { const p = near(l); return { x: p.x, z: p.z, txt: `Afiş as · ${4 - l.length}/4` }; } return clustersDone() < 8 ? clusterGoal(`Kalan çöp adaları · ${clustersDone()}/8`) : null; },
+    goal: () => { const l = AFIS.map((p, i) => ({ ...p, i })).filter(p => !st.afis.includes(p.i)); if (l.length) { const p = near(l); return { x: p.x, z: p.z, txt: `Afiş as · ${4 - l.length}/4` }; } return clustersDone() < 4 ? clusterGoal(`Kalan çöp adaları · ${clustersDone()}/4`) : null; },
     end: ['Afişler her yerde! Yarın büyük gün, erken yat.'] },
   7: { who: 'Necati Amca', intro: ['Evlat! Defterimi sen mi buldun? Saklanmak zorundaydım, kimse inanmıyordu.', 'Ama bak, kanıtların her biri bir kaynağı kapatmış. Gel, kalanı herkesle birlikte bitirelim!'],
     goal: () => KZ.clean < 1 ? { x: -41.5, z: -120, txt: 'Kordon\'a gel: herkes seni bekliyor', k: 'final' } : null,
@@ -146,8 +146,8 @@ TICKS.push((dt, t) => {
     const tk = talkingAt(P.x, P.z, 2); P.wv -= dt; if (!met && d < 30 && d > 3.5 && P.wv <= 0) { P.wv = 2.4; react(P.A, 'wave', { dur: 2.0 }); }
     applyRig(P.rig || { G: P.G, body: P.body, armL: P.arms[0], armR: P.arms[1] }, stepPose(P.A, P.Q, dt, t, { v: 0, talk: !!tk, mouth: tk === 2, lookYaw: d < 25 ? 0 : null, still: d < 25 }));
     if (!met && d < 3.2 && !CTRL.car) meet(); }
-  { const m = meles(), hh = ((CLOCK.h % 24) + 24) % 24, show = CLOCK.day === 5 && (hh >= 19.5 || hh < 5) && m && !m.done;
-    if (show) { DUMP.G.visible = HOSE.visible = HAZ.visible = true; DUMP.x = -18.8; DUMP.z = -392; DUMP.G.position.set(DUMP.x, 0, DUMP.z); HAZ.position.set(DUMP.x, 2.3, DUMP.z - 1.6); HAZ.material.color.setHex(Math.sin(t * 9) > 0 ? 0xffa62b : 0x3a2a10); flee = 0; }
+  { const m = meles(), hh = ((CLOCK.h % 24) + 24) % 24, show = CLOCK.day === 5 && (hh >= 19.5 || hh < 5) && m && !m.done && V5.on;
+    if (show) { DUMP.G.visible = HAZ.visible = true; HOSE.visible = V5.hose; HOSE.position.set(V5.hx, .18, V5.hz); HOSE.scale.x = V5.hs; DUMP.x = V5.x; DUMP.z = V5.z; DUMP.h = V5.h; DUMP.G.position.set(DUMP.x, 0, DUMP.z); DUMP.G.rotation.y = V5.h; HAZ.position.set(DUMP.x, 2.3, DUMP.z); HAZ.material.color.setHex(Math.sin(t * 9) > 0 ? 0xffa62b : 0x3a2a10); flee = 0; }
     else if (DUMP.G.visible && m && m.done) { if (!flee) { flee = 1; HOSE.visible = HAZ.visible = false; A.tone(90, 0, 1.2, 'sawtooth', .05, 160); } DUMP.z += dt * 14; DUMP.G.position.z = DUMP.z; if (DUMP.z > -300) DUMP.G.visible = false; }
     else if (!show && !flee) DUMP.G.visible = HOSE.visible = HAZ.visible = false; }
   if (CLOCK.rate > 1 / 40 && ((CLOCK.h % 24) >= 19.3)) CLOCK.rate = 1 / 40; // akşam olunca normal hız
