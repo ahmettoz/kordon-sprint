@@ -3,6 +3,8 @@
 import * as THREE from '../js/three.module.min.js';
 import { scene, tm, H, TICKS, inkHull, CTRL } from './k.js';
 import { newAnim, newPose, stepPose, applyRig, react, talkingAt } from './anim.js';
+import { person } from './people.js';
+import { CAST } from './cast.js';
 import { HOOKS } from './minigames.js';
 import { CLOCK } from './tod.js';
 import { HOME, onNewDay } from './home.js';
@@ -63,18 +65,9 @@ const HOSTS = {
 const hmk = (geo, c, x, y, z, p) => { const o = new THREE.Mesh(geo, tm(c)); o.position.set(x, y, z); p.add(o); return o; };
 function tagTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#ff5b1f'; x.beginPath(); x.arc(64, 58, 46, 0, 7); x.fill(); x.beginPath(); x.moveTo(50, 96); x.lineTo(64, 122); x.lineTo(76, 96); x.fill(); x.fillStyle = '#fff'; x.font = 'bold 66px Geist, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', 64, 62); return new THREE.CanvasTexture(c); }
 const TAG_M = new THREE.SpriteMaterial({ map: tagTex(), depthWrite: false });
-for (const k in HOSTS) { const P = HOSTS[k], G = new THREE.Group(); G.position.set(P.x, 0, P.z); G.visible = false; scene.add(G); P.G = G;
-  P.body = hmk(new THREE.CapsuleGeometry(.34, .5, 4, 10), P.sh, 0, 1.0, 0, G); hmk(new THREE.SphereGeometry(.29, 12, 10), 0xe3b48c, 0, 1.66, 0, G);
-  if (P.extra === 'helmet' || P.extra === 'cap') { hmk(new THREE.SphereGeometry(.32, 12, 6, 0, 6.3, 0, 1.4), P.hat, 0, 1.74, 0, G); hmk(new THREE.CylinderGeometry(.36, .36, .04, 14), P.hat, 0, 1.78, .06, G); }
-  else hmk(new THREE.SphereGeometry(.3, 12, 6, 0, 6.3, 0, 1.3), P.hat, 0, 1.72, 0, G);
-  for (const e of [-1, 1]) hmk(new THREE.SphereGeometry(.035, 6, 5), 0x2a2420, e * .1, 1.7, .26, G);
-  for (const e of [-1, 1]) hmk(new THREE.CapsuleGeometry(.11, .45, 3, 6), P.pants, e * .14, .35, 0, G);
-  P.arms = [-1, 1].map(e => { const a = new THREE.Group(); a.position.set(e * .4, 1.32, 0); G.add(a); hmk(new THREE.CapsuleGeometry(.08, .4, 3, 6).translate(0, -.27, 0), P.sh, 0, 0, 0, a); return a; });
-  if (P.extra === 'apron') hmk(new THREE.BoxGeometry(.5, .7, .04), 0xfbf7f0, 0, .9, .33, G);
-  if (P.extra === 'rod') { const r = hmk(new THREE.CylinderGeometry(.025, .025, 2.6, 5), 0x5a4a3e, -.5, 1.6, .2, G); r.rotation.x = .5; }
-  if (P.extra === 'helmet') hmk(new THREE.BoxGeometry(.3, .4, .03), 0x7a6f63, -.5, .95, .25, G);
-  if (P.extra === 'bag') hmk(new THREE.BoxGeometry(.45, .5, .22), 0xe9c46a, 0, 1.1, -.38, G);
-  inkHull(G, .03);
+const HOST_LOOK = { 1: 'riza', 2: 'husnu', 3: 'selin', 4: 'halil', 5: 'hasan', 6: 'deniz', 7: 'necati' };
+for (const k in HOSTS) { const P = HOSTS[k], rig = person(CAST[HOST_LOOK[k]]), G = rig.G; G.position.set(P.x, 0, P.z); G.visible = false; scene.add(G); P.G = G;
+  P.rig = rig; P.body = rig.body; P.arms = [rig.armL, rig.armR]; // eski alanlar (tick uyumu)
   P.tag = new THREE.Sprite(TAG_M); P.tag.scale.setScalar(.9); P.tag.position.y = 2.7; G.add(P.tag); }
 const host = () => HOSTS[Math.min(7, CLOCK.day)];
 const hostAt = () => { const P = host(); return P && P.G.visible && Math.hypot(H.x - P.x, H.z - P.z) < 14 ? { x: P.x, z: P.z, y: 2.4 } : null; };

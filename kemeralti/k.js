@@ -7,6 +7,8 @@ import { RenderPass } from '../js/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from '../js/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from '../js/jsm/postprocessing/OutputPass.js';
 import { newAnim, newPose, stepPose, applyRig, react as reactA, speakerPos, heroSpeaking, mouthOn } from './anim.js';
+import { person, setPeopleEnv } from './people.js';
+import { CAST } from './cast.js';
 
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -350,26 +352,13 @@ const WORLD = mergeStatic();
 // mürekkep kontur: arka yüzü dışa itilmiş koyu kopya (karakterlerde kalın Messenger çizgisi)
 const INK_M = new THREE.MeshBasicMaterial({ color: 0x2a2420, side: THREE.BackSide });
 function inflate(geo, w) { const g = geo.clone(); if (!g.attributes.normal) g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * w, p.getY(i) + n.getY(i) * w, p.getZ(i) + n.getZ(i) * w); return g; }
-function inkHull(root, w = .03) { const list = []; root.traverse(o => { if (o.isMesh && !o.userData.ink && !o.isInstancedMesh && o.geometry.attributes.normal && !(o.material && o.material.transparent)) list.push(o); }); for (const o of list) { const h = new THREE.Mesh(inflate(o.geometry, w), INK_M); h.userData.ink = 1; h.raycast = () => {}; o.add(h); } return root; }
-function makeHero() {
-  const G = new THREE.Group(), body = new THREE.Group(); G.add(body);
-  const skin = tm(0xf0c9a5), shirt = tm(0xff7a3d), pants = tm(0x3e5566), cap = tm(0xd96c9a), bag = tm(0xb98a5e), shoe = tm(0x2a2420);
-  const torso = addMesh(new THREE.CapsuleGeometry(.32, .45, 4, 10), shirt, 0, 1.05, 0, 0, body);
-  const head = addMesh(new THREE.SphereGeometry(.3, 16, 12), skin, 0, 1.68, 0, 0, body);
-  addMesh(new THREE.SphereGeometry(.31, 16, 8, 0, 6.3, 0, 1.4), cap, 0, 1.74, 0, 0, body);
-  addMesh(new THREE.BoxGeometry(.34, .05, .26), cap, 0, 1.75, .26, 0, body);
-  for (const s of [-1, 1]) addMesh(new THREE.SphereGeometry(.04, 6, 6), tm(0x2a2420), s * .1, 1.7, .27, 0, body);
-  addMesh(new THREE.BoxGeometry(.42, .34, .16), bag, -.3, .95, -.12, .3, body);
-  addMesh(new THREE.BoxGeometry(.06, .7, .04), bag, .05, 1.2, .26, -.6, body).rotation.z = .7;
-  const limb = (x, y, mat, len, r) => { const p = new THREE.Group(); p.position.set(x, y, 0); body.add(p); addMesh(new THREE.CapsuleGeometry(r, len, 3, 8), mat, 0, -len / 2 - r, 0, 0, p); return p; };
-  const legL = limb(-.14, .72, pants, .42, .11), legR = limb(.14, .72, pants, .42, .11);
-  [legL, legR].forEach(l => addMesh(new THREE.BoxGeometry(.2, .12, .32), shoe, 0, -.66, .05, 0, l));
-  const armL = limb(-.42, 1.32, shirt, .38, .09), armR = limb(.42, 1.32, shirt, .38, .09);
-  [armL, armR].forEach(a => addMesh(new THREE.SphereGeometry(.09, 8, 6), skin, 0, -.58, 0, 0, a));
-  G.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  const blob = new THREE.Mesh(new THREE.CircleGeometry(.45, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .18, depthWrite: false })); blob.position.y = .03; G.add(blob);
-  scene.add(G);
-  return { G, body, legL, legR, armL, armR, head };
+function inkHull(root, w = .03) { const list = []; root.traverse(o => { if (o.isMesh && !o.userData.ink && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry.attributes.normal && !(o.material && o.material.transparent)) list.push(o); }); for (const o of list) { const h = new THREE.Mesh(inflate(o.geometry, w), INK_M); h.userData.ink = 1; h.raycast = () => {}; o.add(h); } return root; }
+function makeHero() { // people.js: tek parça iskeletli karakter (yüz, saç, şapka, çanta); rig sözleşmesi anim ile ortak
+  setPeopleEnv(INK_M, GRAD);
+  const r = person(CAST.hero, { ink: .035 });
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(.45, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .18, depthWrite: false })); blob.position.y = .03; r.G.add(blob);
+  scene.add(r.G);
+  return r;
 }
 const hero = makeHero(); inkHull(hero.G, .035);
 const H = { x: 30, z: 6, h: -Math.PI / 2, v: 0, vx: 0, vz: 0, ph: 0 };

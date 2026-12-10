@@ -3,6 +3,7 @@ import * as THREE from '../js/three.module.min.js';
 import { scene, H, TICKS, CTRL, hero, tm, mergeStatic, inkHull, rnd, $ } from './k.js';
 import { HOOKS } from './minigames.js';
 import { KZ } from './korfez.js';
+import { person, townLook, seeded } from './people.js';
 
 let A = null;
 const QX = -44.6, WY = -.85;
@@ -44,10 +45,11 @@ for (let i = 0; i < 3; i++) { const g = new THREE.Group(); g.visible = false; sc
 // ---------- %100: Kordon'dan denize atlayanlar ----------
 const SK = [0xf0c9a5, 0xe3b48c, 0xc99a74], SW = [0xd96c9a, 0x4aa8c0, 0xe9c46a, 0xff8a5b, 0x9baa6b, 0xf6efe2];
 const JUMP = [];
-for (let i = 0; i < 12; i++) { const g = new THREE.Group(); g.visible = false; scene.add(g);
-  add(new THREE.CapsuleGeometry(.26, .5, 4, 8), SW[i % SW.length], 0, .9, 0, g); add(new THREE.SphereGeometry(.24, 10, 8), SK[i % 3], 0, 1.5, 0, g);
-  for (const s of [-1, 1]) { add(new THREE.CapsuleGeometry(.08, .4, 3, 6), SK[i % 3], s * .36, 1.45, 0, g, 0, 0, s * -2.6); add(new THREE.CapsuleGeometry(.1, .4, 3, 6), SK[i % 3], s * .13, .3, 0, g); }
-  inkHull(g, .025); const z = -78 - i * 11 - rnd() * 4; JUMP.push({ g, z, x0: QX + 1 + rnd() * .6, x1: QX - 3 - rnd() * 6, t: -1, d: i * .55 + rnd() * .3 }); }
+const JR = seeded(2024);
+for (let i = 0; i < 12; i++) { // mayolu İzmirliler (people.js): kollar havada, denize atlar
+  const rig = person(Object.assign(townLook(JR), { top: 'tank', topC: SW[i % SW.length], legs: 'shorts', pants: SW[(i + 2) % SW.length], shoes: 'shoe', shoeC: SK[i % 3], skin: SK[i % 3], over: null, bag: null, prop: null, glasses: null }));
+  rig.armL.rotation.z = -2.6; rig.armR.rotation.z = 2.6; const g = rig.G; g.visible = false; scene.add(g);
+  const z = -78 - i * 11 - rnd() * 4; JUMP.push({ g, z, x0: QX + 1 + rnd() * .6, x1: QX - 3 - rnd() * 6, t: -1, d: i * .55 + rnd() * .3 }); }
 const FIN = { on: false, t: 0, done: localStorage.getItem('km-final') === '1' };
 function setSwimming(j, k) { const x = j.x0 + (j.x1 - j.x0) * k, y = k < 1 ? Math.sin(k * Math.PI) * 2.2 + (1 - k) * 0 + k * (WY - .9) : WY - 1.1; j.g.position.set(x, y, j.z); j.g.rotation.z = k < 1 ? k * Math.PI * .9 : 0; }
 function finale() {

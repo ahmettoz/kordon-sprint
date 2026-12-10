@@ -4,6 +4,8 @@ import * as THREE from '../js/three.module.min.js';
 import { scene, H, TICKS, SOLIDS, CTRL, tm, mergeStatic, inkHull, $ } from './k.js';
 import { HOOKS } from './minigames.js';
 import { addClean } from './korfez.js';
+import { person } from './people.js';
+import { lookFor } from './cast.js';
 
 let A = null;
 const IK = [
@@ -35,17 +37,13 @@ const IK = [
 ];
 const done = new Set(JSON.parse(localStorage.getItem('km-ikna') || '[]'));
 
-// gövdeler (birleşik) + üstte "?" baloncuğu
+// her esnaf people.js karakteri (P.rig) + üstte "?" baloncuğu
 const IG = new THREE.Group(); scene.add(IG);
-const add = (geo, c, x, y, z, p, rx = 0) => { const o = new THREE.Mesh(geo, tm(c)); o.position.set(x, y, z); o.rotation.x = rx; p.add(o); return o; };
 for (const P of IK) {
-  const G = new THREE.Group(); G.position.set(P.x, 0, P.z); G.rotation.y = P.ry; IG.add(G);
-  add(new THREE.CapsuleGeometry(.33, .5, 4, 10), P.sh, 0, 1.0, 0, G); add(new THREE.SphereGeometry(.29, 12, 10), 0xe3b48c, 0, 1.66, 0, G);
-  add(new THREE.SphereGeometry(.3, 12, 6, 0, 6.3, 0, 1.3), P.hat, 0, 1.72, 0, G);
-  for (const s of [-1, 1]) { add(new THREE.CapsuleGeometry(.11, .45, 3, 6), 0x3e5566, s * .14, .35, 0, G); add(new THREE.CapsuleGeometry(.08, .4, 3, 6), P.sh, s * .4, 1.0, .05, G, -.2); }
+  const rig = person(lookFor(P.ad, { topC: P.sh, hat: 'cap', hatC: P.hat })); P.rig = rig; rig.name = P.ad;
+  rig.G.position.set(P.x, 0, P.z); rig.G.rotation.y = P.ry; IG.add(rig.G);
   SOLIDS.push([P.x, P.z, .55]);
 }
-inkHull(mergeStatic(IG), .03);
 function tag(txt, bg) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = bg; x.beginPath(); x.arc(64, 58, 46, 0, 7); x.fill(); x.beginPath(); x.moveTo(50, 96); x.lineTo(64, 122); x.lineTo(76, 96); x.fill();
   x.fillStyle = '#fff'; x.font = 'bold 64px Geist, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 64, 62); return new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false }); }
 const askM = tag('?', '#8a7a4a'), okM = tag('✓', '#4aa8c0');

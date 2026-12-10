@@ -5,6 +5,7 @@ import { scene, tm, H, CTRL, TICKS, $, camera } from './k.js';
 import { HOOKS } from './minigames.js';
 import { CLOCK } from './tod.js';
 import { CLUBS } from './crowd.js';
+import { person } from './people.js';
 
 let A = null;
 const hourNow = () => ((CLOCK.h % 24) + 24) % 24;
@@ -35,8 +36,8 @@ for (const D of DEFS) {
   for (const s of [-1, 1]) { G.add(add(new THREE.Mesh(new THREE.CylinderGeometry(.06, .09, .95, 8), gold), [s * 1.9, .48, 1.5])); G.add(add(new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), gold), [s * 1.9, 1, 1.5])); }
   const rp = new THREE.Mesh(new THREE.TorusGeometry(1.9, .035, 4, 16, Math.PI), rope); rp.rotation.z = Math.PI; rp.scale.y = .2; rp.position.set(0, .92, 1.5); G.add(rp);
   // kapıcı
-  const bouncer = new THREE.Group(); bouncer.add(add(new THREE.Mesh(new THREE.CapsuleGeometry(.36, .55, 4, 10), tm(0x1b1d21)), [0, 1.05, 0])); bouncer.add(add(new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 10), tm(0xb98462)), [0, 1.72, 0]));
-  bouncer.add(add(new THREE.Mesh(new THREE.BoxGeometry(.42, .08, .12), tm(0x0d0c12)), [0, 1.75, .22])); bouncer.position.set(-1.55, 0, .7); G.add(bouncer);
+  const bouncer = person({ name: 'Kapıcı', skin: 0xb98462, hair: 0x1b1d21, hairStyle: 'bald', top: 'tee', topC: 0x1b1d21, pants: 0x1b1d21, glasses: 'sun', facial: 'goatee', build: 'stocky', brow: 'thick', shoes: 'shoe', shoeC: 0x0d0c12 }).G;
+  bouncer.position.set(-1.55, 0, .7); G.add(bouncer);
   // yerde ışık havuzu + gökyüzüne iki projektör
   const pool = new THREE.Mesh(new THREE.CircleGeometry(4.5, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: D.c2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); pool.position.set(0, .04, 3); G.add(pool);
   const beams = [-1, 1].map(s => { const b = new THREE.Mesh(new THREE.CylinderGeometry(1.4, .12, 60, 12, 1, true).translate(0, 30, 0), new THREE.MeshBasicMaterial({ color: D.c2, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); b.position.set(s * 2.4, 6, -1); G.add(b); return b; });

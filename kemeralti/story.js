@@ -8,6 +8,7 @@ import { PAS, DOCK } from './pasaport.js';
 import { W, setStars } from './chaos.js';
 import { PARK, unlockPark } from './park.js';
 import { MODE } from './mode.js';
+import { person, townLook, seeded } from './people.js';
 
 let A = null;
 export const STORY = { on: false, i: +(localStorage.getItem('km-hik') || 0) };
@@ -16,13 +17,9 @@ const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1
 const TALK_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>';
 
 // ---------- karakter + ışık sütunu ----------
-function npc(shirt, hat, x, z, ry) {
-  const G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = ry; scene.add(G);
-  const m = (geo, c, px, py, pz) => { const o = new THREE.Mesh(geo, tm(c)); o.position.set(px, py, pz); G.add(o); return o; };
-  m(new THREE.CapsuleGeometry(.34, .5, 4, 10), shirt, 0, 1.0, 0); m(new THREE.SphereGeometry(.29, 12, 10), 0xe3b48c, 0, 1.68, 0);
-  if (hat) { m(new THREE.CylinderGeometry(.3, .32, .2, 12), hat, 0, 1.92, 0); m(new THREE.BoxGeometry(.5, .05, .3), hat, 0, 1.84, .25); }
-  for (const s of [-1, 1]) { m(new THREE.CapsuleGeometry(.11, .45, 3, 8), 0x3e5566, s * .14, .35, 0); m(new THREE.SphereGeometry(.04, 6, 5), 0x2a2420, s * .1, 1.72, .26); }
-  inkHull(G, .03); return G;
+function npc(shirt, hat, x, z, ry) { // people.js karakteri; G döner, rig → G.userData.rig
+  const rig = person(townLook(seeded(Math.abs(Math.round(x * 31 + z * 17)) + 3), Object.assign({ fem: false, topC: shirt }, hat ? { hat: 'cap', hatC: hat } : {})));
+  const G = rig.G; G.position.set(x, 0, z); G.rotation.y = ry; scene.add(G); return G;
 }
 const beamM = new THREE.MeshBasicMaterial({ color: ACC, transparent: true, opacity: .32, depthWrite: false });
 function beam(x, z) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 60, 16, 1, true), beamM); b.position.set(x, 30, z); scene.add(b); return b; }

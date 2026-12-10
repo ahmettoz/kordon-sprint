@@ -10,6 +10,8 @@ import { HOME, onNewDay } from './home.js';
 import { addCar } from './cars.js';
 import { addEvidence } from './dava.js';
 import { MODE } from './mode.js';
+import { person } from './people.js';
+import { CAST } from './cast.js';
 
 const Q = location.search, SKIP = /[?&]dbg/.test(Q) && !/[?&]pro\b/.test(Q);
 export const PRO = { on: false, step: 0 };
@@ -29,14 +31,9 @@ for (const c of CRATES) for (const [dx, dy, dz, s] of [[0, .45, 0, .9], [.75, .4
 inkHull(crateG, .03);
 
 // ---------- figürler: bekçi (fenerli) + kapüşonlu ----------
-function figure(shirt, hood) {
-  const G = new THREE.Group(), B = new THREE.Group(); G.add(B); scene.add(G); G.visible = false;
-  const m = (g, c, x, y, z, p = B) => { const o = new THREE.Mesh(g, tm(c)); o.position.set(x, y, z); p.add(o); return o; };
-  m(new THREE.CapsuleGeometry(.3, .45, 4, 8), shirt, 0, 1.05, 0); m(new THREE.SphereGeometry(.27, 12, 10), 0xd9b08c, 0, 1.64, 0);
-  if (hood) m(new THREE.SphereGeometry(.31, 12, 8, 0, 6.3, 0, 1.9), shirt, 0, 1.66, -.03); else m(new THREE.CylinderGeometry(.3, .3, .1, 12), 0x1f2329, 0, 1.86, 0);
-  const legs = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .13, .72, 0); B.add(p); m(new THREE.CapsuleGeometry(.1, .5, 3, 6), 0x23272e, 0, -.36, 0, p); return p; });
-  const arms = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .38, 1.3, 0); B.add(p); m(new THREE.CapsuleGeometry(.08, .42, 3, 6), shirt, 0, -.3, 0, p); return p; });
-  inkHull(G, .03); return { G, B, legs, arms, x: 0, z: 0, h: 0, ph: 0 };
+function figure(look) { // people.js karakteri; eski alanlar (B, legs, arms) korunur
+  const rig = person(look); rig.G.visible = false; scene.add(rig.G);
+  return { G: rig.G, B: rig.body, rig, legs: [rig.legL, rig.legR], arms: [rig.armL, rig.armR], x: 0, z: 0, h: 0, ph: 0 };
 }
 // yürüyüş/koşu anim.js ile (ağırlık, diz, kol); o.post ile özel kol pozu (fener, hortum)
 function stride(F, v, dt, o) { if (!F.A) { F.A = newAnim(F.hood ? 'young' : 'adult', F.hood ? 78 : 77); F.Q = newPose(); }
@@ -44,7 +41,7 @@ function stride(F, v, dt, o) { if (!F.A) { F.A = newAnim(F.hood ? 'young' : 'adu
   applyRig(F.rig || { G: F.G, body: F.B, armL: F.arms[0], armR: F.arms[1], legL: F.legs[0], legR: F.legs[1] }, A); }
 const torch = A => { A.aRx = Math.min(A.aRx, -1.05); A.aRz = .05; A.eR = .35; }; // bekçi feneri önüne tutar
 function place(F) { F.G.position.set(F.x, 0, F.z); F.G.rotation.y = F.h; }
-const guard = figure(0x2f3b45, false), hood = figure(0x4a3a5a, true); hood.hood = true;
+const guard = figure(CAST.guard), hood = figure(CAST.hood); hood.hood = true;
 // fener: ışık konisi (zeminde) + gerçek spot ışık (yüklemede eklenir, gölge yok)
 const CONE_L = 8.5, CONE_A = .5;
 const coneG = new THREE.CircleGeometry(CONE_L, 18, -CONE_A, CONE_A * 2).rotateX(-Math.PI / 2).rotateY(Math.PI / 2);

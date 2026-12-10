@@ -6,6 +6,7 @@ import { STORY } from './story.js';
 import { KORDON } from './kordon.js';
 import { HOOKS } from './minigames.js';
 import { MODE } from './mode.js';
+import { person } from './people.js';
 
 let A = null;
 // ---------- Kordon bankları ----------
@@ -43,11 +44,11 @@ const MUS = { x: 47.3, z: -287, nt: 0, step: 0 };
 const MG = new THREE.Group(); MG.position.set(MUS.x, 0, MUS.z); MG.rotation.y = Math.PI / 2; scene.add(MG);
 { const m = (geo, c, x, y, z, p = MG) => { const o = new THREE.Mesh(geo, tm(c)); o.position.set(x, y, z); p.add(o); return o; };
   m(new THREE.CylinderGeometry(.28, .28, .5, 10), 0x6e5a4a, 0, .25, 0); // tabure
-  m(new THREE.CapsuleGeometry(.32, .45, 4, 10), 0x9baa6b, 0, 1.05, 0); m(new THREE.SphereGeometry(.28, 12, 10), 0xe3b48c, 0, 1.66, 0);
-  m(new THREE.CylinderGeometry(.33, .33, .06, 14), 0x2a2420, 0, 1.86, 0); m(new THREE.CylinderGeometry(.2, .22, .2, 12), 0x2a2420, 0, 1.96, 0); // şapka
-  for (const s of [-1, 1]) { const l = m(new THREE.CapsuleGeometry(.1, .4, 3, 6), 0x3e5566, s * .14, .55, .3); l.rotation.x = -1.4; }
-  const gt = new THREE.Group(); gt.position.set(.05, 1.0, .32); gt.rotation.z = .9; MG.add(gt); m(new THREE.CylinderGeometry(.22, .22, .1, 14).rotateX(Math.PI / 2), 0xc98a4e, 0, 0, 0, gt); m(new THREE.BoxGeometry(.06, .7, .04), 0x5a3e2a, 0, .42, 0, gt);
-  MUS.arm = m(new THREE.CapsuleGeometry(.08, .36, 3, 6), 0x9baa6b, .26, 1.1, .2); MUS.arm.rotation.x = -.9;
+  const rig = person({ name: 'Müzisyen', skin: 0xe3b48c, hair: 0x3a2c25, hairStyle: 'long', hat: 'bucket', hatC: 0x2a2420, top: 'shirt', topC: 0x9baa6b, facial: 'beard', facialC: 0x3a2c25, pants: 0x3e5566, eyes: 'sleepy', shoes: 'boot', shoeC: 0x5a3e2a }); MG.add(rig.G); MUS.rig = rig;
+  rig.body.position.y = -.22; for (const l of [rig.legL, rig.legR]) l.rotation.x = -1.45; for (const n of [rig.kneeL, rig.kneeR]) n.rotation.x = 1.4;
+  rig.armL.rotation.set(-1.15, 0, .55); rig.elbowL.rotation.x = -.6; rig.armR.rotation.x = -.75; rig.elbowR.rotation.x = -.5;
+  const gt = new THREE.Group(); gt.position.set(.05, .8, .34); gt.rotation.z = .9; MG.add(gt); m(new THREE.CylinderGeometry(.22, .22, .1, 14).rotateX(Math.PI / 2), 0xc98a4e, 0, 0, 0, gt); m(new THREE.BoxGeometry(.06, .7, .04), 0x5a3e2a, 0, .42, 0, gt);
+  MUS.arm = rig.armR;
   const cs = m(new THREE.BoxGeometry(.9, .1, .4), 0x2a2420, 0, .05, 1.1); m(new THREE.BoxGeometry(.8, .02, .32), 0xd96c9a, 0, .11, 0, cs);
   for (let i = 0; i < 5; i++) m(new THREE.CylinderGeometry(.04, .04, .01, 8), 0xe9c46a, -.3 + i * .14, .13, (i % 2) * .08 - .04, cs);
   inkHull(MG, .03); SOLIDS.push([MUS.x, MUS.z, .7]); }

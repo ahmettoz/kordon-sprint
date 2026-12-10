@@ -1,6 +1,8 @@
 // Kemeraltı teslimat döngüsü: dükkândan al → müşteriye götür → ₺ kazan → kıyafet aç
 import * as THREE from '../js/three.module.min.js';
 import { initCrowd, crowdGatesChanged } from './crowd.js';
+import { person, townLook, seeded } from './people.js';
+import { CAST, lookFor } from './cast.js';
 import { startAmbient } from './ambient.js';
 import './seaside.js';
 import './plaza.js';
@@ -60,7 +62,7 @@ $('wIc').innerHTML = COIN;
 // ---------- kıyafetler (orta hedef) ----------
 const CAPS = [{ at: 0, c: 0xd96c9a, ad: 'Pembe kasket' }, { at: 150, c: 0x6f9fb3, ad: 'Mavi kasket' }, { at: 400, c: 0x9baa6b, ad: 'Zeytin kasket' }, { at: 800, c: 0xe9c46a, ad: 'Altın kasket' }, { at: 1500, c: 0xf6efe2, ad: 'Beyaz kasket' }];
 const nextCap = () => CAPS.find(c => c.at > S.tl);
-function applyCap() { const best = CAPS.filter(c => c.at <= S.tl).pop(), sc = localStorage.getItem('km-cap'); const c = sc ? +sc : best.c; hero.body.children[2].material = tm(c); hero.body.children[3].material = tm(c); try { APRON.visible = !!localStorage.getItem('km-apron'); } catch (e) {} }
+function applyCap() { const best = CAPS.filter(c => c.at <= S.tl).pop(), sc = localStorage.getItem('km-cap'); const c = sc ? +sc : best.c; hero.recolor('hat', c); try { APRON.visible = !!localStorage.getItem('km-apron'); } catch (e) {} }
 applyCap();
 
 // ---------- ses (WebAudio, sentez) ----------
@@ -101,23 +103,21 @@ function marker() {
 }
 const MK = marker();
 
-// müşteri: küçük, el sallayan yerli figür (kendi tasarımımız)
-function makePerson() {
-  const G = new THREE.Group(), b = new THREE.Group(); G.add(b);
-  const shirt = tm(0x6f9fb3), skin = tm(0xe8bf98);
-  const mk = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; b.add(o); return o; };
-  const torso = mk(new THREE.CapsuleGeometry(.3, .45, 4, 10), shirt, 0, 1.02, 0);
-  mk(new THREE.SphereGeometry(.28, 14, 10), skin, 0, 1.62, 0);
-  const hair = mk(new THREE.SphereGeometry(.29, 14, 8, 0, 6.3, 0, 1.3), tm(0x3a2c25), 0, 1.66, -.02);
-  for (const s of [-1, 1]) mk(new THREE.CapsuleGeometry(.1, .45, 3, 8), tm(0x4a4a55), s * .13, .38, 0);
-  const armL = new THREE.Group(); armL.position.set(-.4, 1.3, 0); b.add(armL); const a1 = new THREE.Mesh(new THREE.CapsuleGeometry(.08, .38, 3, 8), shirt); a1.position.y = -.27; armL.add(a1);
-  const armR = new THREE.Group(); armR.position.set(.4, 1.3, 0); b.add(armR); const a2 = new THREE.Mesh(new THREE.CapsuleGeometry(.08, .38, 3, 8), shirt); a2.position.y = -.27; armR.add(a2);
-  inkHull(G, .032); G.visible = false; scene.add(G);
-  return { G, b, armL, armR, torso, hair, shirt: [torso, a1, a2] };
+// müşteri: people.js karakteri (yüz, saç, kıyafet); isimli müşterinin kendi görünüşü olur
+const PR = seeded(4242);
+function makePerson(look) {
+  const rig = person(look || townLook(PR)); rig.G.visible = false; scene.add(rig.G);
+  return { G: rig.G, b: rig.body, armL: rig.armL, armR: rig.armR, rig };
 }
-const CUST = makePerson();
+const nameHash = s => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 2147483647; return h || 7; };
+function custLook(w) { const n = w.ad || '', L = lookFor(n, null); if (L) return L;
+  const fem = /Abla|Teyze|Hanım|Leyla|Ayşe|Sevgi|Nermin/.test(n), old = /Amca|Teyze|Dayı|Nine|Dede/.test(n);
+  return townLook(seeded(nameHash(n)), { fem, old, topC: w.c, hair: w.hair, facialC: w.hair }); }
+const CUSTS = new Map();
+function custFor(w) { let c = CUSTS.get(w.ad); if (!c) { c = makePerson(custLook(w)); CUSTS.set(w.ad, c); } return c; }
+let CUST = makePerson();
 // kurye elindeki ürün
-const HAND = new THREE.Mesh(new THREE.BoxGeometry(.34, .22, .3), tm(0xd1a373)); HAND.position.set(0, -.62, .14); HAND.visible = false; hero.armR.add(HAND);
+const HAND = new THREE.Mesh(new THREE.BoxGeometry(.34, .22, .3), tm(0xd1a373)); HAND.position.set(0, -.06, .14); HAND.visible = false; hero.handR.add(HAND);
 
 // yön oku (yerde, kuryenin önünde)
 const ARROW = (() => { const s = new THREE.Shape(); s.moveTo(0, .55); s.lineTo(.42, 0); s.lineTo(.17, 0); s.lineTo(.17, -.4); s.lineTo(-.17, -.4); s.lineTo(-.17, 0); s.lineTo(-.42, 0); s.closePath();
@@ -220,18 +220,9 @@ const SHOP = { x: 27, z: -29.5 }, ABI_P = { x: 27, z: -26.4 }, PICK = { x: 27, z
 }
 // Rıza Abi: göbekli, bıyıklı, önlüklü (bizim karakterimiz)
 const ABI = (() => {
-  const G = new THREE.Group(), b = new THREE.Group(); G.add(b); G.position.set(ABI_P.x, 0, ABI_P.z);
-  const mk = (geo, m, x, y, z, p = b) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
-  const skin = tm(0xe3b48c), shirt = tm(0xf6efe2), apron = tm(0x9baa6b);
-  mk(new THREE.SphereGeometry(.46, 16, 12).scale(1, 1.15, .95), shirt, 0, 1.05, 0);
-  mk(new THREE.SphereGeometry(.4, 14, 10, 0, 6.3, 0, 2).scale(1.05, 1.1, .7), apron, 0, .98, .16);
-  mk(new THREE.SphereGeometry(.31, 16, 12), skin, 0, 1.78, 0);
-  mk(new THREE.CapsuleGeometry(.05, .26, 3, 8).rotateZ(Math.PI / 2), tm(0x3a2c25), 0, 1.7, .29);
-  mk(new THREE.SphereGeometry(.32, 14, 8, 0, 6.3, 0, 1.1), tm(0x8a8a8a), 0, 1.84, -.03);
-  for (const s of [-1, 1]) { mk(new THREE.CapsuleGeometry(.12, .4, 3, 8), tm(0x4a4a55), s * .17, .35, 0); mk(new THREE.SphereGeometry(.035, 6, 6), tm(0x2a2420), s * .11, 1.82, .28); }
-  const arm = s => { const p = new THREE.Group(); p.position.set(s * .5, 1.4, 0); b.add(p); mk(new THREE.CapsuleGeometry(.1, .42, 3, 8), shirt, 0, -.3, 0, p); return p; };
-  const aL = arm(-1), aR = arm(1); inkHull(G, .035); scene.add(G); SOLIDS.push([ABI_P.x, ABI_P.z, .5]);
-  return { G, b, aL, aR };
+  const rig = person(Object.assign({}, CAST.riza, { prop: null })), G = rig.G; G.position.set(ABI_P.x, 0, ABI_P.z);
+  scene.add(G); SOLIDS.push([ABI_P.x, ABI_P.z, .5]);
+  return { G, b: rig.body, aL: rig.armL, aR: rig.armR, rig };
 })();
 // oyuncu dükkânın önünde başlar
 H.x = 27; H.z = -18.5; H.h = Math.PI; hero.G.position.set(H.x, 0, H.z); hero.G.rotation.y = H.h;
@@ -405,7 +396,7 @@ function assignLines(j) {
     default: return [pick([`${it.ad} hazır. ${w} bekliyor, koş!`, `Şunu ${dat(w)} götür evlat.`, `${w} yine ${it.ad.toLowerCase()} istemiş, hadi bakalım.`])];
   }
 }
-function showCust(p, w) { CUST.G.position.set(p.x, 0, p.z); CUST.G.visible = true; CUST.shirt.forEach(m => m.material = tm(w.c)); CUST.hair.material = tm(w.hair); }
+function showCust(p, w) { CUST.G.visible = false; CUST = custFor(w); CUST.G.position.set(p.x, 0, p.z); CUST.G.visible = true; }
 function arrive() {
   if (S.job.mode === 'story') return storyArrive();
   const j = S.job, L = leg(), it = ITEMS[j.item];
@@ -500,7 +491,7 @@ function newCust() {
   const p = POOL.find(o => !o.busy); if (!p) return; p.busy = true;
   const w = PEOPLE[Math.floor(rnd() * PEOPLE.length)], n = 1 + Math.floor(rnd() * (SH.served > 3 ? 3 : 2));
   const want = Array.from({ length: n }, () => TITEMS[Math.floor(rnd() * (SH.served > 1 ? 3 : 2))]);
-  p.shirt.forEach(m => m.material = tm(w.c)); p.hair.material = tm(w.hair);
+  p.rig.recolor('top', w.c); p.rig.recolor('hair', w.hair);
   const c = { p, w, want, got: 0, pat: 1, st: 'walk', x: 27 + (rnd() - .5) * 14, z: -11 };
   p.G.position.set(c.x, 0, c.z); p.G.visible = true;
   c.el = document.createElement('div'); c.el.className = 'order'; c.el.hidden = true; document.body.appendChild(c.el); drawOrder(c);
@@ -605,7 +596,7 @@ function buy(id) {
 // kuryeler: çarşıda kutuyla dolaşan çıraklar
 const COURIERS = []; const ROUTE = [[20, -6], [38, -4], [62, -7], [88, -3], [112, 4], [88, -3], [62, -7], [38, -4], [20, 8], [-10, 14], [-20, -14], [10, -20]];
 function addCourier(fx) {
-  const p = makePerson(); p.shirt.forEach(m => m.material = tm(0xff7a3d)); p.hair.material = tm(0x2a2420);
+  const p = makePerson(townLook(PR, { fem: false, old: false, topC: 0xff7a3d, hat: 'cap', hatC: 0xff5b1f, bag: null }));
   const box = new THREE.Mesh(new THREE.BoxGeometry(.4, .3, .35), tm(0xd1a373)); box.position.set(0, 1.25, .35); p.b.add(box);
   const i = Math.floor(rnd() * ROUTE.length); p.G.position.set(ROUTE[i][0], 0, ROUTE[i][1]); p.G.visible = true; p.wi = (i + 1) % ROUTE.length; COURIERS.push(p);
   if (fx) burst(p.G.position.x, 1.5, p.G.position.z, 40);
