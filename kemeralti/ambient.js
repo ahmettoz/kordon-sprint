@@ -86,7 +86,7 @@ export function startAmbient(ctx, out) {
   if (on || !ctx) return; AC = ctx; OUT = out; on = true;
   noiseBuf = noise(4);
   amb = AC.createGain(); amb.gain.value = 0; amb.connect(OUT); amb.gain.linearRampToValueAtTime(1, AC.currentTime + 3);
-  mus = AC.createGain(); mus.gain.value = 0; mus.connect(OUT); mus.gain.linearRampToValueAtTime(.5, AC.currentTime + 6);
+  mus = AC.createGain(); mus.gain.value = 0; mus.connect(OUT); mus.gain.linearRampToValueAtTime(localStorage.getItem('km-music') === '0' ? 0 : .5, AC.currentTime + 6);
   murmur(); drone(); nextBeat = AC.currentTime + 1.5;
 }
 TICKS.push(() => {
@@ -97,3 +97,7 @@ TICKS.push(() => {
   if (now > nextGull) { gull(now + .05); nextGull = now + (plaza ? 6 + rnd() * 9 : 18 + rnd() * 20); }
   music(now);
 });
+
+// menü ayarı: müzik aç/kapa (ortam sesi kalır)
+export function setMusic(m) { if (mus) mus.gain.setTargetAtTime(m ? .5 : 0, AC.currentTime, .3); }
+addEventListener('km-music', e => setMusic(e.detail));

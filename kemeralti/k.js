@@ -365,7 +365,7 @@ const H = { x: 30, z: 6, h: -Math.PI / 2, v: 0, vx: 0, vz: 0, ph: 0 };
 hero.G.position.set(H.x, 0, H.z);
 
 // ---------- girdi ----------
-const keys = {}; addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Enter' && document.body.classList.contains('intro')) start(); }); addEventListener('keyup', e => keys[e.code] = false);
+const keys = {}; addEventListener('keydown', e => { keys[e.code] = true; }); addEventListener('keyup', e => keys[e.code] = false);
 const joy = { on: false, id: -1, sx: 0, sy: 0, x: 0, y: 0 }, drag = { on: false, id: -1, lx: 0 };
 let camYaw = Math.PI / 2 + Math.PI, camYawT = null, camPitch = innerWidth < innerHeight ? .2 : .32; // telefonda alçak kamera: daha çok deniz/ufuk
 canvas.addEventListener('pointerdown', e => {
