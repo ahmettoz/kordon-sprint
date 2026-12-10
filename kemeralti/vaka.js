@@ -120,7 +120,7 @@ function npc(shirt, pants, hat, o = {}) {
   const G = new THREE.Group(), B = new THREE.Group(); G.add(B); scene.add(G); G.visible = false;
   const q = (g, c, x, y, z, p = B) => { const o = new THREE.Mesh(g, tm(c)); o.position.set(x, y, z); p.add(o); return o; };
   q(new THREE.CapsuleGeometry(.31, .45, 4, 8), shirt, 0, 1.05, 0); q(new THREE.SphereGeometry(.27, 12, 10), 0xd9a882, 0, 1.64, 0);
-  q(new THREE.SphereGeometry(.29, 12, 6, 0, 6.3, 0, 1.3), hat, 0, 1.72, 0); q(new THREE.BoxGeometry(.34, .05, .2), hat, 0, 1.73, .25);
+  q(new THREE.SphereGeometry(.29, 12, 6, 0, 6.3, 0, 1.3), hat, 0, 1.72, 0); if (o.brim !== false) q(new THREE.BoxGeometry(.34, .05, .2), hat, 0, 1.73, .25);
   for (const e of [-1, 1]) q(new THREE.SphereGeometry(.03, 6, 5), 0x2a2420, e * .1, 1.68, .24);
   if (o.tool !== false) { q(new THREE.BoxGeometry(.5, .5, .06), shirt, 0, .95, .27); q(new THREE.BoxGeometry(.18, .12, .05), 0xe9c46a, 0, 1.1, .31); } // tulum cebi
   const legs = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .13, .72, 0); B.add(p); q(new THREE.CapsuleGeometry(.1, .5, 3, 6), pants, 0, -.36, 0, p); return p; });
@@ -214,8 +214,10 @@ WORK[3] = () => { const l = SRC.filter(s => !s.big && !s.done && s.id !== 'kordo
 // =====================================================================
 const D4 = ['d4-izgara', 'd4-bidon', 'd4-nuri'];
 const d4on = () => CLOCK.day === 4 && met(4) && !hasPage(4);
-const SED = npc(0x7a4a3a, 0x3a3f4a, 0xfbf7f0, { tool: false, seed: 404, extra(B, q) {
+const SED = npc(0x7a4a3a, 0x3a3f4a, 0xfbf7f0, { tool: false, brim: false, seed: 404, extra(B, q) {
   q(new THREE.BoxGeometry(.5, .66, .05), 0xfbf7f0, 0, .86, .29); // önlük
+  q(new THREE.BoxGeometry(.2, .05, .06), 0x2a2420, 0, 1.57, .25).rotation.x = -.2; // pala bıyık
+  for (const e of [-1, 1]) q(new THREE.BoxGeometry(.09, .022, .03), 0x2a2420, e * .1, 1.735, .25).rotation.z = e * .32; // çatık kaş
   q(new THREE.CylinderGeometry(.24, .26, .26, 12), 0xfbf7f0, 0, 1.98, -.02); } }); // aşçı şapkası
 SED.x = 64.1; SED.z = -29.9; SED.h = Math.PI / 2;
 const NURI = npc(0xe9e0cc, 0x5a4a3e, 0x4a4a4a, { tool: false, seed: 405, extra(B, q) {
@@ -338,7 +340,8 @@ const cone5 = new THREE.Mesh(new THREE.CircleGeometry(CONE5_L, 18, -CONE5_A, CON
 const spot5 = new THREE.SpotLight(0xffe2a0, 0, 14, CONE5_A, .5, 1.2); scene.add(spot5, spot5.target);
 const beam5 = new THREE.Mesh(new THREE.CircleGeometry(13, 16, -.3, .6).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: .16, depthWrite: false, blending: THREE.AdditiveBlending })); beam5.position.y = .06; beam5.visible = false; scene.add(beam5);
 const hl5 = [0, 1].map(() => { const o = new THREE.Mesh(new THREE.SphereGeometry(.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff4c8 })); o.visible = false; scene.add(o); return o; });
-const PP5 = [[-30.4, -393.4], [-34, -393.7], [-38, -394], [-41.8, -394.4]]; // şoförün devriyesi: kamyonet ↔ hortum ucu
+const PP5 = [[-30.4, -393.4], [-34, -393.7], [-35.3, -389.4], [-37.8, -393.9], [-41.8, -394.4]]; // şoförün devriyesi: kamyonet ↔ hortum ucu, ortada kasalara doğru bir kontrol
+const PEEK5 = 2; // bu noktada durup kasalara fenerle bakar
 const CH5 = [[-30.8, -390], [-31, -378], [-31.4, -362], [-32.5, -346], [-33, -330], [-32, -312], [-33, -294], [-32.5, -275], [-33, -255], [-32.5, -238]]; // kaçış yolu
 const N5 = { st: DED.n5 >= 4 ? 4 : 0, t: 0, seen: 0, i: 0, dir: 1, pause: 0, trip: 0, w: 0, look: 0 };
 const sofAt = () => (SOF.G.visible ? { x: SOF.x, z: SOF.z, y: 2.4 } : null);
@@ -364,7 +367,7 @@ function spotted5() {
 HOOKS.unshift(() => {
   if (!A || dedBusy() || CLOCK.day !== 5 || !night5()) return null; const ms = melesSrc(); if (!ms || ms.done) return null;
   if (N5.st === 0 && Math.hypot(H.x - HIDE.x, H.z - HIDE.z) < 2.8) return ['hide5', '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M9 3h6"/></svg>', 'SAKLAN · BEKLE', wait5];
-  if (N5.st === 2 && Math.hypot(H.x + 35.5, H.z + 394.6) < 9.5) return ['ph5', PH_SVG, 'FOTOĞRAF ÇEK', () => photoEv({ id: 'd5-bos', x: -35.5, y: .6, z: -394.6, title: 'Meles ağzına boşaltma', amp: .8, onDone: () => {
+  if (N5.st === 2 && Math.hypot(H.x + 35.5, H.z + 394.6) < 10.6) return ['ph5', PH_SVG, 'FOTOĞRAF ÇEK', () => photoEv({ id: 'd5-bos', x: -35.5, y: .6, z: -394.6, title: 'Meles ağzına boşaltma', amp: .8, onDone: () => {
     addEvidence('ph-d5-bos', 'FOTO', 'Meles ağzına boşaltma', 'Plakasız kamyonet gece 02:00\'de hortumla Meles ağzına pis su boşaltıyor.');
     N5.st = 3; N5.i = 0; N5.w = -1.3; N5.trip = 0; SOF.h = Math.atan2(H.x - SOF.x, H.z - SOF.z); react(SOF.A, 'surprise');
     A.talk('Şoför', ['Flaş mı o?! Kim var orada?'], sofAt); setTimeout(() => A && A.talk('İç ses', ['Plakası yok... Kaçarsa kim olduğunu asla bilemem. Yakala onu!']), 1600); } })];
@@ -396,10 +399,13 @@ TICKS.push((dt, t) => {
     if (N5.st === 2 && !dedBusy()) {
       if (N5.pause > 0) { N5.pause -= dt; SOF.h += Math.atan2(Math.sin(N5.look - SOF.h), Math.cos(N5.look - SOF.h)) * Math.min(1, dt * 2.2) + Math.sin(t * 1.7) * dt * .5; poseNpc(SOF, 0, dt, t, torch5); }
       else { const [tx, tz] = PP5[N5.i], dx = tx - SOF.x, dz = tz - SOF.z, d = Math.hypot(dx, dz);
-        if (d < .25) { N5.i += N5.dir; if (N5.i >= PP5.length || N5.i < 0) { N5.dir *= -1; N5.i += 2 * N5.dir; N5.pause = 2.6; N5.look = (Math.random() < .65 ? 0 : SOF.h) + (Math.random() - .5) * 1.1; } else if (Math.random() < .3) { N5.pause = 1.6; N5.look = (Math.random() - .5) * 1.4; } }
+        if (d < .25) { const was = N5.i; N5.i += N5.dir; if (N5.i >= PP5.length || N5.i < 0) { N5.dir *= -1; N5.i += 2 * N5.dir; N5.pause = 2.6; N5.look = (Math.random() < .65 ? 0 : SOF.h) + (Math.random() - .5) * 1.1; } else if (was === PEEK5) { N5.pause = 2.2; N5.look = (Math.random() - .5) * .9; } else if (Math.random() < .35) { N5.pause = 1.6; N5.look = (Math.random() - .5) * 1.4; } }
         else { const v = 1.05; SOF.x += dx / d * v * dt; SOF.z += dz / d * v * dt; const want = Math.atan2(dx, dz); SOF.h += Math.atan2(Math.sin(want - SOF.h), Math.cos(want - SOF.h)) * Math.min(1, dt * 5); poseNpc(SOF, v, dt, t, torch5); } }
-      const vis = inCone5(H.x, H.z); N5.seen = Math.max(0, Math.min(1, N5.seen + (vis ? dt * 1.5 : -dt * .7)));
-      if (Math.hypot(H.x - SOF.x, H.z - SOF.z) < 22) { eye3.hidden = false; eyeSet3(vis ? 'DİKKAT!' : N5.seen > .05 ? 'ŞÜPHELENİYOR' : 'GİZLİSİN', N5.seen, vis); }
+      // koşarsan ayak sesini duyar: o yöne döner, şüphe artar
+      const dh = Math.hypot(H.x - SOF.x, H.z - SOF.z), loud = H.v > 4.6 && dh < 7.5;
+      if (loud) { N5.look = Math.atan2(H.x - SOF.x, H.z - SOF.z); N5.pause = Math.max(N5.pause, 1.4); if (!N5.heard) { N5.heard = 1; A.talk('İç ses', ['Koşma! Ayak sesimi duyacak.']); } }
+      const vis = inCone5(H.x, H.z); N5.seen = Math.max(0, Math.min(1, N5.seen + (vis ? dt * 1.8 : loud ? dt * .55 : -dt * .6)));
+      if (dh < 22) { eye3.hidden = false; eyeSet3(vis ? 'DİKKAT!' : loud ? 'SES DUYDU!' : N5.seen > .05 ? 'ŞÜPHELENİYOR' : 'GİZLİSİN', N5.seen, vis || loud); }
       if (N5.seen >= 1) { eye3.hidden = true; spotted5(); } }
     else poseNpc(SOF, 0, dt, t, torch5);
     cone5.position.set(SOF.x, .05, SOF.z); cone5.rotation.y = SOF.h; spot5.position.set(SOF.x + Math.sin(SOF.h) * .4, 1.4, SOF.z + Math.cos(SOF.h) * .4); spot5.target.position.set(SOF.x + Math.sin(SOF.h) * 6, 0, SOF.z + Math.cos(SOF.h) * 6);
