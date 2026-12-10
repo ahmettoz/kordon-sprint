@@ -430,6 +430,14 @@ function heroAnim(dt, t) {
   if (CTRL.sit) { const br = Math.sin(t * 1.7); P.lLx = P.lRx = -1.5; P.kL = P.kR = 1.45; P.lLz = P.lRz = .06; P.aLx = P.aRx = -.55; P.eL = P.eR = .75; P.aLz = P.aRz = .1; P.y = -.2; P.rx = -.06 + br * .012; P.ry = 0; P.rz = 0; P.sq = 1 + br * .01; P.x = 0; P.hx -= .05; }
   if (CTRL.dance) { const b = t * Math.PI * 4, s = Math.sin(b); P.lLx = -Math.max(0, s) * .45; P.lRx = -Math.max(0, -s) * .45; P.kL = Math.max(0, s) * .7 + .15; P.kR = Math.max(0, -s) * .7 + .15; P.aLx = -2.6 + s * .4; P.aRx = -2.6 - s * .4; P.eL = P.eR = .5 + Math.abs(s) * .4; P.aLz = P.aRz = .3; P.y = Math.abs(s) * .16 - .05; P.rz = Math.sin(b * .5) * .15; P.rx = .05; P.ry = Math.sin(b * .25) * .3; P.sq = 1 - Math.abs(Math.cos(b)) * .06; P.hx = Math.sin(b) * .12; P.mouth = .6; }
   if (CTRL.pose === 'fish' && !HA.react) { P.aRx = -1.05; P.aRz = -.1; P.eR = .9; P.aLx = -.9; P.aLz = -.2; P.eL = 1.1; P.rx = .05; }
+  // inceleme: ipucunun yanında diz çöker, öne eğilip yere bakar, bir eli yere uzanır (CTRL.poseAt = {x,z} varsa ona döner)
+  if (CTRL.pose === 'inspect') { if (CTRL.poseAt) { const th = Math.atan2(CTRL.poseAt.x - H.x, CTRL.poseAt.z - H.z); H.h += wrapA(th - H.h) * Math.min(1, dt * 6); }
+    HA.insp = Math.min(1, (HA.insp || 0) + dt * 3.5); } else HA.insp = Math.max(0, (HA.insp || 0) - dt * 4);
+  if (HA.insp > 0) { const k = HA.insp * HA.insp * (3 - 2 * HA.insp), br = Math.sin(t * 1.8);
+    P.y = lerp(P.y, -.42, k); P.rx = lerp(P.rx, .42 + br * .015, k); P.rz *= 1 - k; P.ry *= 1 - k;
+    P.lLx = lerp(P.lLx, -1.45, k); P.kL = lerp(P.kL, 1.55, k); P.lRx = lerp(P.lRx, .25, k); P.kR = lerp(P.kR, 1.75, k); P.lLz = P.lRz = .06;
+    if (!HA.react) { P.aRx = lerp(P.aRx, -1.05 + Math.sin(t * 2.3) * .06, k); P.eR = lerp(P.eR, .35, k); P.aRz = lerp(P.aRz, .05, k); P.aLx = lerp(P.aLx, -.85, k); P.eL = lerp(P.eL, 1.3, k); P.aLz = lerp(P.aLz, -.1, k); }
+    P.hx = lerp(P.hx, .38, k); P.hy *= 1 - k * .7; P.hz = lerp(P.hz, .1 * Math.sin(t * .9), k); }
   if (CTRL.pose === 'feed' && !HA.react) { const k = Math.max(0, Math.sin(t * 5)); P.aRx = -.9 - k * .5; P.aRz = .2; P.eR = .6; P.rx = .18; P.hx += .2; }
   // yumruk: geri çekil (hazırlık) → vur (öne atıl, gövde döner) → toparlan
   if (CTRL.punchT > 0) { CTRL.punchT -= dt; const u = 1 - CTRL.punchT / .32, wind = sstep(0, .22, u) * (1 - sstep(.22, .36, u)), hit = sstep(.22, .36, u) * (1 - sstep(.6, 1, u));
