@@ -16,8 +16,8 @@ const save = () => localStorage.setItem(LS, JSON.stringify(DED));
 export const hasNote = id => DED.notes.includes(id);
 export const solved = id => DED.solved.includes(id);
 export const noteCount = ids => ids.filter(hasNote).length;
-const busy = () => INS.on || Q.on || document.body.classList.contains('sleep');
-export const dedBusy = () => INS.on || Q.on;
+const busy = () => INS.on || Q.on || KIT.on || document.body.classList.contains('sleep');
+export const dedBusy = () => INS.on || Q.on || KIT.on;
 
 // ---------- arayüz (kutu yok: lens vinyeti + el yazısı) ----------
 const css = document.createElement('style'); css.textContent = `
@@ -30,11 +30,12 @@ body.ins #dedLens{opacity:1}
 #dedNote i{display:inline-block;margin-top:12px;font:700 13px "Geist Mono",monospace;letter-spacing:.2em;color:#ff6b57;border:2.5px solid #ff6b57;border-radius:6px;padding:4px 10px;transform:rotate(-5deg) scale(1.6);opacity:0;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .2s}
 #dedNote.st i{transform:rotate(-5deg) scale(1);opacity:1}
 #dedNote em{display:block;margin-top:10px;font:500 11px "Geist Mono",monospace;letter-spacing:.14em;color:rgba(255,255,255,.55);font-style:normal}
-#dedQ{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:7vh max(6vw,22px) calc(env(safe-area-inset-bottom,0px) + 5vh);background:radial-gradient(90% 80% at 50% 50%,rgba(10,12,18,.8),rgba(4,5,9,.95));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#f6ecd2;text-align:center;animation:inkIn .7s cubic-bezier(.16,1,.3,1);overflow:auto}
-#dedQ[hidden]{display:none}
+#dedQ{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding:7vh max(6vw,22px) calc(env(safe-area-inset-bottom,0px) + 5vh);background:radial-gradient(90% 80% at 50% 50%,rgba(10,12,18,.8),rgba(4,5,9,.95));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#f6ecd2;text-align:center;animation:inkIn .7s cubic-bezier(.16,1,.3,1);overflow:auto}
+#dedQ[hidden]{display:none}#dedQ>:first-child{margin-top:auto}#dedQ>:last-child{margin-bottom:auto}
 #dedQ small{font:500 12px "Geist Mono",monospace;letter-spacing:.18em;color:#ffb38f;margin-bottom:10px}
 #dedQ h2{margin:0 0 6px;font:700 clamp(34px,5.4vw,58px)/1.02 Caveat,cursive;color:#fff;max-width:820px}
 #dedQ .how{font:500 13px Geist,Arial;color:rgba(246,236,210,.6);margin:0 0 18px}
+#dedQ .img{width:min(500px,100%);margin:-6px 0 10px}#dedQ .img svg{width:100%;height:auto;display:block}
 #dedQ .ns{display:flex;flex-direction:column;gap:4px;align-items:flex-start;width:min(600px,100%)}
 #dedQ .n{position:relative;border:0;background:none;color:#f6ecd2;font:500 clamp(22px,2.7vw,29px)/1.12 Caveat,cursive;text-align:left;padding:9px 18px 9px 40px;cursor:pointer;transform:rotate(var(--r));transition:transform .35s cubic-bezier(.16,1,.3,1),color .3s,opacity .3s;-webkit-tap-highlight-color:transparent}
 #dedQ .n::before{content:attr(data-k);position:absolute;left:8px;top:10px;font:500 12px "Geist Mono",monospace;color:#ffb38f;letter-spacing:.06em}
@@ -117,8 +118,8 @@ const CIRC = '<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path class="
 export function ask(def) {
   if (Q.on || solved(def.id)) return; Q.on = def; Q.wrong = 0; Q.win = false; CTRL.lock = true; H.vx = H.vz = 0; document.body.classList.add('dq'); qEl.classList.remove('win');
   const rot = [-1.2, .8, -.5, 1.1, -.9];
-  qEl.innerHTML = `<small>ÇIKARIM · ${(def.who || 'İç ses').toLocaleUpperCase('tr')}</small><h2>${def.q}</h2><p class="how">${def.how || 'Hangi not cevaplıyor? Birini daire içine al.'}</p>
-    <div class="ns">${def.opts.map((o, i) => `<button class="n" data-i="${i}" data-k="${String.fromCharCode(65 + i)}" style="--r:${rot[i % rot.length]}deg"><span>${o.t}</span>${CIRC}</button>`).join('')}</div>
+  qEl.innerHTML = `<small>ÇIKARIM · ${(def.who || 'İç ses').toLocaleUpperCase('tr')}</small><h2>${def.q}</h2><p class="how">${def.how || 'Hangi not cevaplıyor? Birini daire içine al.'}</p>${def.img ? `<div class="img">${def.img}</div>` : ''}
+    <div class="ns">${def.opts.map((o, i) => `<button class="n" data-i="${i}" data-k="${def.noKey ? '' : String.fromCharCode(65 + i)}" style="--r:${rot[i % rot.length]}deg"><span>${o.t}</span>${CIRC}</button>`).join('')}</div>
     <p class="ans"></p><div class="st">ÇÖZÜLDÜ</div><button class="go">Devam</button>`;
   qEl.hidden = false; qEl.querySelectorAll('.n').forEach(b => b.onclick = () => pickQ(+b.dataset.i, b));
   qEl.querySelector('.go').onclick = closeQ;
@@ -172,5 +173,55 @@ TICKS.push((dt) => {
     if (on && trailDone(id) && T.done) T.done();
   }
 });
+
+// ---------- su test kiti: çalkala → renk çıkar → tablodaki rengi bul ----------
+export const KIT_COL = ['#bfe3e6', '#b6c79a', '#a39a5e', '#86703f', '#5b3f24'];
+const KIT_TXT = ['temiz', 'hafif', 'bulanık', 'kirli', 'çok kirli'];
+const kitEl = document.createElement('div'); kitEl.id = 'dedKit'; kitEl.hidden = true; document.body.appendChild(kitEl);
+const kcss = document.createElement('style'); kcss.textContent = `
+#dedKit{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-start;overflow:auto;align-items:center;gap:6px;padding:6vh 24px calc(env(safe-area-inset-bottom,0px) + 4vh);background:radial-gradient(90% 80% at 50% 45%,rgba(10,14,20,.78),rgba(4,5,9,.95));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);color:#f6ecd2;text-align:center;animation:inkIn .6s cubic-bezier(.16,1,.3,1)}
+#dedKit[hidden]{display:none}#dedKit>:first-child{margin-top:auto}#dedKit>:last-child{margin-bottom:auto}
+#dedKit small{font:500 12px "Geist Mono",monospace;letter-spacing:.18em;color:#ffb38f}
+#dedKit h2{margin:2px 0 0;font:700 clamp(30px,4.6vw,48px)/1.02 Caveat,cursive;color:#fff}
+#dedKit .tube{width:120px;height:min(36vh,280px);margin:12px 0 6px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#dedKit .tube.sh{animation:kShake .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes kShake{20%{transform:rotate(-16deg) translateY(-6px)}45%{transform:rotate(13deg)}70%{transform:rotate(-8deg)}100%{transform:none}}
+#dedKit .tube .liq{transition:fill .5s}
+#dedKit .how{font:500 clamp(22px,2.8vw,28px)/1.15 Caveat,cursive;color:#ffd27a;min-height:1.2em;margin:0}
+#dedKit .sw{display:flex;gap:clamp(8px,2vw,16px);margin-top:12px;opacity:.25;pointer-events:none;transition:opacity .4s}
+#dedKit.rd .sw{opacity:1;pointer-events:auto}
+#dedKit .sw button{border:0;background:none;color:#f6ecd2;display:flex;flex-direction:column;align-items:center;gap:4px;font:500 20px/1 Caveat,cursive;cursor:pointer;padding:4px;-webkit-tap-highlight-color:transparent}
+#dedKit .sw i{display:block;width:clamp(42px,9vw,58px);height:clamp(42px,9vw,58px);border-radius:46% 54% 50% 50%/55% 45% 55% 45%;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+#dedKit .sw button:hover i{transform:scale(1.08) rotate(-4deg)}
+#dedKit .sw button.no{opacity:.3}#dedKit .sw button.hint i{animation:kHint 1.2s ease-in-out infinite}#dedKit .sw button.ok i{outline:3px solid #ff5b4a;outline-offset:4px}
+@keyframes kHint{50%{transform:scale(1.18)}}
+#dedKit .sw span{font:500 10px "Geist Mono",monospace;letter-spacing:.06em;color:rgba(246,236,210,.55)}`;
+document.head.appendChild(kcss);
+const KIT = { on: null, sh: 0, wrong: 0 };
+const tubeSvg = c => `<svg class="tube" viewBox="0 0 60 200"><path d="M14 6h32" stroke="#f6ecd2" stroke-width="5" stroke-linecap="round"/><path class="liq" d="M18 46 h24 v124 a12 12 0 0 1 -24 0z" fill="${c}"/><path d="M18 46 q6 -5 12 0 t12 0" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/><path d="M17 8 v162 a13 13 0 0 0 26 0 V8" fill="none" stroke="#f6ecd2" stroke-width="3.5"/><path d="M23 30 v120" stroke="rgba(255,255,255,.35)" stroke-width="3" stroke-linecap="round"/></svg>`;
+// def: { v: 1..5, title, onDone(v) }
+export function testKit(def) {
+  if (KIT.on) return; Object.assign(KIT, { on: def, sh: 0, wrong: 0 }); CTRL.lock = true; H.vx = H.vz = 0; document.body.classList.add('dq');
+  kitEl.classList.remove('rd');
+  kitEl.innerHTML = `<small>TEST KİTİ · ${def.title || 'NUMUNE'}</small><h2>Tüpü çalkala</h2>${tubeSvg('#e8eef0')}<p class="how">Tüpe 3 kez dokun (ya da E)</p><div class="sw">${KIT_COL.map((c, i) => `<button data-v="${i + 1}"><i style="background:${c}"></i>${i + 1}<span>${KIT_TXT[i]}</span></button>`).join('')}</div>`;
+  kitEl.hidden = false; kitEl.querySelector('.tube').onclick = shake;
+  kitEl.querySelectorAll('.sw button').forEach(b => b.onclick = () => pickKit(+b.dataset.v, b));
+  if (A) { A.splash && A.splash(); }
+}
+function shake() {
+  if (!KIT.on || KIT.sh >= 3) return; KIT.sh++; const t = kitEl.querySelector('.tube'); t.classList.remove('sh'); void t.getBoundingClientRect(); t.classList.add('sh');
+  const k = KIT.sh / 3, from = [232, 238, 240], to = KIT_COL[KIT.on.v - 1].match(/\w\w/g).map(h => parseInt(h, 16)), c = from.map((f, i) => Math.round(f + (to[i] - f) * k));
+  t.querySelector('.liq').setAttribute('fill', `rgb(${c})`); if (A) A.tone(500 + KIT.sh * 140, 0, .12, 'triangle', .06, 300);
+  if (KIT.sh >= 3) { kitEl.classList.add('rd'); kitEl.querySelector('h2').textContent = 'Hangi renge benziyor?'; kitEl.querySelector('.how').textContent = 'Tüpün rengini tablodakiyle eşleştir'; if (A) A.chime(2); }
+}
+function pickKit(v, b) {
+  const def = KIT.on; if (!def || KIT.sh < 3) return; const how = kitEl.querySelector('.how');
+  if (v === def.v) { b.classList.add('ok'); how.textContent = `${v}/5 · ${KIT_TXT[v - 1]}. Deftere yazdım.`; if (A) { A.chime(5); A.unlock(); }
+    setTimeout(() => { kitEl.hidden = true; KIT.on = null; CTRL.lock = false; document.body.classList.remove('dq'); def.onDone && def.onDone(v); }, 1300); return; }
+  KIT.wrong++; b.classList.add('no'); how.textContent = v < def.v ? 'Tüp bundan daha koyu. Tekrar bak.' : 'Tüp bundan daha açık. Tekrar bak.'; if (A) A.tone(220, 0, .18, 'triangle', .06, 180);
+  if (KIT.wrong >= 2) kitEl.querySelector(`.sw button[data-v="${def.v}"]`).classList.add('hint');
+}
+addEventListener('keydown', e => { if (KIT.on && (e.code === 'KeyE' || e.code === 'Space')) { e.preventDefault(); shake(); } });
+
 export function initDedektif(api) { A = api; }
-if (/[?&]dbg/.test(location.search)) window.__ded = { DED, CLUES, TRAILS, inspect, ask, finishInspect, closeQ, pickQ, Q, INS };
+if (/[?&]dbg/.test(location.search)) window.__ded = { DED, CLUES, TRAILS, inspect, ask, finishInspect, closeQ, pickQ, Q, INS, KIT, testKit };

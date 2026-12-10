@@ -1,9 +1,12 @@
 // Vakalar: her günün dedektif bulmacası (dedektif.js araçlarıyla). days.js her gün önce PRE[gün]() hedefini sorar;
 // null dönünce Necati'nin defter sayfası çıkar ve günün asıl işi (temizlik) başlar. Bulmacayı çözmek = kaynağı bulmak.
 import * as THREE from '../js/three.module.min.js';
-import { H, TICKS, tm } from './k.js';
+import { H, TICKS, tm, scene } from './k.js';
+import { HOOKS } from './minigames.js';
+import { hasPage, addEvidence } from './dava.js';
+import { SRC } from './korfez.js';
 import { CLOCK } from './tod.js';
-import { clue, ask, trail, trailGoal, trailDone, hasNote, solved, noteCount, dedBusy } from './dedektif.js';
+import { clue, ask, trail, trailGoal, trailDone, hasNote, solved, noteCount, dedBusy, testKit, DED, KIT_COL } from './dedektif.js';
 
 let A = null;
 const sayOpen = () => { const s = document.getElementById('say'); return s && !s.hidden; };
@@ -47,6 +50,55 @@ const Q1 = { id: 'd1-q', who: 'İç ses', q: 'Necati Amca kaçırıldı mı, yok
 let t1said = 0;
 T1.done = () => { if (t1said) return; t1said = 1; A && A.talk('İç ses', ['İzler burada bitiyor... Dün gece minibüsün durduğu yer!', 'Necati Amca da buradaymış. Yerde bir kâğıt var!']); };
 
+
+// =====================================================================
+// 2. GÜN · Balıkçı Hüsnü · "Suyun rengi": Necati'nin tebeşir X'lerinden numune → test kiti → haritada kaynağı bul
+// =====================================================================
+const S2 = [{ x: -42.7, z: -112, v: 2 }, { x: -42.7, z: -132, v: 3 }, { x: -42.7, z: -152, v: 5 }, { x: -42.7, z: -172, v: 3 }];
+DED.samp = DED.samp || {}; const sampN = () => Object.keys(DED.samp).length;
+const chalk = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 11; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(22, 26); g.lineTo(104, 100); g.moveTo(100, 22); g.lineTo(28, 106); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(30, 34); g.lineTo(96, 96); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const XM = S2.map(p => { const o = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: chalk, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); o.position.set(p.x + 1.1, .04, p.z); o.visible = false; scene.add(o); return o; });
+const d2work = () => CLOCK.day === 2 && met(2) && hasPage(2);
+const TUBE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v14a2 2 0 0 0 4 0V3"/><path d="M10 12h4"/></svg>';
+HOOKS.unshift(() => {
+  if (!A || !d2work() || dedBusy()) return null;
+  for (let i = 0; i < S2.length; i++) if (DED.samp[i] === undefined && Math.hypot(H.x - S2[i].x - .9, H.z - S2[i].z) < 2.8) return ['samp', TUBE, 'NUMUNE AL', () => {
+    A.splash(); testKit({ v: S2[i].v, title: `${i + 1}. TEBEŞİR İŞARETİ`, onDone: v => { DED.samp[i] = v; localStorage.setItem('km-ded', JSON.stringify(DED)); A.float(`Numune ${sampN()}/4 · ${v}/5`, H.x, 2.6, H.z, 'big'); A.burstAt(H.x, 1.2, H.z, 16);
+      addEvidence('samp2-' + i, 'NUMUNE', `${i + 1}. işaret`, `Test kiti: ${v}/5.`); } }); }];
+  return null;
+});
+const mapSvg = () => { const v = i => DED.samp[i] ?? '?', y = [222, 172, 120, 70]; // 0 = Konak tarafı (altta)
+  return `<svg viewBox="0 0 520 300" font-family="Caveat,cursive"><defs><pattern id="hx" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0v10" stroke="rgba(143,200,220,.35)" stroke-width="3"/></pattern></defs>
+    <path d="M0 0 H150 C 158 60, 146 140, 154 200 S 150 280, 156 300 H0z" fill="url(#hx)"/><path d="M150 0 C 158 60, 146 140, 154 200 S 150 280, 156 300" fill="none" stroke="#f6ecd2" stroke-width="3"/>
+    <text x="40" y="150" fill="rgba(143,200,220,.9)" font-size="30">körfez</text><text x="300" y="290" fill="rgba(246,236,210,.5)" font-size="22">Alsancak</text>
+    <path d="M168 18 V285" stroke="rgba(246,236,210,.4)" stroke-width="2" stroke-dasharray="6 7"/><text x="176" y="36" fill="rgba(246,236,210,.55)" font-size="20">Kordon</text>
+    <text x="40" y="292" fill="#ffb38f" font-size="20">↓ Konak</text><text x="40" y="22" fill="#ffb38f" font-size="20">↑ Pasaport</text>
+    ${y.map((yy, i) => `<g><path d="M146 ${yy - 9} l18 18 M164 ${yy - 9} l-18 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="118" cy="${yy}" r="14" fill="${KIT_COL[(DED.samp[i] || 1) - 1]}" stroke="#f6ecd2" stroke-width="2"/><text x="96" y="${yy + 8}" text-anchor="end" fill="#fff" font-size="26">${v(i)}</text></g>`).join('')}
+    <g fill="none" stroke="#ff9a76" stroke-width="3"><path d="M175 40 H330"/><path d="M175 120 H330"/><path d="M175 262 H330"/></g>
+    ${[['A', 40], ['B', 120], ['C', 262]].map(([k, yy]) => `<circle cx="352" cy="${yy}" r="17" fill="none" stroke="#ff9a76" stroke-width="3"/><text x="352" y="${yy + 9}" text-anchor="middle" fill="#ffd27a" font-size="28">${k}</text>`).join('')}
+    <text x="380" y="46" fill="rgba(246,236,210,.75)" font-size="21">iskele ızgarası</text><text x="380" y="126" fill="rgba(246,236,210,.75)" font-size="21">sokak ızgarası</text><text x="380" y="268" fill="rgba(246,236,210,.75)" font-size="21">çarşı kanalı</text></svg>`; };
+const Q2 = () => ({ id: 'd2-q', noKey: 1, who: 'Balıkçı Hüsnü', q: 'Pis su denize hangi borudan karışıyor?', how: 'Numuneler haritada. Kaynağa yaklaştıkça su koyulaşır.', img: mapSvg(),
+  opts: [
+    { t: 'A · Pasaport\'a inen iskele ızgarası', r: 'İskeleye yakın numune 3/5, daha açık. Kir oradan gelseydi en koyu orası olurdu.' },
+    { t: 'B · Kordon\'a dik inen sokak ızgarası', ok: 1 },
+    { t: 'C · Konak\'a giden çarşı kanalı', r: 'Konak tarafındaki numune 2/5, en açığı o. Kaynak orada olamaz.' },
+  ],
+  win: 'En koyu numune (5/5) tam B\'nin karşısında, iki yanı daha açık. Kir o sokak ızgarasından denize iniyor!',
+  hint: 'En koyu numune hangi borunun tam karşısında?',
+  ev: ['Kaynak: sokak ızgarası', 'Numuneler 2-3-5-3: en koyusu sokak ızgarasının karşısında.'],
+  done: () => A && A.talk('Balıkçı Hüsnü', ['Helal olsun evlat, gözün keskinmiş!', 'Git o ızgarayı bul. Belediyeye haber verince kapatırlar.'], hostAt2) });
+const hostAt2 = () => (Math.hypot(H.x + 41.2, H.z + 183) < 14 ? { x: -41.2, z: -183, y: 2.4 } : null);
+export const WORK = {
+  2: () => {
+    const n = sampN(); if (n < S2.length) { let b = null, bd = 1e9; S2.forEach((p, i) => { if (DED.samp[i] !== undefined) return; const d = Math.hypot(H.x - p.x, H.z - p.z); if (d < bd) { bd = d; b = p; } });
+      return { x: b.x + .9, z: b.z, txt: `Tebeşir X'lerinden numune al · ${n}/4`, k: 'samp' }; }
+    if (!solved('d2-q')) return { x: H.x, z: H.z, txt: 'Düşün: kir nereden geliyor?', k: 'think', noArrow: true };
+    const k = SRC.find(s => s.id === 'kordon'); return k && !k.done ? { x: k.x, z: k.z, txt: 'Haritadaki sokak ızgarasını bul ve kapat', k: 'area', area: 16 } : null;
+  },
+};
+
 export const PRE = {
   1: () => {
     const n = noteCount(D1); if (n < D1.length) return { x: -41.6, z: -74, txt: `Teknenin çevresini incele · ${n}/${D1.length} ipucu`, k: 'area', area: 9 };
@@ -58,8 +110,10 @@ export const PRE = {
 // otomatik soru: bütün notlar toplanınca, konuşma bitince
 let qWait = 0;
 TICKS.push(dt => {
+  const w2 = !!A && d2work(); XM.forEach((o, i) => { o.visible = w2; });
   if (!A || dedBusy() || CLOCK.day < 1) return;
   if (CLOCK.day === 1 && met(1) && noteCount(D1) === D1.length && !solved('d1-q')) { if (sayOpen()) { qWait = 0; return; } qWait += dt; if (qWait > .6) { qWait = 0; ask(Q1); } }
+  if (d2work() && sampN() === S2.length && !solved('d2-q')) { if (sayOpen()) { qWait = 0; return; } qWait += dt; if (qWait > .8) { qWait = 0; ask(Q2()); } }
 });
 export function initVaka(api) { A = api; }
-if (/[?&]dbg/.test(location.search)) window.__vaka = { PRE, Q1, T1 };
+if (/[?&]dbg/.test(location.search)) window.__vaka = { PRE, WORK, Q1, T1, S2, Q2 };

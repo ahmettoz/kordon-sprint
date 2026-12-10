@@ -9,7 +9,7 @@ import { HOME, onNewDay } from './home.js';
 import { addCar } from './cars.js';
 import { addEvidence, hasPage, showPageFor, PAGES } from './dava.js';
 import { KZ, SRC, addClean, clustersDone, clusterGoal } from './korfez.js';
-import { PRE } from './vaka.js';
+import { PRE, WORK } from './vaka.js';
 
 let A = null;
 const LS = k => 'km-d-' + k;
@@ -87,7 +87,7 @@ const DAYS = {
     goal: () => clustersDone() < 2 ? clusterGoal(`Ölü balık ve çöp adasına ağ at · ${clustersDone()}/2`) : null,
     end: ['Balıklar boğulmuş gibi... Necati bir şeyin peşindeydi.', 'Akşam oluyor. Kordon\'da bir yürü, kulağını aç. Sonra evine git, uyu.'] },
   2: { who: 'Balıkçı Hüsnü', intro: ['Necati benim en eski dostumdur. Bana "suyun rengi borunun önünde değişiyor" demişti.', 'Al şu tüpleri. Rıhtımdan numune al, en kirli yeri bulalım.'],
-    goal: () => { const l = SAMP.map((p, i) => ({ ...p, i })).filter(p => !st.samp.includes(p.i)); if (l.length) { const p = near(l); return { x: p.x, z: p.z, txt: `Su numunesi al · ${3 - l.length}/3` }; } const k = SRC.find(s => s.id === 'kordon'); return k && !k.done ? { x: k.x, z: k.z, txt: 'En kirli yer: boruyu kapat', k: 'src' } : null; },
+    goal: () => WORK[2](),
     end: ['Numuneler konuşuyor: kir o borudan geliyordu.', 'Su biraz açıldı mı ne? Neyse, akşam rıhtımda çay içeriz.'] },
   3: { who: 'Mühendis Selin', intro: ['Necati Amca geçen hafta bana geldi, ızgaraları sordu.', 'Alsancak\'ta bazı binalar pis suyu yağmur ızgarasına bağlamış. Fotoğrafla, raporla, kapattıralım.'],
     goal: () => { const l = smallSrc().filter(s => !s.done && s.id !== 'kordon'); return l.length ? (s => ({ x: s.x, z: s.z, txt: `Kanıtla ve kapat: ${s.t} · ${3 - l.length}/3` }))(near(l)) : null; },
@@ -107,16 +107,6 @@ const DAYS = {
     goal: () => KZ.clean < 1 ? { x: -41.5, z: -120, txt: 'Kordon\'a gel: herkes seni bekliyor', k: 'final' } : null,
     end: ['Fark ettin mi evlat? Dava dediğin buymuş: körfezi sen temizledin.', 'Hadi, atla!'] },
 };
-// 2. gün su numunesi noktaları (son nokta boru önü, en kirli)
-const SAMP = [{ x: -42.4, z: -120, c: 0x9a9a6a, n: 'Bulanık, hafif koku' }, { x: -42.4, z: -165, c: 0x8a7a4a, n: 'Daha koyu, köpüklü' }, { x: 17, z: -150, c: 0x5a3e22, n: 'Koyu kahverengi! Kaynak burada' }];
-const TUBE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v14a2 2 0 0 0 4 0V3"/><path d="M10 12h4"/></svg>';
-HOOKS.unshift(() => {
-  if (!A || CLOCK.day !== 2 || !st.met[2] || !hasPage(2)) return null;
-  for (let i = 0; i < SAMP.length; i++) if (!st.samp.includes(i) && Math.hypot(H.x - SAMP[i].x, H.z - SAMP[i].z) < 3) return ['samp', TUBE, 'NUMUNE AL', () => {
-    st.samp.push(i); save(); const S = SAMP[i]; A.splash(); A.chime(st.samp.length + 1); A.burstAt(H.x, 1.2, H.z, 16); A.float(`Numune ${st.samp.length}/3: ${S.n}`, H.x, 2.8, H.z, 'big');
-    addEvidence('samp-' + i, 'NUMUNE', `Su numunesi ${i + 1}`, S.n + '.'); }];
-  return null;
-});
 const day = () => Math.min(CLOCK.day, 8);
 // günün bulmacası (vaka.js): çözülene kadar defter sayfası çıkmaz
 const preGoal = () => (PRE[day()] && st.met[day()] && !hasPage(day()) ? PRE[day()]() : null);
