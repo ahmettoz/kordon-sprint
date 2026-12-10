@@ -444,6 +444,11 @@ function heroAnim(dt, t) {
     P.aRx = lerp(lerp(P.aRx, .5, wind), -1.65, hit); P.eR = lerp(lerp(P.eR, 1.7, wind), .1, hit); P.aRz = lerp(P.aRz, .1, hit);
     P.aLx = lerp(P.aLx, -1.0, Math.max(wind, hit)); P.eL = lerp(P.eL, 1.8, Math.max(wind, hit));
     P.ry += .3 * wind - .45 * hit; P.rx += .14 * hit - .05 * wind; P.sq -= .05 * wind; P.lLx += -.35 * hit; P.kR += .3 * hit; P.brow -= .6 * Math.max(wind, hit); }
+  // mod geçişi (otur/kalk, bisiklete bin/in, dans, olta...): önceki pozdan yumuşak geçiş, ani zıplama yok
+  const key = CTRL.bike ? 'b' : CTRL.sit ? 's' : CTRL.dance ? 'd' : CTRL.pose || '';
+  if (key !== HA.key) { if (HA.key !== undefined) { HA.snap = Object.assign(HA.snap || {}, HA.last); HA.tr = 1; HA.trd = key === 's' || HA.key === 's' ? .5 : .32; } HA.key = key; }
+  if (HA.tr > 0 && HA.snap) { HA.tr = Math.max(0, HA.tr - dt / HA.trd); const u = 1 - HA.tr, k = u * u * (3 - 2 * u); for (const f in P) P[f] = lerp(HA.snap[f], P[f], k); }
+  HA.last = Object.assign(HA.last || {}, P);
   applyRig(hero, P);
 }
 // kamera: arkadan yumuşak takip, sürüklenince serbest
@@ -514,20 +519,20 @@ let onStart = () => {};
 
 // ---------- döngü ----------
 const clock = new THREE.Clock(); const TICKS = [], VIS = []; // VIS: menüde de çalışan görsel tikler
+let FREEZE = false, simOff = 0; // dbg: kareyi dondurup elle adımla (pürüzsüz video kaydı için)
+function update(dt, t) { skyTick(); if (playing) { heroTick(dt, t); camTick(dt); TICKS.forEach(f => f(dt, t)); } else introCam(dt); VIS.forEach(f => f(dt, t)); }
 function loop() {
-  skyTick();
-  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
-  if (playing) { heroTick(dt, t); camTick(dt); TICKS.forEach(f => f(dt, t)); } else introCam(dt);
-  VIS.forEach(f => f(dt, t));
-  composer.render(dt);
+  const d = clock.getDelta();
+  if (!FREEZE) { const dt = Math.min(d, .05); update(dt, clock.elapsedTime + simOff); composer.render(dt); } else simOff -= d;
   requestAnimationFrame(loop);
 }
+function dbgStep(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) { simOff += dt; update(dt, clock.elapsedTime + simOff); } composer.render(dt); }
 // yükleme sayacı 0→100
 { let n = 0; const el = $('lpct'); const iv = setInterval(() => { n = Math.min(100, n + 7 + Math.floor(Math.random() * 9)); el.textContent = String(n).padStart(3, '0'); if (n >= 100) { clearInterval(iv); setTimeout(() => $('load').classList.add('out'), 200); } }, 40); }
 loop();
 
 export { ZONES, building, palm, mergeStatic, keys, inkHull, inflate, INK_M, PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, VIS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
-if (DBG) window.__k = { CTRL, hero, H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render, R: renderer, scene };
+if (DBG) window.__k = { freeze: v => { FREEZE = v; }, step: dbgStep, CTRL, hero, H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render, R: renderer, scene };
 export function setOnStart(f) { onStart = f; }
 export function setCamYaw(y) { camYaw = y; camInit = false; }
 export function camYawNow() { return camYaw; }

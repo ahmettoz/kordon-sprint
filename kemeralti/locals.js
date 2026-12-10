@@ -1,7 +1,8 @@
 // Mahallenin insanları: yanına gidince sıcak bir laf atarlar (görev yok). Bir de peşine takılan sokak kedileri.
 import * as THREE from '../js/three.module.min.js';
-import { scene, camera, tm, H, TICKS, SOLIDS, mergeStatic, inkHull, rnd } from './k.js';
+import { scene, camera, tm, H, TICKS, SOLIDS, mergeStatic, inkHull, rnd , CTRL } from './k.js';
 import { STORY } from './story.js';
+import { newAnim, newPose, stepPose, applyRig, react, talkingAt } from './anim.js';
 
 let A = null;
 const PEOPLE = [
@@ -40,6 +41,7 @@ const CATS = [[4, 20], [-30, -40], [30, -150], [176, -230], [-20, -300]].map(([x
 function meow() { if (A) { A.tone(700, 0, .28, 'triangle', .05, 1100); A.tone(1050, .2, .3, 'triangle', .04, 600); } }
 TICKS.push((dt, t) => {
   if (!A) return;
+  for (const P of PEOPLE) if (P.rig) liveLocal(P, dt, t); // canlı: mesleğine göre uğraş + bakış + konuşma jesti (rig gelince)
   for (const P of PEOPLE) { P.cool -= dt; const d = Math.hypot(H.x - P.x, H.z - P.z); P.b.visible = P.cool <= 0 && d < 30; P.b.position.y = 2.45 + Math.sin(t * 2 + P.x) * .06; P.b.lookAt(camera.position);
     if (P.cool <= 0 && d < 3.2 && !STORY.on) { P.cool = 25; A.talk(P.ad, [P.l[P.i++ % P.l.length]], { x: P.x, z: P.z, y: 2.3 }); A.chime(1); } }
   for (const C of CATS) { const d = Math.hypot(H.x - C.x, H.z - C.z); C.t -= dt; C.tail.rotation.z = Math.sin(t * 3 + C.hx) * .4;
@@ -51,5 +53,16 @@ TICKS.push((dt, t) => {
     if (L > .3) { const s = Math.min(L, sp * dt); C.x += dx / L * s; C.z += dz / L * s; C.h = Math.atan2(dx, dz); }
     C.G.position.set(C.x, Math.abs(Math.sin(t * 9)) * .03 * (L > .3 ? 1 : 0), C.z); C.G.rotation.y = C.h; }
 });
+// her yerlinin sürekli uğraşı: gevrekçi bağırır, çaycı tepsi taşır, kapıcı süpürür, öğrenci telefona bakar...
+const ACT = { 'Gevrekçi Recep': 'call', 'Çaycı Murat': 'tray', 'Balıkçı Necati': 'fish', 'Kapıcı Saniye': 'sweep', 'Martı Kaptan': 'back', 'Öğrenci Ece': 'phone', 'Kedici Halil': 'feed' };
+const OLD = { 'Balıkçı Necati': 1, 'Martı Kaptan': 1, 'Kedici Halil': 1 };
+function liveLocal(P, dt, t) {
+  const d = Math.hypot(H.x - P.x, H.z - P.z); if (d > 60) return; // uzaktakiler donar (ucuz)
+  if (!P.A) { P.A = newAnim(OLD[P.ad] ? 'old' : P.ad === 'Öğrenci Ece' ? 'young' : 'adult', 900 + P.x * 7); P.Q = newPose(); P.wv = 0; }
+  const tk = talkingAt(P.x, P.z, 1.6), near = d < 6 && !CTRL.car;
+  if (near && !P.seen) { P.seen = 1; react(P.A, d < 4 ? 'wave' : 'nod'); } if (d > 12) P.seen = 0;
+  const look = near ? Math.atan2(H.x - P.x, H.z - P.z) - P.ry : null;
+  applyRig(P.rig, stepPose(P.A, P.Q, dt, t, { v: 0, talk: !!tk, mouth: tk === 2, act: near && !tk && P.ad === 'Öğrenci Ece' ? null : ACT[P.ad], lookYaw: look === null ? null : Math.atan2(Math.sin(look), Math.cos(look)) }));
+}
 export function initLocals(api) { A = api; }
 if (location.search.includes('dbg')) window.__loc = { PEOPLE, CATS };

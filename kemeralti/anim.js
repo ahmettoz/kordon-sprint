@@ -42,7 +42,7 @@ export function newAnim(kind = 'adult', seed) {
 
 // ---------- tek seferlik tepkiler ----------
 // kind: wave, surprise, point, shrug, nod, shake, cheer, think, laugh, stretch, watch, scratch, phone, tap, lookback, sip, toast
-const DUR = { wave: 1.8, surprise: 1.0, point: 1.8, shrug: 1.3, nod: 1.1, shake: 1.2, cheer: 1.6, think: 2.6, laugh: 1.6, stretch: 2.4, watch: 1.8, scratch: 1.8, phone: 4.5, tap: 2.2, lookback: 2.0, sip: 2.2, toast: 1.4, stumble: .7 };
+const DUR = { feed: 5, wave: 1.8, surprise: 1.0, point: 1.8, shrug: 1.3, nod: 1.1, shake: 1.2, cheer: 1.6, think: 2.6, laugh: 1.6, stretch: 2.4, watch: 1.8, scratch: 1.8, phone: 4.5, tap: 2.2, lookback: 2.0, sip: 2.2, toast: 1.4, stumble: .7 };
 export function react(S, kind, o = {}) {
   if (S.react && S.react.pri > (o.pri || 0) && S.react.u < .8) return false;
   S.react = { kind, t: 0, dur: o.dur || DUR[kind] || 1.5, yaw: o.yaw || 0, pri: o.pri || 0, u: 0 }; return true;
@@ -141,11 +141,26 @@ export function stepPose(S, P, dt, t, I) {
   }
   if (I.mouth) P.mouth = Math.abs(Math.sin(t * 11.3) * Math.sin(t * 6.7 + 1)) * .9 + .1;
   if (I.listen && !I.talk) { P.hx += Math.max(0, Math.sin(t * 2.2 + 1)) * .09; } // dinlerken başını sallar
+  // ---- sürekli uğraş (meslek) katmanı: süpürme, tepsi, telefon, olta, yem, gitar, bağırarak satış ----
+  S.actW = ease(S.actW || 0, I.act && !(S.talkW > .5) ? 1 : 0, 4, dt); if (I.act) S.act = I.act;
+  if (S.actW > .01 && S.act) actPose(S.act, t + (S.r % 100) * .1, P, S.actW);
   // ---- tepki katmanı ----
   if (S.react) { const r = S.react; r.t += dt; const u = r.t / r.dur; r.u = u; if (u >= 1) S.react = null; else reactPose(r, u, t, P, env(u, r.kind === 'surprise' || r.kind === 'stumble' ? .08 : .15)); }
   return P;
 }
 const mix = (P, k, v, w) => { P[k] += (v - P[k]) * w; };
+function actPose(k, t, P, w) {
+  switch (k) {
+    case 'sweep': { const s = Math.sin(t * 2.6); P.rx += .2 * w; P.ry += s * .25 * w; mix(P, 'aRx', -.75, w); mix(P, 'aRz', -.15 + s * .2, w); mix(P, 'eR', .5, w); mix(P, 'aLx', -1.0, w); mix(P, 'aLz', -.25 + s * .15, w); mix(P, 'eL', .9, w); P.hx += .25 * w; break; }
+    case 'tray': mix(P, 'aRx', -.85, w); mix(P, 'aRz', .1, w); mix(P, 'eR', 1.45, w); break; // tepsi/çay taşır
+    case 'phone': mix(P, 'aRx', -1.05, w); mix(P, 'aRz', -.28, w); mix(P, 'eR', 1.75, w); mix(P, 'aLx', -.95, w); mix(P, 'aLz', -.3, w); mix(P, 'eL', 1.7, w); P.hx += .4 * w; P.hy *= 1 - w * .7; if (Math.sin(t * .7) > .93) P.brow += .6 * w; break;
+    case 'fish': { const j = Math.max(0, Math.sin(t * .9)) * .05; mix(P, 'aRx', -1.0 - j, w); mix(P, 'aRz', -.1, w); mix(P, 'eR', .9, w); mix(P, 'aLx', -.85, w); mix(P, 'aLz', -.2, w); mix(P, 'eL', 1.1, w); P.hx += .12 * w; break; }
+    case 'feed': { const k = Math.max(0, Math.sin(t * 3.2)); P.rx += .3 * w; P.hx += .35 * w; mix(P, 'aRx', -.5 - k * .45, w); mix(P, 'aRz', .15, w); mix(P, 'eR', .4 + k * .2, w); mix(P, 'aLx', -.65, w); mix(P, 'eL', 1.4, w); break; }
+    case 'guitar': { const k = Math.sin(t * 9); mix(P, 'aRx', -.75, w); mix(P, 'aRz', -.35 + k * .12, w); mix(P, 'eR', 1.55, w); mix(P, 'aLx', -.95, w); mix(P, 'aLz', .5, w); mix(P, 'eL', 1.1, w); P.hz += Math.sin(t * 1.5) * .12 * w; P.hx += .1 * w; P.y += Math.abs(Math.sin(t * 3)) * .015 * w; break; }
+    case 'call': { const c = Math.max(0, Math.sin(t * .8)), k = sstep(.55, .85, c) * w; mix(P, 'aRx', -1.5, k); mix(P, 'aRz', -.35, k); mix(P, 'eR', 2.3, k); P.hx -= .25 * k; P.rx -= .08 * k; P.mouth = Math.max(P.mouth, .85 * k); P.brow += .6 * k; break; } // eli ağızda "Gevreeek!"
+    case 'back': mix(P, 'aLx', .4, w); mix(P, 'aRx', .4, w); mix(P, 'aLz', -.04, w); mix(P, 'aRz', -.04, w); mix(P, 'eL', .3, w); mix(P, 'eR', .3, w); break;
+  }
+}
 function reactPose(r, u, t, P, w) {
   switch (r.kind) {
     case 'wave': mix(P, 'aRx', -2.75, w); mix(P, 'aRz', .45 + Math.sin(t * 12) * .32, w); mix(P, 'eR', .5 + Math.sin(t * 12) * .35, w); P.hz += .12 * w; P.brow += .5 * w; P.mouth = Math.max(P.mouth, .5 * w); break;
@@ -165,6 +180,7 @@ function reactPose(r, u, t, P, w) {
     case 'tap': { P.lRx += -.12 * w; P.kR += (.1 + Math.max(0, Math.sin(t * 13)) * .25) * w; P.rz += .03 * w; break; }
     case 'lookback': P.hy += Math.sin(Math.min(1, u * 1.3) * Math.PI) * 1.1 * w; P.ry += Math.sin(Math.min(1, u * 1.3) * Math.PI) * .25 * w; break;
     case 'sip': { const k = Math.sin(Math.min(1, u * 1.25) * Math.PI); mix(P, 'aRx', -1.35, k * w); mix(P, 'aRz', -.28, k * w); mix(P, 'eR', 2.25, k * w); P.hx += -.12 * k * w; P.eye = 1 - .35 * k * w; break; }
+    case 'feed': { const k = Math.max(0, Math.sin(t * 4.5)); P.rx += .22 * w; P.hx += .3 * w; mix(P, 'aRx', -.55 - k * .55, w); mix(P, 'aRz', .18, w); mix(P, 'eR', .45 + k * .3, w); mix(P, 'aLx', -.7, w); mix(P, 'aLz', -.15, w); mix(P, 'eL', 1.5, w); break; } // güvercine yem atar (avuçtan)
     case 'toast': mix(P, 'aRx', -2.2, w); mix(P, 'aRz', .1, w); mix(P, 'eR', .6, w); P.mouth = Math.max(P.mouth, .7 * w); P.brow += .5 * w; break;
   }
 }
