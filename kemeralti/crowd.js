@@ -159,8 +159,53 @@ function groupTick(g, dt) {
   if (prev >= 0) for (const q of g.m) if (q !== g.m[g.spk]) { const k = r2(); if (k < .22) react(q.A, 'laugh'); else if (k < .45) react(q.A, 'nod'); }
   if (g.act === 'tavla') { g.turn = 1 - g.turn; g.game -= 1; if (g.game <= 0) { g.game = 25 + r2() * 30; const w = g.m[Math.floor(r2() * g.m.length)]; react(w.A, 'cheer', { pri: 2 }); for (const q of g.m) if (q !== w) react(q.A, 'shake', { pri: 2 }); } }
 }
+// oturuş pozu (k: 1 oturuyor, 0 ayakta); kalkarken/otururken öne eğilir
+function seatPose(p, A, k, talk) {
+  const S = p.seat, gr = !!S.ground, L = (a, b) => a + (b - a) * k, lx = gr ? -1.5 : -1.12, lz = gr ? .16 : .1;
+  A.lLx = L(A.lLx, lx); A.lRx = L(A.lRx, lx); A.lLz = L(A.lLz, lz); A.lRz = L(A.lRz, lz); A.kL = L(A.kL, 0); A.kR = L(A.kR, 0);
+  A.y = L(A.y, 0); A.x = L(A.x, 0); A.rz *= 1 - .7 * k; A.rx = L(A.rx, A.rx * .5 + (talk ? .08 : .02)) + .42 * Math.sin(Math.PI * k) * (k < 1 ? 1 : 0);
+  if (k < 1) { const u = Math.sin(Math.PI * k); A.aLx = L(A.aLx, -.35) - .3 * u; A.aRx = L(A.aRx, -.35) - .3 * u; A.eL += .4 * u; A.eR += .4 * u; } // dizlerden destek alır
+}
+// çay bahçesinde gelip giden insanlar: kalkar (veda), masalardan uzak bir yoldan gider, bir süre sonra döner ve oturur
+function tableC(g) { if (g.cx === undefined) { const S = g.m[0].seat; g.cx = S.x + Math.sin(S.h) * .95; g.cz = S.z + Math.cos(S.h) * .95; } }
+function planRoute(p) {
+  const S = p.seat, g = p.G, ax = S.x - Math.sin(S.h) * .6, az = S.z - Math.cos(S.h) * .6, a0 = Math.atan2(ax - g.cx, az - g.cz);
+  const others = []; for (const k in GROUPS) { const q = GROUPS[k]; if (q !== g && q.cx !== undefined) others.push(q); }
+  for (let j = 0; j < 13; j++) { const a = a0 + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * .38, ux = Math.sin(a), uz = Math.cos(a); let ok = true;
+    for (let d = .6; d <= 10 && ok; d += .7) { const x = ax + ux * d, z = az + uz * d; if (!walkable(x, z, .35) || Math.hypot(x - g.cx, z - g.cz) < 1.25) ok = false; for (const q of others) if (ok && Math.hypot(x - q.cx, z - q.cz) < 1.6) ok = false; }
+    if (ok) return { ax, az, xx: ax + ux * 10, zz: az + uz * 10 }; }
+  return null;
+}
+function seatMove(p, i, dt, t) {
+  const S = p.seat, R = p.route, sy = S.y - HIP * p.s, turnTo = (th, r) => { p.h += wrap(th - p.h) * Math.min(1, dt * r); };
+  if (p.st === 'bye') { p.k = 1; if ((p.stT -= dt) <= 0) { p.st = 'up'; } }
+  else if (p.st === 'up') { p.k = Math.max(0, p.k - dt / .75); if (p.k <= 0) { p.st = 'go'; p.x = R.ax; p.z = R.az; p.lx = p.x; p.lz = p.z; } }
+  else if (p.st === 'down') { turnTo(S.h, 7); p.k = Math.min(1, p.k + dt / .75); if (p.k >= 1) { p.st = 'sit'; p.h = S.h; p.stayT = 45 + r2() * 120; p.G.m.push(p); p.G.spk = -1; react(p.A, 'nod'); } }
+  else if (p.st === 'go' || p.st === 'come') {
+    const tx = p.st === 'go' ? R.xx : R.ax, tz = p.st === 'go' ? R.zz : R.az, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), sp = 1.15 * Math.min(1, d / .5 + .25);
+    turnTo(Math.atan2(dx, dz), 6); const st = Math.min(d, sp * dt); p.x += Math.sin(p.h) * st; p.z += Math.cos(p.h) * st;
+    animate(p, i, dt, t);
+    if (d < .08) { if (p.st === 'go') { p.st = 'away'; p.stT = 25 + r2() * 50; hide(i); } else { p.st = 'down'; p.k = 0; p.x = R.ax; p.z = R.az; } }
+    return;
+  }
+  else if (p.st === 'away') { hide(i); p.stT -= dt; if (p.stT <= 0 && Math.hypot(H.x - R.xx, H.z - R.zz) > 30 && Math.hypot(H.x - S.x, H.z - S.z) > 14) { p.st = 'come'; p.x = p.lx = R.xx; p.z = p.lz = R.zz; p.h = p.lh = Math.atan2(R.ax - R.xx, R.az - R.zz); } return; }
+  // kalkış / oturuş: stepPose (ayakta) + oturuş pozu k kadar; konum tabureden arka noktaya
+  const A = stepPose(p.A, p.Q, dt, t, { v: 0, mode: p.k > .5 ? 'sit' : 'walk', still: true, talk: false, listen: false, lookYaw: null });
+  seatPose(p, A, p.k, false);
+  const k = p.k, e = k * k * (3 - 2 * k), x = R.ax + (S.x - R.ax) * e, z = R.az + (S.z - R.az) * e;
+  instPose(i, p, A, x, sy * e, z, p.st === 'bye' || p.st === 'up' && k > .5 ? S.h : p.h);
+  if (p.st === 'up' && k <= .5) turnTo(Math.atan2(R.xx - R.ax, R.zz - R.az), 5);
+}
+function leaveSeat(p) {
+  const g = p.G; tableC(g); for (const k in GROUPS) if (GROUPS[k].m.length && !GROUPS[k].m[0].seat.ground) tableC(GROUPS[k]);
+  const R = p.route || planRoute(p); if (!R) { p.stayT = 60 + r2() * 60; return; }
+  p.route = R; g.m.splice(g.m.indexOf(p), 1); g.spk = -1; g.t = .6;
+  p.st = 'bye'; p.stT = 1.1; p.k = 1; p.h = p.seat.h; react(p.A, 'wave', { dur: 1.3, pri: 1 }); const o = g.m[Math.floor(r2() * g.m.length)]; if (o) react(o.A, 'wave', { dur: 1.3 });
+}
 function seatTick(p, i, dt, t) {
+  if (p.st && p.st !== 'sit') { seatMove(p, i, dt, t); return; }
   const S = p.seat, g = p.G, me = g.m.indexOf(p), spk = g.spk >= 0 ? g.m[g.spk] : null;
+  if (S.act === 'tea' && g.m.length > 1) { if (p.stayT === undefined) p.stayT = 20 + r2() * 140; if ((p.stayT -= dt) <= 0 && spk !== p && !p.A.react) { leaveSeat(p); if (p.st === 'bye') { seatMove(p, i, dt, t); return; } } }
   let look; const hd = Math.hypot(H.x - p.x, H.z - p.z);
   if (hd < 4.5 && H.v < 3 && !CTRL.car) { look = wrap(Math.atan2(H.x - p.x, H.z - p.z) - S.h); if (p.gcd <= 0 && hd < 3.2) { p.gcd = 30 + r2() * 30; if (r2() < .35) react(p.A, 'wave'); } }
   else if (spk && spk !== p) look = wrap(Math.atan2(spk.x - p.x, spk.z - p.z) - S.h);
@@ -169,7 +214,7 @@ function seatTick(p, i, dt, t) {
   p.sipT -= dt; if (p.sipT <= 0 && S.act !== 'tavla') { p.sipT = 6 + r2() * 10; if (spk !== p) react(p.A, 'sip'); }
   const talk = spk === p, A = stepPose(p.A, p.Q, dt, t, { v: 0, mode: 'sit', still: true, talk, listen: !talk && !!spk, lookYaw: look === undefined ? null : Math.max(-1.1, Math.min(1.1, look)) });
   // oturma: kalça tabureye/battaniyeye, bacaklar öne
-  const gr = !!S.ground; A.lLx = A.lRx = gr ? -1.5 : -1.12; A.lLz = A.lRz = gr ? .16 : .1; A.kL = A.kR = 0; A.y = 0; A.x = 0; A.rz *= .3; A.rx = A.rx * .5 + (talk ? .08 : .02);
+  const gr = !!S.ground; seatPose(p, A, 1, talk);
   if (gr) { A.aLx = Math.min(A.aLx, .4); A.aLz = Math.max(A.aLz, .32); } // yerde: bir el geride destek
   if (g.act === 'tavla' && (g.turn === me) && !p.A.react) { const k = Math.max(0, Math.sin(t * 2.6 + i)); A.aRx = -.8 - k * .15; A.aRz = -.12; A.eR = .5; A.hx += .32; } // pul oynatır, tahtaya bakar
   instPose(i, p, A, S.x, S.y - HIP * p.s, S.z, S.h + (talk ? Math.sin(t * .7) * .05 : 0));
