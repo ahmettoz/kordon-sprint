@@ -170,10 +170,12 @@ function seatTick(p, i, dt, t) {
   instPose(i, p, A, S.x, S.y - HIP * p.s, S.z, S.h + (talk ? Math.sin(t * .7) * .05 : 0));
 }
 // yürürken: duranlar bazen yanındakiyle sohbet eder, telefona/saate bakar, vitrine işaret eder
+const FLOCK_AT = [[8, 12], [-12, -8], [-34, 2], [20, -4], [-4, 16]]; // plaza.js güvercin sürüleri
 function startWait(p, i, w) {
   p.wait = w; if (p.ko || p.mode === 'club') return;
   if (r2() < .55) for (let j = 0; j < NW; j++) { const q = P[j]; if (q === p || q.ko || q.chat || q.mode === 'club' || q.dodge || q.panic > 0) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d > .9 && d < 3.4) {
     const L = 5 + r2() * 6; p.wait = q.wait = L; p.chat = q; q.chat = p; p.chatT = q.chatT = L; p.chatS = r2() < .5 ? 0 : 1; q.chatS = 1 - p.chatS; return; } }
+  if (p.mode === 'plaza') for (const f of FLOCK_AT) if (Math.hypot(f[0] - p.x, f[1] - p.z) < 6 && r2() < .6) { p.wait = Math.max(w, 4 + r2() * 3); p.look = Math.atan2(f[0] - p.x, f[1] - p.z); p.feedL = p.look; react(p.A, 'feed', { dur: p.wait }); return; } // meydanda güvercinlere yem
   const k = r2(); if (k < .3) react(p.A, 'phone', { dur: w }); else if (k < .42) react(p.A, 'watch'); else if (k < .55) react(p.A, 'point', { yaw: (r2() - .5) * 1.6 }); else if (k < .62) react(p.A, 'stretch'); else if (k < .7) react(p.A, 'think', { dur: Math.min(w, 2.6) });
 }
 TICKS.push((dt, t) => {
@@ -218,6 +220,7 @@ TICKS.push((dt, t) => {
       const nx = g.ax + g.ux * p.t - g.uz * p.lane, nz = g.az + g.uz * p.t + g.ux * p.lane; p.x = nx; p.z = nz; p.th = Math.atan2(g.ux * p.dir, g.uz * p.dir);
     }
     if (!moving && p.look !== undefined && p.mode === 'seg') p.th = p.look;
+    if (!moving && p.feedL !== undefined) { if (p.A.react && p.A.react.kind === 'feed') p.th = p.feedL; else p.feedL = undefined; }
     let lookYaw, talk = false, listen = false;
     if (p.chat && !moving) { const q = p.chat; p.th = Math.atan2(q.x - p.x, q.z - p.z); talk = (Math.floor((t + p.chatT) / 2.6) % 2) === p.chatS; listen = !talk; if (talk && r2() < dt * .25) react(q.A, r2() < .5 ? 'laugh' : 'nod'); }
     if (p.lookP > 0) { p.lookP -= dt; lookYaw = wrap(Math.atan2(H.x - p.x, H.z - p.z) - p.h); if (!moving && !p.chat) p.th = Math.atan2(H.x - p.x, H.z - p.z); }
@@ -234,3 +237,4 @@ TICKS.push((dt, t) => {
   for (const m of [torso, head, hair, leg, legR, arm, armR, bag]) m.instanceMatrix.needsUpdate = true;
   if (FORE) FORE[0].instanceMatrix.needsUpdate = FORE[1].instanceMatrix.needsUpdate = true;
 });
+if (location.search.includes('dbg')) window.__crowd = { P, NW, GROUPS };
