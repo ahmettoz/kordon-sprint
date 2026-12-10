@@ -75,7 +75,7 @@ function hairParts(L, s) {
   const back = (r, tl, col = hc) => P(L, place(sph(r, 18, 10, PI, PI, 0, tl), x0, y0, z0, 0, 0, 0, HS[0], HS[1], HS[2]), col, 'head', { tag: 'hair' });
   if (s.hat && s.hat !== 'scarf' && s.hat !== 'hood') { // şapka altı: sadece ense + favoriler
     if (st !== 'bald') P(L, place(sph(HR + .014, 18, 8, PI, PI, 1.0, 1.0), x0, y0, z0, 0, 0, 0, HS[0], HS[1], HS[2]), hc, 'head', { tag: 'hair' });
-    for (const e of [-1, 1]) P(L, place(sph(.07, 8, 6), e * .27, y0 + .03, .1, 0, 0, 0, .55, 1.3, .9), hc, 'head', { tag: 'hair' });
+    for (const e of [-1, 1]) P(L, place(sph(.06, 8, 6), e * .275, y0 - .01, .1, 0, 0, 0, .45, 1.2, .7), hc, 'head', { tag: 'hair', ink: false }); // favori (çizgisiz: kulaklık gibi durmasın)
     if (st === 'pony' || st === 'long') { P(L, place(sph(.1, 10, 8), 0, y0 + .02, -.33), hc, 'head', { tag: 'hair' }); P(L, place(cap(.085, .28), 0, y0 - .18, -.38, .25), hc, 'head', { tag: 'hair' }); }
     return;
   }
@@ -84,7 +84,7 @@ function hairParts(L, s) {
     // kâkül / yan ayırma
     if (st === 'side') P(L, place(sph(.17, 12, 8), .06, y0 + .2, .19, .3, 0, -.35, 1.45, .42, .75), hc, 'head', { tag: 'hair' });
     else P(L, place(sph(.16, 12, 8), 0, y0 + .2, .2, .35, 0, 0, 1.5, .4, .7), hc, 'head', { tag: 'hair' });
-    for (const e of [-1, 1]) P(L, place(sph(.07, 8, 6), e * .27, y0 + .05, .1, 0, 0, 0, .55, 1.3, .9), hc, 'head', { tag: 'hair' }); // favori
+    for (const e of [-1, 1]) P(L, place(sph(.06, 8, 6), e * .275, y0 + .02, .1, 0, 0, 0, .45, 1.2, .7), hc, 'head', { tag: 'hair', ink: false }); // favori
   }
   if (st === 'long') { P(L, place(sph(.3, 14, 10, PI, PI, 0, PI), 0, y0 - .2, -.04, 0, 0, 0, 1.08, 1.25, .75), hc, 'head', { tag: 'hair' }); for (const e of [-1, 1]) P(L, place(cap(.085, .32), e * .27, y0 - .2, .06), hc, 'head', { tag: 'hair' }); }
   if (st === 'pony') { P(L, place(sph(.1, 10, 8), 0, y0 + .06, -.33), hc, 'head', { tag: 'hair' }); P(L, place(cap(.085, .28), 0, y0 - .14, -.38, .25), hc, 'head', { tag: 'hair' }); }
@@ -142,7 +142,7 @@ function faceParts(L, s) {
   if (f === 'stubble') P(L, place(sph(HR + .004, 18, 8, PI * .12, PI * .76, PI * .6, PI * .4), 0, y0, 0, 0, 0, 0, HS[0], HS[1], HS[2]), mix(s.skin, fc, .35), 'head', { ink: false });
   if (f === 'stache' || f === 'bigstache' || f === 'beard') { const k = f === 'bigstache' ? 1.3 : 1, lift = f === 'beard' ? .012 : 0; for (const e of [-1, 1]) P(L, place(sph(.052 * k, 10, 7), e * .048 * k, 1.585, onHead(e * .04, 1.585) - .006 + lift, 0, 0, e * -.25, 1.55, .62, .7), fc, 'head', { tag: 'beard' }); }
   // gözlük
-  if (s.glasses) { const gc = s.glassC || 0x2a2420, z = onHead(.112, 1.67) + .025; for (const e of [-1, 1]) { P(L, place(s.glasses === 'square' ? tor(.068, .011, 4, 4) : tor(.07, .011, 5, 16), e * .112, 1.67, z, 0, 0, s.glasses === 'square' ? PI / 4 : 0), gc, 'head', { ink: false }); P(L, place(cyl(.008, .008, .26, 4), e * .27, 1.69, z - .12, PI / 2), gc, 'head', { ink: false }); }
+  if (s.glasses) { const gc = s.glassC || 0x2a2420, z = onHead(.112, 1.67) + .025; for (const e of [-1, 1]) { P(L, place(s.glasses === 'square' ? tor(.068, .011, 4, 4) : tor(.07, .011, 5, 16), e * .112, 1.67, z, 0, 0, s.glasses === 'square' ? PI / 4 : 0), gc, 'head', { ink: false }); P(L, place(cyl(.009, .009, .1, 4), e * .186, 1.68, z - .05, PI / 2, e * -.35), gc, 'head', { ink: false }); } // kısa sap: kafanın içine girer, dışarı taşmaz
     P(L, place(cyl(.009, .009, .07, 4), 0, 1.69, z + .004, 0, 0, PI / 2), gc, 'head', { ink: false });
     if (s.glasses === 'sun') for (const e of [-1, 1]) P(L, place(circ(.066, 14), e * .112, 1.67, z + .002), 0x1b1d21, 'head', { ink: false }); }
 }
