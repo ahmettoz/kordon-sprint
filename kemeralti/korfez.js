@@ -123,9 +123,10 @@ function goalTick(dt, t) {
   if (!G) { goalEl.hidden = true; GARROW.visible = BEACON.visible = false; return; }
   const d = Math.hypot(G.x - H.x, G.z - H.z);
   if (gT <= 0) { gT = .25; if (G.txt !== lastTxt) { lastTxt = G.txt; goalEl.classList.remove('pop'); void goalEl.offsetWidth; goalEl.classList.add('pop'); }
-    goalEl.innerHTML = `<i>${TARGET_SVG}</i><span>${G.txt}</span><em>${d < 8 ? 'BURADA' : Math.round(d) + ' m'}</em>`; goalEl.hidden = false; }
-  BEACON.visible = d > 6 && !CTRL.cam && !CLOCK_SLEEP(); BEACON.position.set(G.x, 25, G.z); BEACON.material.opacity = .22 + Math.sin(t * 3) * .08;
-  GARROW.visible = d > 7 && !CTRL.lock; if (GARROW.visible) { const a = Math.atan2(G.x - H.x, G.z - H.z), r = CTRL.car ? 3.6 : 1.7; GARROW.position.set(H.x + Math.sin(a) * r, .1, H.z + Math.cos(a) * r); GARROW.rotation.y = a; GARROW.material.opacity = .6 + Math.sin(t * 6) * .25; }
+    goalEl.innerHTML = `<i>${TARGET_SVG}</i><span>${G.txt}</span><em>${G.noArrow ? '' : d < (G.area || 8) ? (G.area ? 'ARA' : 'BURADA') : Math.round(d) + ' m'}</em>`; goalEl.hidden = false; }
+  const noA = G.noArrow || (G.area && d < G.area); // dedektif: iz sürerken / alanı ararken ok yok
+  BEACON.visible = !noA && d > 6 && !CTRL.cam && !CLOCK_SLEEP(); BEACON.position.set(G.x, 25, G.z); BEACON.material.opacity = .22 + Math.sin(t * 3) * .08;
+  GARROW.visible = !noA && d > 7 && !CTRL.lock; if (GARROW.visible) { const a = Math.atan2(G.x - H.x, G.z - H.z), r = CTRL.car ? 3.6 : 1.7; GARROW.position.set(H.x + Math.sin(a) * r, .1, H.z + Math.cos(a) * r); GARROW.rotation.y = a; GARROW.material.opacity = .6 + Math.sin(t * 6) * .25; }
 }
 
 // ---------- koku: kıyıdan yükselen yeşilimsi buğu, körfez temizlendikçe kaybolur ----------
@@ -187,7 +188,7 @@ for (const s of SRC) {
   const pts = new Float32Array(12 * 3); for (let i = 0; i < 12; i++) { pts[i * 3] = s.x + (rnd() - .5) * 1.4; pts[i * 3 + 2] = s.z + (rnd() - .5) * 1.4; }
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(pts, 3)); const P = new THREE.Points(bg, srcSm); P.frustumCulled = false; scene.add(P); SMK.push([s, bg, P]);
 }
-function nearSrc() { for (const s of SRC) if (!s.done && Math.hypot(s.x - H.x, s.z - H.z) < (s.big ? 6 : 3.6)) return s; return null; }
+function nearSrc() { for (const s of SRC) if (!s.done && !(s.lock && s.lock()) && Math.hypot(s.x - H.x, s.z - H.z) < (s.big ? 6 : 3.6)) return s; return null; }
 const WRENCH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>';
 function fixSrc() { const s = nearSrc(); if (!s) return; s.done = true; fixed.add(s.id); localStorage.setItem('km-kzsrc', JSON.stringify([...fixed]));
   s.fix.visible = true; s.fixT = 1; A.unlock ? A.unlock() : A.chime(3); A.burstAt(s.x, 1.2, s.z, 34); A.talk(s.t, [...s.s, 'Belediyeye bildirdin, ekip geldi. Kaynak kapandı!']);

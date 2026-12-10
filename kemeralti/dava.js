@@ -15,10 +15,10 @@ const save = () => localStorage.setItem(LS, JSON.stringify(D));
 
 // Necati Amca'nın defter sayfaları (gün → yer + not + gerçek veri)
 export const PAGES = {
-  1: { x: -42.6, z: -72, t: 'Ağustosta Bayraklı\'da tonlarca balık öldü. Sebep: suda oksijen kalmamış. Bu sabah Kordon\'da yine aynısı. Bir şey suyu boğuyor. Kimse bakmıyorsa ben bakacağım.' },
+  1: { x: -35.8, z: -111.4, t: 'Ağustosta Bayraklı\'da tonlarca balık öldü. Sebep: suda oksijen kalmamış. Bu sabah Kordon\'da yine aynısı. Bir şey suyu boğuyor. Kimse bakmıyorsa ben bakacağım.' },
   2: { x: -62, z: -205, t: 'Hüsnü\'yle konuştum. Suyun rengi borunun önünde değişiyor. Numune almak lazım ama beni görmesinler. Pasaport\'tan güneye doğru üç yer işaretledim.' },
-  3: { x: 22, z: -147.5, t: 'Alsancak\'ta yağmur ızgaraları denize gidiyor. Bazı binalar pis suyu oraya bağlamış. Yağmur yağınca kanalizasyon da taşıyor. Fotoğraf çekmek lazım.' },
-  4: { x: 48, z: -24, t: 'Çarşıda herkes atığı ızgaraya döküyor. Kimse kötü niyetli değil, sadece kimse bilmiyor nereye gittiğini. Bir konuşsalar...' },
+  3: { x: 46.6, z: -221.5, t: 'Alsancak\'ta yağmur ızgaraları denize gidiyor. Bazı binalar pis suyu oraya bağlamış. Yağmur yağınca kanalizasyon da taşıyor. Fotoğraf çekmek lazım.' },
+  4: { x: 64.3, z: -31.9, t: 'Çarşıda herkes atığı ızgaraya döküyor. Kimse kötü niyetli değil, sadece kimse bilmiyor nereye gittiğini. Bir konuşsalar...' },
   5: { x: -46, z: -372, t: 'Gece Meles\'in ağzına plakasız bir kamyonet geliyor. Çiğli\'deki tesis günde 150-200 bin metreküp suyu arıtamıyormuş. O su bir yere gidiyor. Bu gece göreceğim.' },
   6: { x: 150, z: -246, t: 'Elimde her şey var: fotoğraflar, numuneler, ifadeler. Tek başıma kimseyi ikna edemem. Pazar herkesi Kordon\'a çağıralım. Ben orada olacağım. — N.' },
 };
