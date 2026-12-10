@@ -87,11 +87,16 @@ function clubTick(p, i, dt, t) {
     if (up) { A.aLx = -2.7 + sb * .3; A.aRx = -2.7 - sb * .3; A.aLz = A.aRz = .3; A.eL = A.eR = .4; } else { A.aLx = -1.2 + sb * .5; A.aRx = -1.2 - sb * .5; A.aLz = A.aRz = .3; A.eL = A.eR = 1.2 + sb * .3; } } });
 }
 // segment sonunda bazen yeni yere/ moda geç (akşam Kordon'a, gece kulübe); oyuncunun gözü önünde ışınlanma yok
+function unpair(p) { if (p.pair) { p.pair.pair = null; p.pair.lead = false; p.pair = null; p.lead = false; } }
 function maybeReassign(p) { if (Math.hypot(p.x - H.x, p.z - H.z) < 40 || rnd() > .35) return; const o = { mode: p.mode, sg: p.sg, lane: p.lane, t: p.t, dir: p.dir, x: p.x, z: p.z, tx: p.tx, tz: p.tz };
-  for (let k = 0; k < 3; k++) { assign(p); if (Math.hypot(p.x - H.x, p.z - H.z) > 30) return; } Object.assign(p, o, { dancing: false }); if (o.mode !== 'club') { p.mode = o.mode; } }
+  for (let k = 0; k < 3; k++) { assign(p); if (Math.hypot(p.x - H.x, p.z - H.z) > 30) { unpair(p); return; } } Object.assign(p, o, { dancing: false }); if (o.mode !== 'club') { p.mode = o.mode; } }
 export function initCrowd(gates) { GATES = gates; buildSegs(); P.forEach((p, i) => { if (i >= NW) return; p.v = 1.05 + rnd() * .5; p.h = rnd() * 6.28; p.wait = 0; p.hasBag = rnd() < .3; assign(p, true);
   const kind = p.s < .8 ? 'kid' : (p.hair === 0xbdbdbd || p.hair === 0xd9cfc0) ? 'old' : (i % 5 < 2 ? 'young' : 'adult'); if (kind === 'old') p.v *= .78; if (kind === 'kid') p.v *= 1.12;
-  p.A = newAnim(kind, 1000 + i * 37); p.Q = newPose(); p.lx = p.x; p.lz = p.z; p.lh = p.h; }); inited = true; }
+  p.A = newAnim(kind, 1000 + i * 37); p.Q = newPose(); p.lx = p.x; p.lz = p.z; p.lh = p.h; });
+  // yan yana yürüyüp sohbet eden çiftler (aynı yol, aynı hız, komşu şerit)
+  for (let i = 0; i + 1 < NW; i += 2) { const p = P[i], q = P[i + 1]; if (p.mode !== 'seg' || q.mode === 'club' || r2() > .3) continue; const g = p.sg, lim = (g.w - 1.6) / 2; if (lim < .4) continue;
+    Object.assign(q, { mode: 'seg', sg: g, t: p.t, dir: p.dir, v: p.v, lane: Math.max(-lim, Math.min(lim, p.lane + (p.lane > 0 ? -1 : 1))), x: p.x, z: p.z }); p.pair = q; q.pair = p; p.lead = true; }
+  inited = true; }
 export function crowdGatesChanged() { buildSegs(); }
 // kaos: çarpılan/yumruklanan insan komik şekilde uçar, yuvarlanır, kalkıp kaçar
 const OUCH = ['Ayy!', 'Hoppala!', 'Eyvah!', 'Ay belim!', 'Deli misin?!', 'Yuh!', 'Aman!'];
@@ -173,7 +178,7 @@ function seatTick(p, i, dt, t) {
 const FLOCK_AT = [[8, 12], [-12, -8], [-34, 2], [20, -4], [-4, 16]]; // plaza.js güvercin sürüleri
 function startWait(p, i, w) {
   p.wait = w; if (p.ko || p.mode === 'club') return;
-  if (r2() < .55) for (let j = 0; j < NW; j++) { const q = P[j]; if (q === p || q.ko || q.chat || q.mode === 'club' || q.dodge || q.panic > 0) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d > .9 && d < 3.4) {
+  if (r2() < .55) for (let j = 0; j < NW; j++) { const q = P[j]; if (q === p || q.ko || q.chat || q.mode === 'club' || q.dodge || q.panic > 0) continue; const d = Math.hypot(q.x - p.x, q.z - p.z); if (d > .6 && d < 3.4 && (!q.wait || q.pair === p)) {
     const L = 5 + r2() * 6; p.wait = q.wait = L; p.chat = q; q.chat = p; p.chatT = q.chatT = L; p.chatS = r2() < .5 ? 0 : 1; q.chatS = 1 - p.chatS; return; } }
   if (p.mode === 'plaza') for (const f of FLOCK_AT) if (Math.hypot(f[0] - p.x, f[1] - p.z) < 6 && r2() < .6) { p.wait = Math.max(w, 4 + r2() * 3); p.look = Math.atan2(f[0] - p.x, f[1] - p.z); p.feedL = p.look; react(p.A, 'feed', { dur: p.wait }); return; } // meydanda güvercinlere yem
   const k = r2(); if (k < .3) react(p.A, 'phone', { dur: w }); else if (k < .42) react(p.A, 'watch'); else if (k < .55) react(p.A, 'point', { yaw: (r2() - .5) * 1.6 }); else if (k < .62) react(p.A, 'stretch'); else if (k < .7) react(p.A, 'think', { dur: Math.min(w, 2.6) });
@@ -207,6 +212,8 @@ TICKS.push((dt, t) => {
     if (p.back) { const g = p.sg, bx = g.ax + g.ux * p.t - g.uz * p.lane, bz = g.az + g.uz * p.t + g.ux * p.lane, dx = bx - p.x, dz = bz - p.z, d = Math.hypot(dx, dz); if (d < .3) p.back = 0; else { const st = Math.min(d, p.v * vMul * dt); p.x += dx / d * st; p.z += dz / d * st; p.th = Math.atan2(dx, dz); p.h += Math.atan2(Math.sin(p.th - p.h), Math.cos(p.th - p.h)) * Math.min(1, dt * 8);
       animate(p, i, dt, t); continue; } }
     if (p.mode === 'club') { clubTick(p, i, dt, t); continue; }
+    if (p.pair && (p.pair.mode !== 'seg' || p.mode !== 'seg' || p.pair.sg !== p.sg || p.ko || p.pair.ko || p.dodge || p.pair.dodge)) unpair(p);
+    if (p.pair && !p.lead) { const q = p.pair; p.t = q.t - q.dir * .05; p.dir = q.dir; p.wait = q.wait; p.v = q.v; }
     const wasWaiting = p.wait > 0;
     if (p.wait > 0 && !(p.panic > 0)) { p.wait -= dt; moving = false; if (p.wait <= 0 && p.chat) { p.chat.chat = null; p.chat = null; } }
     else if (p.mode === 'plaza') {
@@ -222,6 +229,7 @@ TICKS.push((dt, t) => {
     if (!moving && p.look !== undefined && p.mode === 'seg') p.th = p.look;
     if (!moving && p.feedL !== undefined) { if (p.A.react && p.A.react.kind === 'feed') p.th = p.feedL; else p.feedL = undefined; }
     let lookYaw, talk = false, listen = false;
+    if (p.pair && moving) { const q = p.pair; talk = (Math.floor((t + (p.lead ? 0 : 3.1)) / 3.1) % 2) === 0; listen = !talk; lookYaw = wrap(Math.atan2(q.x - p.x, q.z - p.z) - p.h) * .6; }
     if (p.chat && !moving) { const q = p.chat; p.th = Math.atan2(q.x - p.x, q.z - p.z); talk = (Math.floor((t + p.chatT) / 2.6) % 2) === p.chatS; listen = !talk; if (talk && r2() < dt * .25) react(q.A, r2() < .5 ? 'laugh' : 'nod'); }
     if (p.lookP > 0) { p.lookP -= dt; lookYaw = wrap(Math.atan2(H.x - p.x, H.z - p.z) - p.h); if (!moving && !p.chat) p.th = Math.atan2(H.x - p.x, H.z - p.z); }
     // önden gelen oyuncuya erkenden yol ver (çarpmadan önce)
