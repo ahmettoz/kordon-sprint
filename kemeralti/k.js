@@ -444,6 +444,11 @@ function heroAnim(dt, t) {
     P.aRx = lerp(lerp(P.aRx, .5, wind), -1.65, hit); P.eR = lerp(lerp(P.eR, 1.7, wind), .1, hit); P.aRz = lerp(P.aRz, .1, hit);
     P.aLx = lerp(P.aLx, -1.0, Math.max(wind, hit)); P.eL = lerp(P.eL, 1.8, Math.max(wind, hit));
     P.ry += .3 * wind - .45 * hit; P.rx += .14 * hit - .05 * wind; P.sq -= .05 * wind; P.lLx += -.35 * hit; P.kR += .3 * hit; P.brow -= .6 * Math.max(wind, hit); }
+  // mod geçişi (otur/kalk, bisiklete bin/in, dans, olta...): önceki pozdan yumuşak geçiş, ani zıplama yok
+  const key = CTRL.bike ? 'b' : CTRL.sit ? 's' : CTRL.dance ? 'd' : CTRL.pose || '';
+  if (key !== HA.key) { if (HA.key !== undefined) { HA.snap = Object.assign(HA.snap || {}, HA.last); HA.tr = 1; HA.trd = key === 's' || HA.key === 's' ? .5 : .32; } HA.key = key; }
+  if (HA.tr > 0 && HA.snap) { HA.tr = Math.max(0, HA.tr - dt / HA.trd); const u = 1 - HA.tr, k = u * u * (3 - 2 * u); for (const f in P) P[f] = lerp(HA.snap[f], P[f], k); }
+  HA.last = Object.assign(HA.last || {}, P);
   applyRig(hero, P);
 }
 // kamera: arkadan yumuşak takip, sürüklenince serbest
