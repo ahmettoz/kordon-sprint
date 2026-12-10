@@ -65,7 +65,7 @@ function dive() { SWIM.on = true; SWIM.t = 0; SWIM.x = H.x; SWIM.z = H.z; CTRL.l
 HOOKS.unshift(() => (A && KZ.clean >= 1 && !FIN.on && !SWIM.on && H.x < QX + 1.6 && H.z < -40 && H.z > -415 ? ['dive', DIVE, 'DENİZE ATLA', dive] : null));
 
 addEventListener('km-korfez', e => { if (!A) return; const m = e.detail;
-  if (m === .25) setTimeout(() => A.talk('Balıkçı Necati', ['Bak bak, balıklar zıplıyor! Su nefes alıyor.']), 1500);
+  if (m === .25) setTimeout(() => A.talk('Balıkçı Cemil', ['Bak bak, balıklar zıplıyor! Su nefes alıyor.']), 1500);
   if (m === .5) setTimeout(() => A.talk('Martı Kaptan', ['Flamingolar geldi! Gediz\'den beri görmemiştim.', 'Kuzeydeki kum adacığına bak.']), 1500);
   if (m === .75) setTimeout(() => A.talk('Vapurcu', ['Vapurun yanında yunuslar var! Gözlerime inanamıyorum.']), 1500);
   if (m === 1) setTimeout(finale, 2500);
