@@ -73,7 +73,7 @@ export function addEvidence(id, k, t, d) {
 export const hasPage = k => D.pages.includes(+k);
 export const evCount = () => D.ev.length;
 function showPage(k) {
-  card.innerHTML = `<small>NECATİ'NİN DEFTERİ · ${k}. SAYFA</small>${PAGES[k].t}<button>Dosyaya ekle</button>`; card.hidden = false; CTRL.lock = true;
+  card.innerHTML = `<small>NECATİ'NİN DEFTERİ · ${k}. SAYFA</small><div>${PAGES[k].t}</div><button>Dosyaya ekle</button>`; card.hidden = false; CTRL.lock = true;
   card.querySelector('button').onclick = () => { card.hidden = true; CTRL.lock = false; btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); dispatchEvent(new CustomEvent('km-page', { detail: k })); };
 }
 function takePage(k) { if (hasPage(k)) return; D.pages.push(+k); save(); hud(); A.pick(); A.burstAt(PAGES[k].x, 1, PAGES[k].z, 24); showPage(k); }

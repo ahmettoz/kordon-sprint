@@ -67,7 +67,7 @@ function render(P, line, wrong) {
 }
 function pick(P, i, wrong) {
   const o = P.o[i];
-  if (o[2]) { done.add(P.id); localStorage.setItem('km-ikna', JSON.stringify([...done])); P.tag.material = okM; close(); A.talk(P.ad, [o[1]]); A.chime(5); A.burstAt(P.x, 2, P.z, 30); addClean(.05, P.x, P.z); return; }
+  if (o[2]) { done.add(P.id); localStorage.setItem('km-ikna', JSON.stringify([...done])); P.tag.material = okM; close(); A.talk(P.ad, [o[1]], { x: P.x, z: P.z, y: 2.3 }); A.chime(5); A.burstAt(P.x, 2, P.z, 30); addClean(.05, P.x, P.z); return; }
   wrong.add(i); A.tone(220, 0, .18, 'triangle', .06, 180); render(P, o[1], wrong);
 }
 function open(P) { cur = P; CTRL.lock = true; H.vx = H.vz = 0; document.body.classList.add('ik'); sh.hidden = false; render(P, P.q, new Set()); A.whoosh(); }

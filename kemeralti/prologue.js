@@ -105,7 +105,7 @@ function setupStealth() {
   for (const c of CRATES) SOLIDS.push([c.x, c.z, 1]);
 }
 function caught() {
-  PRO.step = 2; A.talk('Bekçi', ['Hey! Kim var orada?!']); A.tone(180, 0, .4, 'sawtooth', .08, 90); fade.classList.add('on'); CTRL.lock = true;
+  PRO.step = 2; A.talk('Bekçi', ['Hey! Kim var orada?!'], { x: guard.x, z: guard.z, y: 2.3 }); A.tone(180, 0, .4, 'sawtooth', .08, 90); fade.classList.add('on'); CTRL.lock = true;
   setTimeout(() => { H.x = CHECK.x; H.z = CHECK.z; H.h = CHECK.h; H.vx = H.vz = 0; guard.x = -39.2; guard.z = -126; guard.h = Math.PI; patrol = 0; patrolDir = 1; pause = 1.5; seen = 0;
     fade.classList.remove('on'); CTRL.lock = false; PRO.step = 1; A.talk('İç ses', ['Az kalsın... Fenerin ışığına girme. Kasaların arkasından git, o arkasını dönünce ilerle.']); }, 1300);
 }
@@ -113,7 +113,7 @@ function snapPhoto() {
   if (PRO.step !== 1) return; PRO.step = 3; flash.classList.add('on'); setTimeout(() => flash.classList.remove('on'), 60);
   A.tone(2400, 0, .05, 'square', .06); A.tone(900, .05, .12, 'triangle', .05);
   addEvidence('pro-van', 'FOTO', 'Gece minibüsü', 'Plakasız minibüs, hortumla denize bir şey boşaltıyor. Saat 23:40.');
-  setTimeout(() => { A.talk('Kapüşonlu', ['Flaş! Biri bizi çekiyor!', 'Kaç! Kaç!']); hood.h = Math.atan2(H.x - hood.x, H.z - hood.z); A.kick(); }, 700);
+  setTimeout(() => { A.talk('Kapüşonlu', ['Flaş! Biri bizi çekiyor!', 'Kaç! Kaç!'], () => hood.G.visible ? { x: hood.x, z: hood.z, y: 2.3 } : null); hood.h = Math.atan2(H.x - hood.x, H.z - hood.z); A.kick(); }, 700);
   setTimeout(() => { vanFlee = true; hose.visible = false; cone.visible = false; spot.intensity = 0; guard.G.visible = false; A.tone(90, 0, 1.4, 'sawtooth', .06, 170);
     PRO.step = 4; run = { i: 0, far: 0, caught: false, dist: 0 }; titleCard('KOVALAMACA', 'Yakala onu!', 1800); }, 1900);
 }
@@ -122,7 +122,7 @@ function dropPage(px, pz) {
 }
 function takePage() {
   PRO.step = 6.5; paper.visible = false; A.pick(); CTRL.lock = true;
-  torn.innerHTML = `<small>NECATİ'NİN DEFTERİ · YIRTIK SAYFA</small>Her gece <em>02:00</em>. Plakasız minibüs. Hortum Kordon'dan denize.<br>Sabah balıklar yine ölü. Kimse bakmıyor, herkes biliyor.<br><br>Rıza'ya söyleme, onu karıştırmasınlar. Ben izlerini sürüyorum.<br>— N.<button>Dosyaya ekle</button>`;
+  torn.innerHTML = `<small>NECATİ'NİN DEFTERİ · YIRTIK SAYFA</small><div>Her gece <em>02:00</em>. Plakasız minibüs. Hortum Kordon'dan denize.<br>Sabah balıklar yine ölü. Kimse bakmıyor, herkes biliyor.<br><br>Rıza'ya söyleme, onu karıştırmasınlar. Ben izlerini sürüyorum.<br>— N.</div><button>Dosyaya ekle</button>`;
   torn.hidden = false; torn.querySelector('button').onclick = () => { torn.hidden = true; CTRL.lock = false; PRO.step = 6;
     addEvidence('pro-page', 'SAYFA', 'Yırtık sayfa', 'Necati Amca kaybolmadı: saklanıp izliyor. Her gece 02:00\'de döküm var.');
     A.talk('İç ses', ['Necati Amca bir şeyin peşinde... Ama bu gecelik yeter.', 'Eve gidip uyuyayım. Sabah Rıza Abi\'ye sorarım.']); localStorage.setItem('km-pro', '1'); };
@@ -164,7 +164,7 @@ TICKS.push((dt, t) => {
     if (pd > 45) run.far += dt; else run.far = 0;
     if ((pd < 2.3 && run.dist > 90) || run.far > 6 || (run.i === PATH.length - 1 && dl < .6)) {
       eye.hidden = true; const got = pd < 2.3; A.kick(); A.tone(140, 0, .3, 'triangle', .1, 60);
-      A.talk('Kapüşonlu', got ? ['Bırak beni! Ben sadece şoförüm, tesis dolu diyorlar!'] : ['...']); dropPage(hood.x, hood.z);
+      A.talk('Kapüşonlu', got ? ['Bırak beni! Ben sadece şoförüm, tesis dolu diyorlar!'] : ['...'], () => hood.G.visible ? { x: hood.x, z: hood.z, y: 2.3 } : null); dropPage(hood.x, hood.z);
       setTimeout(() => { hood.G.visible = false; A.whoosh(); if (!got) A.talk('İç ses', ['Kaçtı... ama bir şey düşürdü.']); }, got ? 1600 : 300);
     }
   }

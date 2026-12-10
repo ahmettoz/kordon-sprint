@@ -76,7 +76,8 @@ for (const k in HOSTS) { const P = HOSTS[k], G = new THREE.Group(); G.position.s
   inkHull(G, .03);
   P.tag = new THREE.Sprite(TAG_M); P.tag.scale.setScalar(.9); P.tag.position.y = 2.7; G.add(P.tag); }
 const host = () => HOSTS[Math.min(7, CLOCK.day)];
-function meet() { const d = D(); st.met[day()] = 1; save(); CLOCK.hold = 15.5; CLOCK.rate = 1 / 40; const pre = day() === 1 && localStorage.getItem('km-pro') ? ['Dün gece seni Kordon\'da birinin peşinde koşarken görmüşler! Ne oldu?', 'Plakasız minibüs mü? Hortum mu?! Necati de hep bundan bahsederdi...'] : []; A.talk(d.who, [...pre, ...d.intro]); A.chime(3); }
+const hostAt = () => { const P = host(); return P && P.G.visible && Math.hypot(H.x - P.x, H.z - P.z) < 14 ? { x: P.x, z: P.z, y: 2.4 } : null; };
+function meet() { const d = D(); st.met[day()] = 1; save(); CLOCK.hold = 15.5; CLOCK.rate = 1 / 40; const pre = day() === 1 && localStorage.getItem('km-pro') ? ['Dün gece seni Kordon\'da birinin peşinde koşarken görmüşler! Ne oldu?', 'Plakasız minibüs mü? Hortum mu?! Necati de hep bundan bahsederdi...'] : []; A.talk(d.who, [...pre, ...d.intro], hostAt); A.chime(3); }
 
 // goal(): sıradaki iş ({x,z,txt}) ya da null (gündüz işi bitti). night(): gece işi (yalnızca 5. gün).
 const DAYS = {
@@ -119,10 +120,10 @@ const D = () => DAYS[day()];
 let evening = false;
 function finishDay() { // gündüz işi bitti → güneş batmaya başlar
   if (st.done[day()]) return; st.done[day()] = D().night ? 1 : 2; save();
-  CLOCK.hold = null; CLOCK.rate = 1 / 6; evening = true; A.talk(D().who, D().end); A.unlock(); A.burstAt(H.x, 2, H.z, 40);
+  CLOCK.hold = null; CLOCK.rate = 1 / 6; evening = true; A.talk(D().who, D().end, hostAt); A.unlock(); A.burstAt(H.x, 2, H.z, 40);
   if (!D().night) CLOCK.dayDone = true;
 }
-function finishNight() { st.done[day()] = 2; save(); CLOCK.dayDone = true; A.talk(D().who, D().nightEnd); A.unlock(); }
+function finishNight() { st.done[day()] = 2; save(); CLOCK.dayDone = true; A.talk(D().who, D().nightEnd, hostAt); A.unlock(); }
 window.__dayGoal = () => {
   if (CLOCK.day < 1) return window.__proGoal ? window.__proGoal() : null; // ilk gece (prologue.js)
   if (!A || day() > 7) return undefined;

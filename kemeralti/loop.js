@@ -167,14 +167,22 @@ function lvHud() { const L = lvOf(S.xp); $('lvN').textContent = L.lv; $('lvT').t
 // ---------- konuşma balonu (tek seferde tek) ----------
 const say = document.createElement('div'); say.id = 'say'; say.hidden = true; say.innerHTML = '<b id="sayN"></b><p id="sayT"></p>'; $('hud').appendChild(say);
 let sayQ = [], sayCur = null, sayT0 = 0, sayK = 0;
-function talk(name, lines) { sayQ = lines.map(t => [name, t]); nextLine(); } // yeni konuşma eskisini keser: tek balon
+// at: konuşanın yeri ({x,z,y?} ya da onu veren fonksiyon) → kafasının üstünde balon; yoksa / ekranda değilse sinema altyazısı
+function talk(name, lines, at) { sayQ = lines.map(t => [name, t, at]); nextLine(); } // yeni konuşma eskisini keser: tek balon
+const _sv = new THREE.Vector3();
+function sayPlace() {
+  let a = sayCur && sayCur[2]; if (typeof a === 'function') a = a(); let bub = false;
+  if (a && !CTRL.cam) { _sv.set(a.x, a.y ?? 2.55, a.z); const d = _sv.distanceTo(camera.position); _sv.project(camera);
+    if (d < 34 && _sv.z < 1 && Math.abs(_sv.x) < .86 && _sv.y < .82 && _sv.y > -.5) { bub = true; say.style.left = ((_sv.x + 1) / 2 * innerWidth).toFixed(1) + 'px'; say.style.top = ((1 - _sv.y) / 2 * innerHeight).toFixed(1) + 'px'; } }
+  say.classList.toggle('bub', bub); say.classList.toggle('sub', !bub); if (!bub) { say.style.left = ''; say.style.top = ''; }
+}
 function nextLine() {
   const it = sayQ.shift(); sayCur = it || null; if (!it) { say.hidden = true; return; }
   say.hidden = false; $('sayN').textContent = it[0]; $('sayT').textContent = ''; sayT0 = performance.now(); sayK = 0;
-  say.animate([{ transform: 'translateX(-50%) translateY(14px)', opacity: 0 }, { transform: 'translateX(-50%)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' });
+  sayPlace(); say.animate([{ opacity: 0, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' });
 }
 function sayTick() {
-  if (!sayCur) return; const el = (performance.now() - sayT0) / 1000, txt = sayCur[1], k = REDUCED ? txt.length : Math.min(txt.length, Math.floor(el * 45));
+  if (!sayCur) return; sayPlace(); const el = (performance.now() - sayT0) / 1000, txt = sayCur[1], k = REDUCED ? txt.length : Math.min(txt.length, Math.floor(el * 45));
   if (k !== sayK) { if (k % 3 === 0 && k < txt.length) tone(700 + rnd() * 200, 0, .03, 'triangle', .03); sayK = k; $('sayT').textContent = txt.slice(0, k); }
   if (el > txt.length / 45 + 1.6 + txt.length * .03) nextLine();
 }

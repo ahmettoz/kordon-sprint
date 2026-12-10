@@ -41,7 +41,7 @@ function meow() { if (A) { A.tone(700, 0, .28, 'triangle', .05, 1100); A.tone(10
 TICKS.push((dt, t) => {
   if (!A) return;
   for (const P of PEOPLE) { P.cool -= dt; const d = Math.hypot(H.x - P.x, H.z - P.z); P.b.visible = P.cool <= 0 && d < 30; P.b.position.y = 2.45 + Math.sin(t * 2 + P.x) * .06; P.b.lookAt(camera.position);
-    if (P.cool <= 0 && d < 3.2 && !STORY.on) { P.cool = 25; A.talk(P.ad, [P.l[P.i++ % P.l.length]]); A.chime(1); } }
+    if (P.cool <= 0 && d < 3.2 && !STORY.on) { P.cool = 25; A.talk(P.ad, [P.l[P.i++ % P.l.length]], { x: P.x, z: P.z, y: 2.3 }); A.chime(1); } }
   for (const C of CATS) { const d = Math.hypot(H.x - C.x, H.z - C.z); C.t -= dt; C.tail.rotation.z = Math.sin(t * 3 + C.hx) * .4;
     if (C.st === 0 && d < 6) { C.st = 1; C.t = 9; meow(); }
     let tx = C.hx + Math.sin(t * .2 + C.hz) * 2, tz = C.hz + Math.cos(t * .17 + C.hx) * 2, sp = .8;
