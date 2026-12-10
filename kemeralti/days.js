@@ -2,6 +2,7 @@
 // Gündüz, günün işi bitene kadar sürer (saat 15:30'da bekler). İş bitince güneş batar, akşam/gece, evde uyu → ertesi gün.
 import * as THREE from '../js/three.module.min.js';
 import { scene, tm, H, TICKS, inkHull, CTRL } from './k.js';
+import { newAnim, newPose, stepPose, applyRig, react, talkingAt } from './anim.js';
 import { HOOKS } from './minigames.js';
 import { CLOCK } from './tod.js';
 import { HOME, onNewDay } from './home.js';
@@ -145,9 +146,12 @@ TICKS.push((dt, t) => {
   showPageFor(CLOCK.day <= 7 && st.met[CLOCK.day] ? CLOCK.day : 0);
   for (const k in HOSTS) { const P = HOSTS[k], on = +k === Math.min(7, CLOCK.day) && CLOCK.day <= 7 && !(st.done[k] === 2 && +k !== 7); P.G.visible = on; if (!on) continue;
     const dx = H.x - P.x, dz = H.z - P.z, d = Math.hypot(dx, dz), met = st.met[k];
-    if (d < 25) P.G.rotation.y = Math.atan2(dx, dz);
+    if (d < 25) { const th = Math.atan2(dx, dz), cur = P.G.rotation.y; P.G.rotation.y = cur + Math.atan2(Math.sin(th - cur), Math.cos(th - cur)) * Math.min(1, dt * 5); }
     P.tag.visible = !met; P.tag.position.y = 2.7 + Math.sin(t * 3) * .08;
-    const wave = !met && d < 30; P.arms[1].rotation.x = wave ? -2.7 : 0; P.arms[1].rotation.z = wave ? .4 + Math.sin(t * 10) * .35 : 0; P.body.position.y = 1 + Math.sin(t * 2 + +k) * .015;
+    // canlı bekleyiş (anim.js): seni görünce el sallar, konuşurken el kol + ağız, yoksa etrafa bakar, ağırlık aktarır
+    if (!P.A) { P.A = newAnim(+k === 7 ? 'old' : 'adult', 300 + +k); P.Q = newPose(); P.wv = 0; }
+    const tk = talkingAt(P.x, P.z, 2); P.wv -= dt; if (!met && d < 30 && d > 3.5 && P.wv <= 0) { P.wv = 2.4; react(P.A, 'wave', { dur: 2.0 }); }
+    applyRig(P.rig || { G: P.G, body: P.body, armL: P.arms[0], armR: P.arms[1] }, stepPose(P.A, P.Q, dt, t, { v: 0, talk: !!tk, mouth: tk === 2, lookYaw: d < 25 ? 0 : null, still: d < 25 }));
     if (!met && d < 3.2 && !CTRL.car) meet(); }
   { const m = meles(), hh = ((CLOCK.h % 24) + 24) % 24, show = CLOCK.day === 5 && (hh >= 19.5 || hh < 5) && m && !m.done;
     if (show) { DUMP.G.visible = HOSE.visible = HAZ.visible = true; DUMP.x = -18.8; DUMP.z = -392; DUMP.G.position.set(DUMP.x, 0, DUMP.z); HAZ.position.set(DUMP.x, 2.3, DUMP.z - 1.6); HAZ.material.color.setHex(Math.sin(t * 9) > 0 ? 0xffa62b : 0x3a2a10); flee = 0; }

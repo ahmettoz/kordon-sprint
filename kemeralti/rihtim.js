@@ -3,6 +3,7 @@
 import * as THREE from '../js/three.module.min.js';
 import { scene, tm, TICKS, SOLIDS, mergeStatic, inkHull } from './k.js';
 import { KORDON } from './kordon.js';
+import { addSeat } from './crowd.js';
 
 let sd = 4242; const r = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; const pk = a => a[Math.floor(r() * a.length)];
 const X0 = KORDON.x0, RG = new THREE.Group(); scene.add(RG);
@@ -12,11 +13,11 @@ const add = (geo, c, x, y, z, p = RG, rx = 0, ry = 0, rz = 0) => { const o = new
 const SKIN = [0xf0c9a5, 0xe3b48c, 0xc99a74, 0xa8785a], SHIRT = [0xd96c9a, 0xa8d5e2, 0xe9c46a, 0xff8a5b, 0x9baa6b, 0xf6efe2, 0x6f9fb3, 0xc95b4a], PANT = [0x3e5566, 0x5a5552, 0x8a7a66, 0x2f3b45];
 const UMB = [[0xff8a5b, 0xf6efe2], [0x6f9fb3, 0xf6efe2], [0xd96c9a, 0xf6efe2], [0x9baa6b, 0xf6efe2]];
 const G_T = new THREE.CapsuleGeometry(.26, .32, 3, 8), G_H = new THREE.SphereGeometry(.23, 10, 8), G_L = new THREE.CapsuleGeometry(.09, .42, 3, 6), G_A = new THREE.CapsuleGeometry(.07, .34, 3, 6);
+let TAVLA = 0;
 const G_GL = new THREE.CylinderGeometry(.045, .035, .12, 6), G_ST = new THREE.CylinderGeometry(.2, .18, .42, 8), G_TOP = new THREE.CylinderGeometry(.55, .55, .05, 14), G_LEG = new THREE.CylinderGeometry(.05, .07, .72, 6);
-function sitter(p, x, z, ry) {
-  const S = new THREE.Group(); S.position.set(x, .22, z); S.rotation.y = ry; p.add(S); const sh = pk(SHIRT), pa = pk(PANT);
-  add(G_T, sh, 0, .5, 0, S); add(G_H, pk(SKIN), 0, 1.0, .02, S); if (r() < .45) add(new THREE.SphereGeometry(.24, 10, 6, 0, 6.3, 0, 1.3), pk([0x2a2420, 0x6e5a4a, 0xd96c9a, 0xe8e2d6]), 0, 1.06, 0, S);
-  for (const s of [-1, 1]) { add(G_L, pa, s * .12, .17, .3, S, Math.PI / 2); add(G_A, sh, s * .3, .55, .16, S, -.9); }
+function sitter(p, x, z, ry, grp, act) { // oturanlar crowd.js'te canlı (çay yudumlar, sohbet eder, tavla oynar); renk zarı aynı sırada
+  const sh = pk(SHIRT), pa = pk(PANT), sk = pk(SKIN), hair = r() < .45 ? pk([0x2a2420, 0x6e5a4a, 0xd96c9a, 0xe8e2d6]) : null;
+  addSeat({ x: p.position.x + x, z: p.position.z + z, h: ry, y: .47, grp, act, cols: { shirt: sh, pants: pa, skin: sk, hair } });
 }
 function umbrella(p, x, z, cols) { // dilimli şemsiye (iki renk sırayla)
   add(new THREE.CylinderGeometry(.04, .04, 2.6, 6), 0x6b5a4a, x, 1.3, z, p);
@@ -26,8 +27,11 @@ function table(x, z, n) {
   const g = new THREE.Group(); g.position.set(x, 0, z); RG.add(g);
   add(G_LEG, 0x4a4e55, 0, .36, 0, g); add(G_TOP, 0xf6efe2, 0, .74, 0, g);
   for (let i = 0; i < n + 1; i++) add(G_GL, 0xb5452a, Math.cos(i * 2.1) * .28, .82, Math.sin(i * 2.1) * .28, g);
-  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4, sx = Math.cos(a) * .95, sz = Math.sin(a) * .95; add(G_ST, pk([0xc95b4a, 0x3d7fa6, 0xc95b4a]), sx, .21, sz, g); if (i < n) sitter(g, sx, sz, Math.atan2(-sx, -sz)); }
-  umbrella(g, 0, 0, pk(UMB)); SOLIDS.push([x, z, 1.25]);
+  const tav = n === 2 && !TAVLA++, grp = 'rh' + x + ',' + z; // ilk iki kişilik masa tavla oynar (karşı karşıya)
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4, sx = Math.cos(a) * .95, sz = Math.sin(a) * .95; add(G_ST, pk([0xc95b4a, 0x3d7fa6, 0xc95b4a]), sx, .21, sz, g); if (tav ? i % 2 === 0 : i < n) sitter(g, sx, sz, Math.atan2(-sx, -sz), grp, tav ? 'tavla' : 'tea'); }
+  if (tav) { const a = .4 + Math.PI / 2, b = add(new THREE.BoxGeometry(.56, .05, .38), 0x8a5a36, 0, .79, 0, g, 0, -a); add(new THREE.BoxGeometry(.5, .01, .32), 0xe9d2a8, 0, .82, 0, g, 0, -a);
+    for (let k = 0; k < 10; k++) { const u = (k % 5 - 2) * .09, v = (k < 5 ? -1 : 1) * .1, cx = Math.cos(-a) * u + Math.sin(-a) * v, cz = -Math.sin(-a) * u + Math.cos(-a) * v; add(new THREE.CylinderGeometry(.03, .03, .02, 8), k % 3 ? 0x2a2420 : 0xf6efe2, cx, .84, cz, g); } }
+  const uc = pk(UMB); if (!tav) umbrella(g, 0, 0, uc); SOLIDS.push([x, z, 1.25]); // tavla masasında şemsiye yok (tahta görünsün)
 }
 // iki küme: başlangıcın güneyinde ve kuzeyinde (Rıza'nın yolunu kapatmaz)
 for (const [x, z, n] of [[-42.9, -44, 3], [-39.2, -41.8, 2], [-41.6, -39.4, 2], [-42, -58.2, 3], [-39.2, -61.5, 2], [-41.8, -64.4, 1]]) table(x, z, n);

@@ -6,6 +6,7 @@ import { EffectComposer } from '../js/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from '../js/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from '../js/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from '../js/jsm/postprocessing/OutputPass.js';
+import { newAnim, newPose, stepPose, applyRig, react as reactA, speakerPos, heroSpeaking, mouthOn } from './anim.js';
 
 const $ = id => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -16,6 +17,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
 let seed2 = 91; const drnd = () => { seed2 = (seed2 * 16807) % 2147483647; return (seed2 - 1) / 2147483646; }; // detay için ayrı zar (dünya yerleşimini bozmaz)
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+const sstep = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 
 // ---------- Ege Pastel palet ----------
 const P = { sand: 0xeadbc8, sky: 0xa8d5e2, olive: 0x9baa6b, pink: 0xd96c9a, cream: 0xf6efe2, stone: 0xd9cbb5, stoneD: 0xb9a88f, terra: 0xd08a6a, ink: 0x2a2420, sea: 0x7cc3d3, acc: 0xff5b1f };
@@ -412,16 +414,29 @@ function heroTick(dt, t) {
   if (!walkable(nx, nz)) { if (walkable(nx, H.z)) nz = H.z; else if (walkable(H.x, nz)) nx = H.x; else { nx = H.x; nz = H.z; } }
   [nx, nz] = collide(nx, nz); if (walkable(nx, nz)) { H.x = nx; H.z = nz; }
   if (H.v > .3) { const th = Math.atan2(H.vx, H.vz), dh = wrapA(th - H.h) * (1 - Math.exp(-dt * (CTRL.bike ? 7 : 12))); H.h += dh; H.turn = dh / Math.max(dt, 1e-3); } else H.turn = 0;
-  // yürüme animasyonu
-  H.ph += dt * H.v * 2.6; const sw = Math.sin(H.ph) * Math.min(1, H.v / 3) * .75;
-  hero.legL.rotation.x = sw; hero.legR.rotation.x = -sw; hero.armL.rotation.x = -sw * .8; hero.armR.rotation.x = sw * .8;
-  hero.body.position.y = Math.abs(Math.cos(H.ph)) * .07 * Math.min(1, H.v / 3) + (H.v < .2 ? Math.sin(t * 2) * .012 : 0);
-  hero.body.rotation.x = Math.min(.18, H.v * .025);
-  if (CTRL.bike) { const pd = H.ph * .9; hero.legL.rotation.x = -1.05 + Math.sin(pd) * .45; hero.legR.rotation.x = -1.05 - Math.sin(pd) * .45; hero.armL.rotation.x = hero.armR.rotation.x = -1.15; hero.body.position.y = .38; hero.body.rotation.x = .22; hero.body.rotation.z = Math.max(-.2, Math.min(.2, -(H.turn || 0) * .05)); } else hero.body.rotation.z = 0;
-  if (CTRL.sit) { hero.legL.rotation.x = hero.legR.rotation.x = -1.45; hero.armL.rotation.x = hero.armR.rotation.x = -.35; hero.body.position.y = -.2; hero.body.rotation.x = -.06; }
-  if (CTRL.dance) { const b = t * Math.PI * 4; hero.legL.rotation.x = -Math.max(0, Math.sin(b)) * .45; hero.legR.rotation.x = -Math.max(0, -Math.sin(b)) * .45; hero.armL.rotation.x = -2.6 + Math.sin(b) * .4; hero.armR.rotation.x = -2.6 - Math.sin(b) * .4; hero.body.position.y = Math.abs(Math.sin(b)) * .16; hero.body.rotation.z = Math.sin(b * .5) * .15; }
-  if (CTRL.punchT > 0) { CTRL.punchT -= dt; const u = 1 - CTRL.punchT / .32; hero.armR.rotation.x = -1.75 * Math.sin(Math.min(1, u * 1.6) * Math.PI * .5) * (u < .7 ? 1 : (1 - u) / .3); hero.body.rotation.y = -.25 * Math.sin(u * Math.PI); } else hero.body.rotation.y = 0;
+  // animasyon: anim.js poz üretici (ağırlıklı yürüyüş, boşta yaşam, konuşma, tepkiler) + özel modlar
+  H.ph += dt * H.v * 2.6; heroAnim(dt, t);
   hero.G.position.set(H.x, 0, H.z); hero.G.rotation.y = H.h;
+}
+// ---------- kahraman animasyonu ----------
+const HA = newAnim('hero', 4242), HP = newPose();
+function heroAnim(dt, t) {
+  const spk = speakerPos(), me = heroSpeaking(); let lookYaw = null;
+  if (spk && !me && !CTRL.car) { const d = Math.hypot(spk.x - H.x, spk.z - H.z); if (d < 10 && d > .4) lookYaw = wrapA(Math.atan2(spk.x - H.x, spk.z - H.z) - H.h); }
+  const busy = CTRL.lock || !!CTRL.cam || CTRL.sit || CTRL.dance || CTRL.bike || CTRL.pose;
+  stepPose(HA, HP, dt, t, { v: CTRL.bike || CTRL.sit || CTRL.dance ? 0 : H.v, turn: H.turn || 0, talk: me, mouth: me && mouthOn(), listen: lookYaw !== null, lookYaw, still: busy, mode: CTRL.bike ? 'bike' : CTRL.sit ? 'sit' : 'walk' });
+  const P = HP;
+  if (CTRL.bike) { const pd = H.ph * .9, s = Math.sin(pd), c = Math.cos(pd); P.lLx = -1.05 + s * .45; P.lRx = -1.05 - s * .45; P.kL = 1.35 - c * .45; P.kR = 1.35 + c * .45; P.aLx = P.aRx = -1.15; P.eL = P.eR = .35; P.aLz = P.aRz = .12; P.y = .38; P.rx = .22; P.ry = 0; P.rz = Math.max(-.2, Math.min(.2, -(H.turn || 0) * .05)); P.sq = 1; P.hx = -.18; }
+  if (CTRL.sit) { const br = Math.sin(t * 1.7); P.lLx = P.lRx = -1.5; P.kL = P.kR = 1.45; P.lLz = P.lRz = .06; P.aLx = P.aRx = -.55; P.eL = P.eR = .75; P.aLz = P.aRz = .1; P.y = -.2; P.rx = -.06 + br * .012; P.ry = 0; P.rz = 0; P.sq = 1 + br * .01; P.x = 0; P.hx -= .05; }
+  if (CTRL.dance) { const b = t * Math.PI * 4, s = Math.sin(b); P.lLx = -Math.max(0, s) * .45; P.lRx = -Math.max(0, -s) * .45; P.kL = Math.max(0, s) * .7 + .15; P.kR = Math.max(0, -s) * .7 + .15; P.aLx = -2.6 + s * .4; P.aRx = -2.6 - s * .4; P.eL = P.eR = .5 + Math.abs(s) * .4; P.aLz = P.aRz = .3; P.y = Math.abs(s) * .16 - .05; P.rz = Math.sin(b * .5) * .15; P.rx = .05; P.ry = Math.sin(b * .25) * .3; P.sq = 1 - Math.abs(Math.cos(b)) * .06; P.hx = Math.sin(b) * .12; P.mouth = .6; }
+  if (CTRL.pose === 'fish') { P.aRx = -1.05; P.aRz = -.1; P.eR = .9; P.aLx = -.9; P.aLz = -.2; P.eL = 1.1; P.rx = .05; }
+  if (CTRL.pose === 'feed') { const k = Math.max(0, Math.sin(t * 5)); P.aRx = -.9 - k * .5; P.aRz = .2; P.eR = .6; P.rx = .18; P.hx += .2; }
+  // yumruk: geri çekil (hazırlık) → vur (öne atıl, gövde döner) → toparlan
+  if (CTRL.punchT > 0) { CTRL.punchT -= dt; const u = 1 - CTRL.punchT / .32, wind = sstep(0, .22, u) * (1 - sstep(.22, .36, u)), hit = sstep(.22, .36, u) * (1 - sstep(.6, 1, u));
+    P.aRx = lerp(lerp(P.aRx, .5, wind), -1.65, hit); P.eR = lerp(lerp(P.eR, 1.7, wind), .1, hit); P.aRz = lerp(P.aRz, .1, hit);
+    P.aLx = lerp(P.aLx, -1.0, Math.max(wind, hit)); P.eL = lerp(P.eL, 1.8, Math.max(wind, hit));
+    P.ry += .3 * wind - .45 * hit; P.rx += .14 * hit - .05 * wind; P.sq -= .05 * wind; P.lLx += -.35 * hit; P.kR += .3 * hit; P.brow -= .6 * Math.max(wind, hit); }
+  applyRig(hero, P);
 }
 // kamera: arkadan yumuşak takip, sürüklenince serbest
 const camP = new THREE.Vector3(), camL = new THREE.Vector3(); let camInit = false;
@@ -504,9 +519,10 @@ function loop() {
 loop();
 
 export { ZONES, building, palm, mergeStatic, keys, inkHull, inflate, INK_M, PLAZA, STAT, P as PAL, box, cyl, addMesh, CTRL, CAMBOX, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, VIS, walkable, STREETS, COURTS, TOWER, tm, $, rnd, pick, lerp, clamp, isTouch, REDUCED };
-if (DBG) window.__k = { H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render, R: renderer, scene };
+if (DBG) window.__k = { CTRL, hero, H, tp: (x, z) => { H.x = x; H.z = z; }, spots: SHOP_SPOTS, walkable, start, cam: (y, p) => { camYaw = y; if (p !== undefined) camPitch = p; lastDrag = performance.now() + 1e6; }, info: () => renderer.info.render, R: renderer, scene };
 export function setOnStart(f) { onStart = f; }
 export function setCamYaw(y) { camYaw = y; camInit = false; }
 export function camYawNow() { return camYaw; }
+export function heroReact(kind, o) { return reactA(HA, kind, o); }
 export { setTOD, TOD };
 export function snap() { composer.render(0); return renderer.domElement.toDataURL('image/png'); }

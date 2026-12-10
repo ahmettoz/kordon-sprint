@@ -34,6 +34,7 @@ import { STORY, TGT, initStory, giver } from './story.js';
 import { unlockAlsancak } from './alsancak.js';
 import { initMinimap } from './minimap.js';
 import { initTaxi } from './taxi.js';
+import { SPK as TALKER } from './anim.js';
 import { initGarage } from './garage.js';
 import { CTRL, CAMBOX, STREETS, COURTS, streetCenter, SOLIDS, scene, camera, H, hero, SHOP_SPOTS, TICKS, walkable, tm, $, rnd, pick, lerp, clamp, REDUCED, setOnStart, inkHull, setCamYaw } from './k.js';
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -189,6 +190,7 @@ function sayTick() {
 function skipSay() { if (sayCur && sayK < sayCur[1].length) sayT0 = performance.now() - sayCur[1].length / 45 * 1000; else nextLine(); }
 addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'KeyE') && !say.hidden) skipSay(); });
 say.style.pointerEvents = 'auto'; say.addEventListener('pointerdown', skipSay);
+TICKS.push(() => { if (TALKER.cur !== sayCur) { TALKER.cur = sayCur; TALKER.t0 = performance.now(); } }); // anim.js: kim konuşuyor (jest + ağız)
 
 let SIGN = () => {};
 // ---------- Rıza Abi'nin boyoz dükkânı (meydanın güneyinde) ----------
