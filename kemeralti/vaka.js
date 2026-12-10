@@ -11,6 +11,8 @@ import { newAnim, newPose, stepPose, applyRig, react } from './anim.js';
 import { P as CROWD } from './crowd.js';
 import { panoGoal, setPanoApi } from './pano.js';
 import { inkHull } from './k.js';
+import { person } from './people.js';
+import { CAST } from './cast.js';
 
 let A = null;
 const sayOpen = () => { const s = document.getElementById('say'); return s && !s.hidden; };
@@ -116,22 +118,18 @@ export const PRE = {
 // 3. GÜN · Mühendis Selin · "Gizli borular": tesisatçıyı fark ettirmeden takip et → ızgarada fotoğrafla → iş emri → 3 kaynak
 // =====================================================================
 const saveD = () => localStorage.setItem('km-ded', JSON.stringify(DED));
-function npc(shirt, pants, hat, o = {}) {
-  const G = new THREE.Group(), B = new THREE.Group(); G.add(B); scene.add(G); G.visible = false;
-  const q = (g, c, x, y, z, p = B) => { const o = new THREE.Mesh(g, tm(c)); o.position.set(x, y, z); p.add(o); return o; };
-  q(new THREE.CapsuleGeometry(.31, .45, 4, 8), shirt, 0, 1.05, 0); q(new THREE.SphereGeometry(.27, 12, 10), 0xd9a882, 0, 1.64, 0);
-  q(new THREE.SphereGeometry(.29, 12, 6, 0, 6.3, 0, 1.3), hat, 0, 1.72, 0); if (o.brim !== false) q(new THREE.BoxGeometry(.34, .05, .2), hat, 0, 1.73, .25);
-  for (const e of [-1, 1]) q(new THREE.SphereGeometry(.03, 6, 5), 0x2a2420, e * .1, 1.68, .24);
-  if (o.tool !== false) { q(new THREE.BoxGeometry(.5, .5, .06), shirt, 0, .95, .27); q(new THREE.BoxGeometry(.18, .12, .05), 0xe9c46a, 0, 1.1, .31); } // tulum cebi
-  const legs = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .13, .72, 0); B.add(p); q(new THREE.CapsuleGeometry(.1, .5, 3, 6), pants, 0, -.36, 0, p); return p; });
-  const arms = [-1, 1].map(s => { const p = new THREE.Group(); p.position.set(s * .38, 1.3, 0); B.add(p); q(new THREE.CapsuleGeometry(.08, .42, 3, 6), shirt, 0, -.3, 0, p); return p; });
-  const box = o.tool !== false ? q(new THREE.BoxGeometry(.42, .26, .2), 0xc95b4a, .12, -.42, .05, arms[1]) : null; // alet çantası
-  if (o.extra) o.extra(B, q, arms);
-  inkHull(G, .03); return { G, B, legs, arms, box, x: 0, z: 0, h: 0, A: newAnim('adult', o.seed || 333), Q: newPose() };
+// bulmaca kişileri: people.js ile aynı çizgide (yüzlü, iskeletli). extra(at): kemiğe yapışık özel eşya (aşçı şapkası, gevrek tablası...)
+const BONE0 = { head: [0, 1.36, 0], handR: [.4, .81, 0], handL: [-.4, .81, 0], body: [0, 0, 0] };
+function npc(look, o = {}) {
+  const rig = person(look), G = rig.G; scene.add(G); G.visible = false;
+  const at = (bone, g, c, x, y, z) => { const m = new THREE.Mesh(g, tm(c)), b0 = BONE0[bone]; m.position.set(x - b0[0], y - b0[1], z - b0[2]); m.castShadow = true; rig[bone].add(m); return m; };
+  if (o.extra) { o.extra(at); inkHull(G, .03); }
+  return { G, rig, x: 0, z: 0, h: 0, A: newAnim('adult', o.seed || 333), Q: newPose() };
 }
-function poseNpc(F, v, dt, t, post) { const P = stepPose(F.A, F.Q, dt, t, { v, still: true }); if (post) post(P); F.rig = F.rig || { G: F.G, body: F.B, armL: F.arms[0], armR: F.arms[1], legL: F.legs[0], legR: F.legs[1] }; applyRig(F.rig, P); F.G.position.set(F.x, 0, F.z); F.G.rotation.y = F.h; }
-const kneel = P => { P.rx = .5; P.y = -.32; P.lLx = -1.35; P.lRx = .25; P.aRx = -1.3; P.aRz = .1; P.eR = .4; P.aLx = -1.05; P.eL = .5; };
-const PLB = npc(0x3f6fa0, 0x2f3b45, 0xe9c46a);
+function poseNpc(F, v, dt, t, post) { const P = stepPose(F.A, F.Q, dt, t, { v, still: true }); if (post) post(P); applyRig(F.rig, P); F.G.position.set(F.x, 0, F.z); F.G.rotation.y = F.h; }
+const kneel = P => { P.rx = .45; P.y = -.36; P.lLx = -1.3; P.kL = 1.35; P.lRx = .15; P.kR = 1.45; P.aRx = -1.3; P.aRz = .1; P.eR = .4; P.aLx = -1.05; P.eL = .5; };
+const PLB = npc({ name: 'Tesisatçı', skin: 0xd2a27a, hair: 0x2a2420, hairStyle: 'short', hat: 'cap', hatC: 0xe9c46a, hatC2: 0x3f6fa0, top: 'uniform', topC: 0x3f6fa0, pants: 0x2f3b45, shoes: 'boot', shoeC: 0x3b3632, facial: 'stubble', brow: 'thick', build: 'stocky' }, { seed: 333, extra(at) {
+  at('handR', new THREE.BoxGeometry(.36, .22, .16), 0xc95b4a, .43, .62, .04); at('handR', new THREE.BoxGeometry(.2, .04, .04), 0x2a2420, .43, .76, .04); } }); // kırmızı alet çantası
 const TP = [[-6, -150], [8, -150.6], [21, -149.4], [34, -150.4], [46, -150.2], [50.4, -156], [50, -170], [49.3, -186], [50.6, -200], [50, -213], [49.2, -224.6]];
 const LOOK = new Set([3, 6, 8]);
 const GRATE = { x: 50, z: -228 };
@@ -214,15 +212,12 @@ WORK[3] = () => { const l = SRC.filter(s => !s.big && !s.done && s.id !== 'kordo
 // =====================================================================
 const D4 = ['d4-izgara', 'd4-bidon', 'd4-nuri'];
 const d4on = () => CLOCK.day === 4 && met(4) && !hasPage(4);
-const SED = npc(0x7a4a3a, 0x3a3f4a, 0xfbf7f0, { tool: false, brim: false, seed: 404, extra(B, q) {
-  q(new THREE.BoxGeometry(.5, .66, .05), 0xfbf7f0, 0, .86, .29); // önlük
-  q(new THREE.BoxGeometry(.2, .05, .06), 0x2a2420, 0, 1.57, .25).rotation.x = -.2; // pala bıyık
-  for (const e of [-1, 1]) q(new THREE.BoxGeometry(.09, .022, .03), 0x2a2420, e * .1, 1.735, .25).rotation.z = e * .32; // çatık kaş
-  q(new THREE.CylinderGeometry(.24, .26, .26, 12), 0xfbf7f0, 0, 1.98, -.02); } }); // aşçı şapkası
+const SED = npc({ name: 'Lokantacı Sedat', skin: 0xd2a27a, hair: 0x2a2420, hairStyle: 'buzz', top: 'shirt', topC: 0xf6efe2, over: 'apron', overC: 0x7a4a3a, pants: 0x3a3f4a, facial: 'bigstache', brow: 'thick', browTilt: -.22, build: 'belly', eyes: 'small' }, { seed: 404, extra(at) {
+  at('head', new THREE.CylinderGeometry(.27, .25, .3, 14), 0xfbf7f0, 0, 2.06, -.02); at('head', new THREE.SphereGeometry(.3, 14, 8), 0xfbf7f0, 0, 2.24, -.02).scale.set(1, .55, 1); } }); // aşçı şapkası
 SED.x = 64.1; SED.z = -29.9; SED.h = Math.PI / 2;
-const NURI = npc(0xe9e0cc, 0x5a4a3e, 0x4a4a4a, { tool: false, seed: 405, extra(B, q) {
-  q(new THREE.CylinderGeometry(.46, .46, .04, 16), 0xb58a55, 0, 2.02, 0); // gevrek tablası başında
-  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, r = i ? .27 : 0; const g = q(new THREE.TorusGeometry(.11, .035, 5, 12), 0xc9843f, Math.cos(a) * r, 2.07, Math.sin(a) * r); g.rotation.x = Math.PI / 2; } } });
+const NURI = npc({ name: 'Gevrekçi Nuri', skin: 0xc99a74, hair: 0x8a8a8a, hairStyle: 'buzz', top: 'shirt', topC: 0xe9e0cc, over: 'vest', overC: 0x5a4a3e, pants: 0x5a4a3e, facial: 'stache', facialC: 0x8a8a8a, brow: 'bushy', browC: 0x8a8a8a, build: 'old', eyes: 'small', shoes: 'shoe', shoeC: 0x3b3632 }, { seed: 405, extra(at) {
+  at('head', new THREE.CylinderGeometry(.08, .1, .06, 10), 0xe9e0cc, 0, 2.0, 0); at('head', new THREE.CylinderGeometry(.46, .46, .04, 18), 0xb58a55, 0, 2.05, 0); // simit halkası + gevrek tablası başında
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, r = i ? .27 : 0; at('head', new THREE.TorusGeometry(.11, .035, 5, 12), 0xc9843f, Math.cos(a) * r, 2.1, Math.sin(a) * r).rotation.x = Math.PI / 2; } } });
 NURI.x = 65.7; NURI.z = -35.3; NURI.h = 1.25;
 const sedAt = () => ({ x: SED.x, z: SED.z, y: 2.5 }), nuriAt = () => ({ x: NURI.x, z: NURI.z, y: 2.6 });
 const labelTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f4ead0'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#c0392b'; g.fillRect(0, 0, 256, 18); g.fillRect(0, 110, 256, 18);
@@ -299,9 +294,9 @@ export const V5 = { on: false, x: -28.6, z: -392, h: 0, hose: false, hx: -35.6, 
 const D5 = ['d5-defter', 'd5-ferhat', 'd5-bekci'];
 const d5on = () => CLOCK.day === 5 && met(5) && !hasPage(5);
 const hh5 = () => ((CLOCK.h % 24) + 24) % 24, night5 = () => { const h = hh5(); return h >= 19.5 || h < 5; };
-const FER = npc(0x4f6d5a, 0x3a3f4a, 0x2a2420, { tool: false, seed: 501, extra(B, q, arms) { const r = q(new THREE.CylinderGeometry(.018, .026, 2.6, 5), 0x5a4a3e, 0, .05, 1.1, arms[1]); r.rotation.x = 1.15; } });
+const FER = npc({ name: 'Oltacı Ferhat', skin: 0xb98462, hair: 0x2a2420, hairStyle: 'short', hat: 'bucket', hatC: 0x9baa6b, top: 'polo', topC: 0x4f6d5a, pants: 0x3a3f4a, facial: 'stubble', brow: 'thick', prop: 'rod', shoes: 'sneaker', shoeC: 0xf6efe2 }, { seed: 501 });
 FER.x = -60; FER.z = -200.9; FER.h = FER.h0 = 0;
-const BEK = npc(0x2f3b45, 0x2f3b45, 0x1f2a36, { tool: false, seed: 502 });
+const BEK = npc(Object.assign({}, CAST.guard, { prop: null }), { seed: 502 }); // ilk gecenin bekçisi, gündüz feneri yok
 BEK.x = -38.4; BEK.z = -213.4; BEK.h = BEK.h0 = -Math.PI / 2;
 clue({ id: 'd5-defter', title: 'Seyir defteri', x: -48.6, z: -209.2, y: .6, r: 2.4, on: d5on, camY: .75, camD: .9,
   note: 'Hasan\'ın seyir defteri: "21:00 son sefer · Meles önü temiz." "06:30 ilk sefer · Meles önünde taze kahverengi leke!"',
@@ -334,7 +329,7 @@ const CR5 = [[-36, -374.4, 1.3, 2], [-39.4, -383.6, 1, 1], [-33.6, -385.8, 1, 1]
     else { for (let i = 0; i < 2; i++) m(new THREE.BoxGeometry(.86, .8, .86), i ? 0x8a6a45 : 0x9c7a50, x - .45 + i * .9, .4, z, g, 0, i * .25); m(new THREE.BoxGeometry(.7, .32, .5), 0x5f8fae, x - .3, .96, z + .1, g, 0, .4); } // tek kat kasa + balık kasası: üstünden bakılır
     SOLIDS.push([x, z, r * .85]); }
   inkHull(g, .02); }
-const SOF = npc(0x4a4e55, 0x2f3b45, 0x2a2420, { tool: false, seed: 503, extra(B, q, arms) { const f = q(new THREE.CylinderGeometry(.045, .055, .26, 8), 0x2b2a26, 0, -.62, .08, arms[1]); f.rotation.x = Math.PI / 2; } });
+const SOF = npc(Object.assign({}, CAST.hood, { name: 'Şoför', prop: 'torch' }), { seed: 503 }); // ilk gecenin kapüşonlusu: aynı plakasız kamyonet
 const CONE5_L = 8.5, CONE5_A = .5;
 const cone5 = new THREE.Mesh(new THREE.CircleGeometry(CONE5_L, 18, -CONE5_A, CONE5_A * 2).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending })); cone5.position.y = .05; cone5.visible = false; scene.add(cone5);
 const spot5 = new THREE.SpotLight(0xffe2a0, 0, 14, CONE5_A, .5, 1.2); scene.add(spot5, spot5.target);
