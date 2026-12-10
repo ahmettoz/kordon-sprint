@@ -416,8 +416,14 @@ function heroTick(dt, t) {
   if (H.v > .3) { const th = Math.atan2(H.vx, H.vz), dh = wrapA(th - H.h) * (1 - Math.exp(-dt * (CTRL.bike ? 7 : 12))); H.h += dh; H.turn = dh / Math.max(dt, 1e-3); } else H.turn = 0;
   // animasyon: anim.js poz üretici (ağırlıklı yürüyüş, boşta yaşam, konuşma, tepkiler) + özel modlar
   H.ph += dt * H.v * 2.6; heroAnim(dt, t);
-  hero.G.position.set(H.x, 0, H.z); hero.G.rotation.y = H.h;
+  // küçük ışınlanmalar (banka oturma/kalkma, arabadan inme, ani yön atama) görüntüde yumuşak kayar
+  if (VO.px !== null) { const jx = H.x - VO.px, jz = H.z - VO.pz, j = Math.hypot(jx, jz);
+    if (j > Math.max(.35, H.v * dt * 1.6 + .15) && j < 3.5 && !CTRL.car) { VO.x -= jx; VO.z -= jz; } else if (j >= 3.5) VO.x = VO.z = VO.h = 0;
+    const jh = wrapA(H.h - VO.ph); if (Math.abs(jh) > .9 && H.v < .3) VO.h -= jh; }
+  VO.px = H.x; VO.pz = H.z; VO.ph = H.h; const kd = Math.exp(-dt * 7); VO.x *= kd; VO.z *= kd; VO.h *= kd;
+  hero.G.position.set(H.x + VO.x, 0, H.z + VO.z); hero.G.rotation.y = H.h + VO.h;
 }
+const VO = { x: 0, z: 0, h: 0, px: null, pz: 0, ph: 0 };
 // ---------- kahraman animasyonu ----------
 const HA = newAnim('hero', 4242), HP = newPose();
 function heroAnim(dt, t) {
