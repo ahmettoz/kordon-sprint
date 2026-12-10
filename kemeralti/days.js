@@ -8,6 +8,7 @@ import { HOME, onNewDay } from './home.js';
 import { addCar } from './cars.js';
 import { addEvidence, hasPage, showPageFor, PAGES } from './dava.js';
 import { KZ, SRC, addClean, clustersDone, clusterGoal } from './korfez.js';
+import { PRE } from './vaka.js';
 
 let A = null;
 const LS = k => 'km-d-' + k;
@@ -82,7 +83,7 @@ function meet() { const d = D(); st.met[day()] = 1; save(); CLOCK.hold = 15.5; C
 // goal(): sıradaki iş ({x,z,txt}) ya da null (gündüz işi bitti). night(): gece işi (yalnızca 5. gün).
 const DAYS = {
   1: { who: 'Rıza Abi', intro: ['Evlat, duydun mu? Necati Amca dün akşamdan beri yok!', 'Teknesi boş bulundu, rıhtıma da ölü balıklar vurmuş. Önce teknesine bak, sonra şu balıkları topla, belki bir şey anlarız.'],
-    goal: () => clustersDone() < 3 ? clusterGoal(`Ölü balık ve çöp adasına ağ at · ${clustersDone()}/3`) : null,
+    goal: () => clustersDone() < 2 ? clusterGoal(`Ölü balık ve çöp adasına ağ at · ${clustersDone()}/2`) : null,
     end: ['Balıklar boğulmuş gibi... Necati bir şeyin peşindeydi.', 'Akşam oluyor. Kordon\'da bir yürü, kulağını aç. Sonra evine git, uyu.'] },
   2: { who: 'Balıkçı Hüsnü', intro: ['Necati benim en eski dostumdur. Bana "suyun rengi borunun önünde değişiyor" demişti.', 'Al şu tüpleri. Rıhtımdan numune al, en kirli yeri bulalım.'],
     goal: () => { const l = SAMP.map((p, i) => ({ ...p, i })).filter(p => !st.samp.includes(p.i)); if (l.length) { const p = near(l); return { x: p.x, z: p.z, txt: `Su numunesi al · ${3 - l.length}/3` }; } const k = SRC.find(s => s.id === 'kordon'); return k && !k.done ? { x: k.x, z: k.z, txt: 'En kirli yer: boruyu kapat', k: 'src' } : null; },
@@ -116,6 +117,8 @@ HOOKS.unshift(() => {
   return null;
 });
 const day = () => Math.min(CLOCK.day, 8);
+// günün bulmacası (vaka.js): çözülene kadar defter sayfası çıkmaz
+const preGoal = () => (PRE[day()] && st.met[day()] && !hasPage(day()) ? PRE[day()]() : null);
 const D = () => DAYS[day()];
 let evening = false;
 function finishDay() { // gündüz işi bitti → güneş batmaya başlar
@@ -129,7 +132,7 @@ window.__dayGoal = () => {
   if (!A || day() > 7) return undefined;
   const d = D(), h = ((CLOCK.h % 24) + 24) % 24, done = st.done[day()] || 0;
   if (!done && !st.met[day()]) { const P = host(); return { x: P.x, z: P.z, txt: `${d.who} seni bekliyor`, k: 'meet' }; }
-  if (!done && PAGES[day()] && !hasPage(day())) { const P = PAGES[day()]; return { x: P.x, z: P.z, txt: 'Necati\'nin defter sayfasını bul', k: 'page' }; }
+  if (!done && PAGES[day()] && !hasPage(day())) { const pg = preGoal(); if (pg) return pg; const P = PAGES[day()]; return { x: P.x, z: P.z, txt: 'Necati\'nin defter sayfasını bul', k: 'page' }; }
   if (!done) { const g = d.goal(); if (g) return g; finishDay(); }
   if (d.night && (st.done[day()] || 0) < 2) { const g = d.night(); if (!g) finishNight(); else if (h >= 20 || h < 6) return g; else return { x: g.x, z: g.z, txt: 'Hava kararınca Meles ağzına git' }; }
   if (day() === 7) return null; // final fauna.js'de
@@ -142,7 +145,7 @@ window.__dayGoal = () => {
 // 7. gün büyük temizlik: Kordon'a gelince herkes yardım eder
 TICKS.push((dt, t) => {
   if (!A) return;
-  showPageFor(CLOCK.day <= 7 && st.met[CLOCK.day] ? CLOCK.day : 0);
+  showPageFor(CLOCK.day <= 7 && st.met[CLOCK.day] && !preGoal() ? CLOCK.day : 0);
   for (const k in HOSTS) { const P = HOSTS[k], on = +k === Math.min(7, CLOCK.day) && CLOCK.day <= 7 && !(st.done[k] === 2 && +k !== 7); P.G.visible = on; if (!on) continue;
     const dx = H.x - P.x, dz = H.z - P.z, d = Math.hypot(dx, dz), met = st.met[k];
     if (d < 25) P.G.rotation.y = Math.atan2(dx, dz);

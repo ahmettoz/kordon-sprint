@@ -7,7 +7,7 @@ let A = null;
 const PEOPLE = [
   { ad: 'Gevrekçi Recep', x: -20, z: 10, ry: 0, sh: 0xc95b4a, hat: 0xf6efe2, l: ['Gevreeek! Taze gevrek!', 'Simit değil evlat, gevrek! İzmir\'deyiz.', 'Bir gevrek, bir çay. Gerisi boş.'] },
   { ad: 'Çaycı Murat', x: 80, z: -2.8, ry: 0, sh: 0xf6efe2, hat: 0x2a2420, l: ['Çay demlendi, otur bir bardak iç!', 'Tavşan kanı, ince belli. Başka türlüsü olmaz.', 'Acele işe şeytan karışır derler.'] },
-  { ad: 'Balıkçı Necati', x: -42.6, z: -64, ry: -Math.PI / 2, sh: 0x7b8fa0, hat: 0x9baa6b, l: ['Bugün çupra vurmaz, havadan belli.', 'Oltayı atarsın, gerisi sabır.', 'Kordon\'da balık tutmak terapidir evlat.'] },
+  { ad: 'Balıkçı Cemil', x: -42.6, z: -64, ry: -Math.PI / 2, sh: 0x7b8fa0, hat: 0x9baa6b, l: ['Bugün çupra vurmaz, havadan belli.', 'Oltayı atarsın, gerisi sabır.', 'Kordon\'da balık tutmak terapidir evlat.'] },
   { ad: 'Kapıcı Saniye', x: -9.6, z: -182, ry: Math.PI / 2, sh: 0xd96c9a, hat: 0xe9c46a, l: ['Asansör yine bozuk, merdiven sağlıktır!', 'Sabah ekmeği aldın mı yavrum?', 'Bu apartmanın bütün haberleri bende.'] },
   { ad: 'Martı Kaptan', x: -60, z: -199.5, ry: Math.PI, sh: 0x2f5d8a, hat: 0xf6f6f2, l: ['Vapurun düdüğünü duydun mu? Ah o ses!', 'Deniz kaçmaz evlat, sen yavaş ol.', 'Martılar benim tayfam, simidimi yerler.'] },
   { ad: 'Öğrenci Ece', x: 52.6, z: -330, ry: -Math.PI / 2, sh: 0xa8d5e2, hat: 0xff8a5b, l: ['Vize haftası ama Alsancak\'ta kahve şart.', 'Gün batımını Kordon\'da izlemeyen İzmirli değildir.', 'Boyozu yumurtasız yiyen çıkarsa haber ver!'] },

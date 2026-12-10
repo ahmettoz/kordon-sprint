@@ -123,9 +123,10 @@ function goalTick(dt, t) {
   if (!G) { goalEl.hidden = true; GARROW.visible = BEACON.visible = false; return; }
   const d = Math.hypot(G.x - H.x, G.z - H.z);
   if (gT <= 0) { gT = .25; if (G.txt !== lastTxt) { lastTxt = G.txt; goalEl.classList.remove('pop'); void goalEl.offsetWidth; goalEl.classList.add('pop'); }
-    goalEl.innerHTML = `<i>${TARGET_SVG}</i><span>${G.txt}</span><em>${d < 8 ? 'BURADA' : Math.round(d) + ' m'}</em>`; goalEl.hidden = false; }
-  BEACON.visible = d > 6 && !CTRL.cam && !CLOCK_SLEEP(); BEACON.position.set(G.x, 25, G.z); BEACON.material.opacity = .22 + Math.sin(t * 3) * .08;
-  GARROW.visible = d > 7 && !CTRL.lock; if (GARROW.visible) { const a = Math.atan2(G.x - H.x, G.z - H.z), r = CTRL.car ? 3.6 : 1.7; GARROW.position.set(H.x + Math.sin(a) * r, .1, H.z + Math.cos(a) * r); GARROW.rotation.y = a; GARROW.material.opacity = .6 + Math.sin(t * 6) * .25; }
+    goalEl.innerHTML = `<i>${TARGET_SVG}</i><span>${G.txt}</span><em>${G.noArrow ? '' : d < (G.area || 8) ? (G.area ? 'ARA' : 'BURADA') : Math.round(d) + ' m'}</em>`; goalEl.hidden = false; }
+  const noA = G.noArrow || (G.area && d < G.area); // dedektif: iz sürerken / alanı ararken ok yok
+  BEACON.visible = !noA && d > 6 && !CTRL.cam && !CLOCK_SLEEP(); BEACON.position.set(G.x, 25, G.z); BEACON.material.opacity = .22 + Math.sin(t * 3) * .08;
+  GARROW.visible = !noA && d > 7 && !CTRL.lock; if (GARROW.visible) { const a = Math.atan2(G.x - H.x, G.z - H.z), r = CTRL.car ? 3.6 : 1.7; GARROW.position.set(H.x + Math.sin(a) * r, .1, H.z + Math.cos(a) * r); GARROW.rotation.y = a; GARROW.material.opacity = .6 + Math.sin(t * 6) * .25; }
 }
 
 // ---------- koku: kıyıdan yükselen yeşilimsi buğu, körfez temizlendikçe kaybolur ----------
