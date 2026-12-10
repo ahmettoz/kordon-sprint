@@ -28,7 +28,7 @@ TICKS.push(dt => {
 
 // ---------- gök: ay + yıldızlar (gece görünür) ----------
 const moonTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const r = g.createRadialGradient(64, 64, 20, 64, 64, 64); r.addColorStop(0, 'rgba(255,250,230,1)'); r.addColorStop(.42, 'rgba(255,248,225,1)'); r.addColorStop(.5, 'rgba(255,240,200,.35)'); r.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-export const MOON = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, transparent: true, fog: false, depthWrite: false })); MOON.scale.setScalar(46); scene.add(MOON);
+export const MOON = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, transparent: true, fog: false, depthWrite: false })); MOON.scale.setScalar(46); MOON.visible = false; scene.add(MOON);
 const SN = 420, sp = new Float32Array(SN * 3); for (let i = 0; i < SN; i++) { const a = Math.random() * Math.PI * 2, e = .15 + Math.random() * 1.2, R = 600; sp[i * 3] = Math.cos(a) * Math.cos(e) * R; sp[i * 3 + 1] = Math.sin(e) * R; sp[i * 3 + 2] = Math.sin(a) * Math.cos(e) * R; }
 const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
 const starM = new THREE.PointsMaterial({ color: 0xffffff, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });

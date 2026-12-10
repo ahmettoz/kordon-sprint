@@ -30,15 +30,23 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbfe0ea);
-scene.fog = new THREE.Fog(0xe3eef0, 90, 330);
+scene.fog = new THREE.Fog(0xd4e7ee, 120, 430);
 const camera = new THREE.PerspectiveCamera(55, 1, .3, 900);
+// gökyüzü kubbesi: ufukta arka plan rengi, tepede daha koyu mavi (düz bej gökyüzü yerine)
+const SKY_U = { uH: { value: new THREE.Color() }, uT: { value: new THREE.Color() } };
+const SKY = new THREE.Mesh(new THREE.SphereGeometry(800, 24, 12), new THREE.ShaderMaterial({ uniforms: SKY_U, side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying float vY; void main(){ vY = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: 'uniform vec3 uH; uniform vec3 uT; varying float vY; void main(){ float k = smoothstep(-.02, .45, vY); gl_FragColor = vec4(mix(uH, uT, k), 1.); }' }));
+SKY.renderOrder = -1; SKY.frustumCulled = false; scene.add(SKY);
+const _skyTop = new THREE.Color();
+function skyTick() { SKY.position.copy(camera.position); SKY_U.uH.value.copy(scene.background); _skyTop.setHex(0x4f86c6).lerp(new THREE.Color(0x4a6aa6), Math.min(1, TOD.p * 1.2)).lerp(new THREE.Color(0x0b1026), TOD.n); SKY_U.uT.value.copy(_skyTop); }
 const hemi = new THREE.HemisphereLight(0xf4f1ea, 0xb8a98f, 1.4); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(-40, 70, 30); sun.castShadow = true;
 sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 220 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
 scene.add(sun, sun.target);
 // günün saati: 0 = öğle, 1 = gün batımı (gece yok). Işık, gök, sis ve renk sıcaklığı birlikte kayar.
 const TOD = { p: 0, n: 0, sx: -40, sy: 70 }, _ca = new THREE.Color(), _cb = new THREE.Color();
-const TC = { sun: [0xfff1dc, 0xffbd80], sky: [0xbfe0ea, 0xf2cdb5], fog: [0xe3eef0, 0xf3dccb], hs: [0xf4f1ea, 0xffe2c8], hg: [0xb8a98f, 0x9c8aa6] };
+const TC = { sun: [0xfff1dc, 0xffbd80], sky: [0xa9d6ea, 0xf2cdb5], fog: [0xd4e7ee, 0xf3dccb], hs: [0xf4f1ea, 0xffe2c8], hg: [0xb8a98f, 0x9c8aa6] };
 const lc = (o, k, p) => o.setHex(TC[k][0]).lerp(_cb.setHex(TC[k][1]), p);
 // gece: n 0..1 (gün batımı renklerinden ay ışığına)
 const NC = { sun: 0x8fa6d8, sky: 0x1b2540, fog: 0x253150, hs: 0x7d8cc0, hg: 0x2c2b3d };
@@ -450,7 +458,7 @@ class InkPass extends ShaderPass {
         vec3 ink = vec3(.165, .141, .125) * (.4 + .6 * col.rgb);
         // renk: gölgeler serin mor-mavi, ışık sıcak; biraz daha doygun (Messenger hissi)
         vec3 cc = col.rgb; float lum = dot(cc, vec3(.299, .587, .114));
-        cc = mix(vec3(lum), cc, 1.18);
+        cc = mix(vec3(lum), cc, 1.28);
         cc *= mix(vec3(.80, .84, 1.02), vec3(1.03, 1.0, .95), smoothstep(.18, .7, lum));
         cc = mix(cc, cc * vec3(1.08, .97, .88) + vec3(.015, .0, -.005), uWarm); cc *= mix(vec3(1.), vec3(.9, .86, 1.02), uWarm * (1. - smoothstep(.15, .6, lum)) * .5);
         vec3 o = mix(cc, ink, k);
@@ -472,12 +480,17 @@ let playing = false, introT = 0;
 function start() { if (playing) return; playing = true; document.body.classList.remove('intro'); camInit = false; camYaw = H.h + Math.PI; onStart(); }
 import { setMode } from './mode.js';
 $('bGo').addEventListener('click', () => start()); $('bGame').addEventListener('click', () => start());
-function introCam(dt) { introT += dt * (REDUCED ? 0 : .06); const a = introT + 1.2, tall = camera.aspect < 1; camera.position.set(TOWER.x + Math.cos(a) * (tall ? 46 : 42), tall ? 27 : 17, TOWER.z + Math.sin(a) * (tall ? 34 : 27)); camera.lookAt(TOWER.x, tall ? 3 : 7, TOWER.z); sun.position.set(-40, 70, 30); sun.target.position.set(0, 0, 0); }
+function introCam(dt) { // altın saat: kule sağda, arkasında körfez ve batan güneş
+  introT += dt * (REDUCED ? 0 : .05); const tall = camera.aspect < 1, w = Math.sin(introT) * 2.5;
+  if (!introCam.set) { introCam.set = 1; setTOD(.74, 0); }
+  if (tall) { camera.position.set(-82, 12, 2 + w); camera.lookAt(0, 9, -1); } else { camera.position.set(-78, 10 + w * .3, 6 + w); camera.lookAt(0, 8, -15); }
+  sun.position.set(-160, 26, -30); sun.target.position.set(0, 0, 0); }
 let onStart = () => {};
 
 // ---------- döngü ----------
 const clock = new THREE.Clock(); const TICKS = [];
 function loop() {
+  skyTick();
   const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
   if (playing) { heroTick(dt, t); camTick(dt); TICKS.forEach(f => f(dt, t)); } else introCam(dt);
   composer.render(dt);

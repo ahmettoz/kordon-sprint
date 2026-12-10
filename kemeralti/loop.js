@@ -21,6 +21,7 @@ import { initExplore } from './explore.js';
 import { initMoments } from './moments.js';
 import './tod.js';
 import './evening.js';
+import './rihtim.js';
 import { initLocals } from './locals.js';
 import { initPhoto } from './photo.js';
 import { unlockPark } from './park.js';

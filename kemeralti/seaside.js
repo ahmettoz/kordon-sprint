@@ -10,7 +10,7 @@ function cy(rt, rb, h, s, m, x, y, z, p = G) { const o = new THREE.Mesh(new THRE
 // ---------- deniz: kıyıda açık turkuaz, açıkta koyu mavi; kayan dalga çizgileri + kıyı köpüğü ----------
 export const seaMat = new THREE.ShaderMaterial({
   fog: true,
-  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uX0: { value: X0 }, uWarm: { value: 0 }, uDirty: { value: 1 }, uNight: { value: 0 } }]),
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 }, uX0: { value: X0 }, uWarm: { value: 0 }, uDirty: { value: .3 }, uNight: { value: 0 } }]),
   vertexShader: `varying vec3 vW; uniform float uT;
     #include <fog_pars_vertex>
     void main(){ vec3 p = position; vec4 w = modelMatrix * vec4(p,1.); w.y += sin(w.x*.08+uT*.9)*.08 + sin(w.z*.11-uT*.7)*.06; vW = w.xyz;
