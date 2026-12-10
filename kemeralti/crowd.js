@@ -61,7 +61,6 @@ const hair = part('hair', i => P[i].hair, { c2: i => P[i].look.hatC, v: lookHair
 const leg = part('leg', i => P[i % N].pants, { shadow: 1 }), legR = part('legR', i => P[i].pants, { shadow: 1 });
 const arm = part('arm', i => P[i].shirt, { c2: i => P[i].skin, v: i => P[i].look.sleeve }), armR = part('armR', i => P[i].shirt, { c2: i => P[i].skin, v: i => P[i].look.sleeve });
 const fore = part('fore', i => P[i].skin, { c2: i => P[i].shirt, v: i => P[i].look.sleeve }), foreR = part('foreR', i => P[i].skin, { c2: i => P[i].shirt, v: i => P[i].look.sleeve }); // ön kol + el (anim.js dirseği büker)
-const HULLS = []; // konturlar instanceMatrix'i paylaştığı için kopyalamaya gerek yok
 const EYE = { x: .112, y: .31, z: .26 }; // boyun pivotuna göre (people.js ile aynı yüz)
 const eyeM = new THREE.MeshBasicMaterial({ vertexColors: true });
 const eyeL = new THREE.InstancedMesh(KIT.eye, eyeM, N), eyeR = new THREE.InstancedMesh(KIT.eye, eyeM, N); eyeL.frustumCulled = eyeR.frustumCulled = false; scene.add(eyeL, eyeR);
@@ -158,7 +157,7 @@ function instPose(i, p, A, x, y, z, h, tumble = 0) {
   if (FORE) { put(FORE[0], i, AL, 0, -.24, 0, -A.eL, 0, 0, 'XYZ'); put(FORE[1], i, AR, 0, -.24, 0, -A.eR, 0, 0, 'XYZ'); }
   if (p.hasBag && !p.seat) bag.setMatrixAt(i, AR); else { M.makeScale(0, 0, 0); bag.setMatrixAt(i, M); }
 }
-let FORE = null; try { FORE = eval('typeof fore !== "undefined" && typeof foreR !== "undefined" ? [fore, foreR] : null'); } catch (e) { FORE = null; } // model thread'inin ön kolları varsa
+const FORE = [fore, foreR]; // ön kol + el (dirsek bükümü)
 function hide(i) { M.makeScale(0, 0, 0); for (const m of [torso, head, hair, eyeL, eyeR, leg, legR, arm, armR, bag]) m.setMatrixAt(i, M); if (FORE) { FORE[0].setMatrixAt(i, M); FORE[1].setMatrixAt(i, M); } }
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const IN = { v: 0, turn: 0, run: 0, talk: false, listen: false, lookYaw: null, still: false, mode: 'walk' };
@@ -194,7 +193,8 @@ function groupTick(g, dt) {
 }
 // oturuş pozu (k: 1 oturuyor, 0 ayakta); kalkarken/otururken öne eğilir
 function seatPose(p, A, k, talk) {
-  const S = p.seat, gr = !!S.ground, L = (a, b) => a + (b - a) * k, lx = gr ? -1.5 : -1.12, lz = gr ? .16 : .1;
+  const S = p.seat, gr = !!S.ground, L = (a, b) => a + (b - a) * k, lz = gr ? .16 : .1;
+  const lx = gr ? -1.5 : -Math.acos(Math.min(.98, S.y / (HIP * p.s))) - .05; // tabureden ayak yere değsin (dizsiz bacak)
   A.lLx = L(A.lLx, lx); A.lRx = L(A.lRx, lx); A.lLz = L(A.lLz, lz); A.lRz = L(A.lRz, lz); A.kL = L(A.kL, 0); A.kR = L(A.kR, 0);
   A.y = L(A.y, 0); A.x = L(A.x, 0); A.rz *= 1 - .7 * k; A.rx = L(A.rx, A.rx * .5 + (talk ? .08 : .02)) + .42 * Math.sin(Math.PI * k) * (k < 1 ? 1 : 0);
   if (k < 1) { const u = Math.sin(Math.PI * k); A.aLx = L(A.aLx, -.35) - .3 * u; A.aRx = L(A.aRx, -.35) - .3 * u; A.eL += .4 * u; A.eR += .4 * u; } // dizlerden destek alır
@@ -318,7 +318,6 @@ TICKS.push((dt, t) => {
     p.h += Math.atan2(Math.sin(p.th - p.h), Math.cos(p.th - p.h)) * Math.min(1, dt * 8);
     animate(p, i, dt, t, { v: moving ? p.v * vMul : 0, talk, listen, look: lookYaw, still: !!p.chat });
   }
-  for (const [src, h] of HULLS) { for (let i = 0; i < N; i++) { src.getMatrixAt(i, M); h.setMatrixAt(i, M); } h.instanceMatrix.needsUpdate = true; }
   eyeL.instanceMatrix.needsUpdate = eyeR.instanceMatrix.needsUpdate = true;
   for (const m of [torso, head, hair, leg, legR, arm, armR, bag]) m.instanceMatrix.needsUpdate = true;
   if (FORE) FORE[0].instanceMatrix.needsUpdate = FORE[1].instanceMatrix.needsUpdate = true;
