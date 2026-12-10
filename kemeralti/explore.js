@@ -40,10 +40,10 @@ const css = document.createElement('style'); css.textContent = `#kesBtn{position
 #kesSh button{margin-top:8px;width:100%;border:0;border-radius:999px;background:#1b1d21;color:#fff;font:500 13px Geist,sans-serif;padding:10px;cursor:pointer}`;
 document.head.appendChild(css);
 const btn = document.createElement('button'); btn.id = 'kesBtn'; btn.hidden = true; $('hud').appendChild(btn);
-const sh = document.createElement('div'); sh.id = 'kesSh'; sh.hidden = true; $('hud').appendChild(sh);
+const sh = document.createElement('div'); sh.id = 'kesSh'; sh.hidden = true; document.body.appendChild(sh);
 function ui() {
   btn.innerHTML = `<i>✦</i>KEŞİF ${got.size}/${SPOTS.length}`;
-  sh.innerHTML = `<small>DEFTER · İZMİR'DEN HİKÂYELER</small><div class="ls">` + SPOTS.map(s => got.has(s.id) ? `<p>${s.t}<span>${s.s[0]}</span></p>` : `<p class="no">? ? ?</p>`).join('') + `</div>${got.size === SPOTS.length ? '<button id="kesCard">Kartpostalı aç</button>' : ''}`;
+  sh.innerHTML = `<small>İzmir'den hikâyeler</small><div class="ls">` + SPOTS.map(s => got.has(s.id) ? `<p>${s.t}<span>${s.s[0]}</span></p>` : `<p class="no">? ? ?</p>`).join('') + `</div>${got.size === SPOTS.length ? '<button id="kesCard">Kartpostalı aç</button>' : ''}`;
   const kc = sh.querySelector('#kesCard'); if (kc) kc.onclick = () => { sh.hidden = true; finale(); };
 }
 btn.onclick = () => { sh.hidden = !sh.hidden; A && A.tick(); };

@@ -155,3 +155,26 @@ body #davaSh .ev{background:none;border-radius:0;padding:8px 0;border-bottom:1px
 body #davaSh .ev b{background:#c0392b;color:#fff;transform:rotate(-4deg);border-radius:4px;letter-spacing:.14em}
 body #davaSh .pg{background:none;border:0;padding:4px 0;font:500 24px/1.2 Caveat,cursive;color:#f6ecd2}
 body #davaSh .none{color:rgba(246,236,210,.6)}body #davaSh .cl{max-width:220px;background:#ff5b1f}
+/* kalan paneller de kutusuz: karanlık perde + beyaz yazı, seçenekler altyazı gibi */
+body #ikSh{left:0;right:0;bottom:0;transform:none;width:auto;border-radius:0;box-shadow:none;color:#fff;background:linear-gradient(transparent,rgba(5,6,10,.78) 28%,rgba(5,6,10,.94));padding:60px max(24px,calc((100vw - 640px) / 2)) calc(env(safe-area-inset-bottom,0px) + 22px);z-index:40}
+body #ikSh b{background:none;color:#ffb38f;padding:0}
+body #ikSh p{font-size:20px;line-height:1.35;margin:4px 0 14px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+body #ikSh button{background:none;color:#f6ecd2;border-radius:0;padding:10px 4px 10px 26px;position:relative;font-size:16px;border-bottom:1px dashed rgba(246,236,210,.18)}
+body #ikSh button::before{content:'›';position:absolute;left:6px;color:#ff5b1f;font-weight:700;transition:transform .3s cubic-bezier(.16,1,.3,1)}
+body #ikSh button:hover::before{transform:translateX(4px)}body #ikSh button:hover{color:#fff}
+body #ikSh .cl{color:rgba(246,236,210,.55);border:0;padding-left:4px}body #ikSh .cl::before{content:''}
+body #kesSh,body #galSh{position:fixed;inset:0;top:0;left:0;bottom:0;transform:none;width:auto;max-height:none;border-radius:0;box-shadow:none;z-index:40;overflow:auto;color:#f6ecd2;background:rgba(8,10,16,.93);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:max(9vh,60px) max(24px,calc((100vw - 560px) / 2)) 40px}
+body #kesSh .ls{max-height:none}body #kesSh small,body #galSh header small,body #galSh .r small{color:#ffb38f}
+body #kesSh p{border-top:1px dashed rgba(246,236,210,.18);font:500 24px/1.15 Caveat,cursive}body #kesSh p span{font:14px Geist,sans-serif;color:rgba(246,236,210,.7)}body #kesSh p.no{color:rgba(246,236,210,.35)}
+body #kesSh button{background:#ff5b1f;max-width:240px}
+body #galSh header b{font:700 40px/1 Caveat,cursive;color:#fff}body #galSh .r{border-top:1px dashed rgba(246,236,210,.18)}
+body #kCard{background:rgba(8,10,16,.88);backdrop-filter:blur(5px)}
+body #kCard .pc{background:none;box-shadow:none;color:#fff;transform:rotate(-1.2deg);padding:0}
+body #kCard img{border-radius:4px;box-shadow:0 30px 80px rgba(0,0,0,.55);outline:6px solid #fbf7f0}
+body #kCard h3{font:700 40px/1 Caveat,cursive;margin:22px 4px 4px}body #kCard small{color:#ffb38f}
+body #reveal{background:rgba(8,10,16,.9);backdrop-filter:blur(5px);z-index:40}
+body #reveal>div{background:none;box-shadow:none;color:#f6ecd2;max-height:100vh;overflow:auto}
+body #reveal h2{font:700 clamp(38px,6vw,56px)/1 Caveat,cursive;color:#fff}body #reveal figcaption{color:#ffb38f}
+body #kesSh>small{display:block;font:700 44px/1 Caveat,cursive;letter-spacing:0;text-transform:none;color:#fff;margin-bottom:14px}
+body.exp #kesSh,body #kesSh{top:0}body #kesSh>small{font-size:46px}
+html body #kesSh,html body.exp #kesSh{top:0;bottom:0;left:0;right:0}
