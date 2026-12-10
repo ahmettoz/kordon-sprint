@@ -90,7 +90,7 @@ const DAYS = {
     goal: () => WORK[2](),
     end: ['Numuneler konuşuyor: kir o borudan geliyordu.', 'Su biraz açıldı mı ne? Neyse, akşam rıhtımda çay içeriz.'] },
   3: { who: 'Mühendis Selin', intro: ['Necati Amca geçen hafta bana geldi, ızgaraları sordu.', 'Alsancak\'ta bazı binalar pis suyu yağmur ızgarasına bağlamış. Fotoğrafla, raporla, kapattıralım.'],
-    goal: () => { const l = smallSrc().filter(s => !s.done && s.id !== 'kordon'); return l.length ? (s => ({ x: s.x, z: s.z, txt: `Kanıtla ve kapat: ${s.t} · ${3 - l.length}/3` }))(near(l)) : null; },
+    goal: () => WORK[3](),
     end: ['Üç rapor da tamam! Necati haklıymış.', 'Bu akşam Alsancak\'ta kulüp açılışı var, millet orada. Belki biri bir şey görmüştür.'] },
   4: { who: 'Esnaf Halil', intro: ['Necati Amca dün gece buradaydı, kapüşonlu, kimseye görünmeden.', 'Esnafa "atıklarınız nereye gidiyor" diye soruyormuş. Kimse kötü değil ama herkes ızgaraya döküyor. Sen konuş onlarla.'],
     goal: () => { const l = ikLeft(); return l.length ? (P => ({ x: P.x, z: P.z, txt: `Sorgula: ${P.ad} · ${5 - l.length}/5` }))(near(l)) : null; },

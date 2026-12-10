@@ -4,7 +4,7 @@
 //  İZ SÜR  → yerdeki çamurlu izler; ok yok, izler sadece yakında görünür, kaybedersen iç ses yardım eder
 // Gün akışı days.js'de; burası sadece araçlar. Kayıt: localStorage km-ded {notes, solved, trail}.
 import * as THREE from '../js/three.module.min.js';
-import { scene, H, hero, CTRL, TICKS, inkHull } from './k.js';
+import { scene, H, hero, CTRL, TICKS, inkHull, camera, snap, heroReact } from './k.js';
 import { HOOKS } from './minigames.js';
 import { addEvidence } from './dava.js';
 
@@ -16,8 +16,8 @@ const save = () => localStorage.setItem(LS, JSON.stringify(DED));
 export const hasNote = id => DED.notes.includes(id);
 export const solved = id => DED.solved.includes(id);
 export const noteCount = ids => ids.filter(hasNote).length;
-const busy = () => INS.on || Q.on || KIT.on || document.body.classList.contains('sleep');
-export const dedBusy = () => INS.on || Q.on || KIT.on;
+const busy = () => INS.on || Q.on || KIT.on || PH.on || document.body.classList.contains('sleep');
+export const dedBusy = () => INS.on || Q.on || KIT.on || PH.on;
 
 // ---------- arayüz (kutu yok: lens vinyeti + el yazısı) ----------
 const css = document.createElement('style'); css.textContent = `
@@ -90,7 +90,7 @@ function finishInspect() {
   const c = INS.on; if (!c) return;
   if (!INS.done) { INS.typed = c.note.length; INS.done = true; noteEl.querySelector('p').textContent = c.note; stamp(c); return; }
   INS.on = null; INS.cool = performance.now() + 450; CTRL.cam = null; CTRL.lock = false; hero.G.visible = true; document.body.classList.remove('ins'); noteEl.classList.remove('on', 'st');
-  if (A) A.tick(); dispatchEvent(new CustomEvent('km-note', { detail: c.id })); if (c.after) c.after();
+  if (A) A.tick(); setTimeout(() => heroReact('think', { pri: 1 }), 200); dispatchEvent(new CustomEvent('km-note', { detail: c.id })); if (c.after) c.after();
 }
 function stamp(c) {
   if (hasNote(c.id)) return; DED.notes.push(c.id); save(); noteEl.classList.add('st');
@@ -137,7 +137,7 @@ function pickQ(i, b) {
   if (A) A.tone(220, 0, .18, 'triangle', .06, 180);
   if (Q.wrong >= 2) { const k = def.opts.findIndex(x => x.ok); const nb = qEl.querySelector(`.n[data-i="${k}"]`); if (nb) nb.classList.add('hint'); if (def.hint) setTimeout(() => { if (!Q.win) ans.textContent = def.hint; }, 1600); }
 }
-function closeQ() { const def = Q.on; if (!def || !Q.win) return; Q.on = null; qEl.hidden = true; CTRL.lock = false; document.body.classList.remove('dq'); if (A) A.tick(); if (def.done) setTimeout(def.done, 250); }
+function closeQ() { const def = Q.on; if (!def || !Q.win) return; Q.on = null; qEl.hidden = true; CTRL.lock = false; document.body.classList.remove('dq'); if (A) A.tick(); heroReact('nod', { pri: 1 }); setTimeout(() => heroReact('cheer', { pri: 1 }), 1100); if (def.done) setTimeout(def.done, 250); }
 
 // ---------- iz sürme: çamurlu ayak izleri ----------
 const footGeo = (() => { const s = new THREE.Shape(); s.absellipse(0, .07, .085, .15, 0, Math.PI * 2); const g1 = new THREE.ShapeGeometry(s, 10); const s2 = new THREE.Shape(); s2.absellipse(0, -.16, .07, .08, 0, Math.PI * 2); const g2 = new THREE.ShapeGeometry(s2, 8);
@@ -223,5 +223,64 @@ function pickKit(v, b) {
 }
 addEventListener('keydown', e => { if (KIT.on && (e.code === 'KeyE' || e.code === 'Space')) { e.preventDefault(); shake(); } });
 
+// ---------- foto kanıt: vizör; el titrer, hedef ortadaki kareye girince deklanşöre bas ----------
+const camEl = document.createElement('div'); camEl.id = 'dedCam'; camEl.hidden = true; document.body.appendChild(camEl);
+const ccss = document.createElement('style'); ccss.textContent = `
+#dedCam{position:fixed;inset:0;z-index:38;pointer-events:none;color:#fff;font:500 12px "Geist Mono",monospace;letter-spacing:.14em}
+#dedCam[hidden]{display:none}
+#dedCam .vig{position:absolute;inset:0;background:radial-gradient(ellipse 70% 70% at 50% 50%,transparent 60%,rgba(0,0,0,.55))}
+#dedCam .c{position:absolute;width:34px;height:34px;border:3px solid rgba(255,255,255,.9)}
+#dedCam .c1{left:5vw;top:7vh;border-right:0;border-bottom:0}#dedCam .c2{right:5vw;top:7vh;border-left:0;border-bottom:0}#dedCam .c3{left:5vw;bottom:7vh;border-right:0;border-top:0}#dedCam .c4{right:5vw;bottom:7vh;border-left:0;border-top:0}
+#dedCam .box{position:absolute;left:50%;top:50%;width:var(--bw);height:var(--bh);transform:translate(-50%,-50%);border:2.5px solid rgba(255,255,255,.75);border-radius:6px;transition:border-color .15s,box-shadow .15s}
+#dedCam.in .box{border-color:#7dff9a;box-shadow:0 0 0 2px rgba(125,255,154,.35),inset 0 0 24px rgba(125,255,154,.25)}
+#dedCam .dot{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #ffd27a;box-shadow:0 0 10px rgba(255,210,122,.8)}
+#dedCam .top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 7vh + 6px);left:0;right:0;text-align:center}#dedCam .top b{color:#ff4d3d}
+#dedCam .msg{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 7vh + 104px);text-align:center;font:500 clamp(22px,2.8vw,30px)/1.15 Caveat,cursive;letter-spacing:0;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+#dedCam .sh{pointer-events:auto;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 7vh + 14px);transform:translateX(-50%);width:74px;height:74px;border-radius:50%;border:0;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.4),0 8px 24px rgba(0,0,0,.3);cursor:pointer;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+#dedCam .sh:active{transform:translateX(-50%) scale(.9)}
+#dedCam .pol{position:absolute;left:50%;top:44%;width:min(300px,62vw);padding:10px 10px 34px;background:#fbf7ee;transform:translate(-50%,-50%) rotate(-4deg);box-shadow:0 18px 50px rgba(0,0,0,.5);animation:polIn .6s cubic-bezier(.16,1,.3,1)}
+#dedCam .pol img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}#dedCam .pol span{position:absolute;left:0;right:0;bottom:6px;text-align:center;color:#2b2622;font:600 22px Caveat,cursive;letter-spacing:0}
+@keyframes polIn{from{opacity:0;transform:translate(-50%,-30%) rotate(-14deg) scale(.7)}}
+body.dcam #actBtn,body.dcam #kzGoal,body.dcam #say,body.dcam #crBtn,body.dcam #bkBtn,body.dcam #photoBtn,body.dcam #punchBtn,body.dcam #davaBtn{display:none!important}
+body.dcam #hud,body.dcam #minimap,body.dcam #takEye{visibility:hidden!important}`;
+document.head.appendChild(ccss);
+const PH = { on: null, t: 0, miss: 0, amp: 1, inside: false, done: false };
+const _p = new THREE.Vector3();
+DED.ph = DED.ph || {};
+// def: { id, x, y, z, title, amp (sallanma m), onDone(url) }
+export function photoEv(def) {
+  if (PH.on) return; Object.assign(PH, { on: def, t: 0, miss: 0, amp: def.amp || .9, inside: false, done: false }); CTRL.lock = true; H.vx = H.vz = 0; hero.G.visible = false; document.body.classList.add('dcam');
+  const dx = def.x - H.x, dz = def.z - H.z, d = Math.hypot(dx, dz) || 1, back = Math.max(0, 5.5 - d);
+  CTRL.cam = { pos: new THREE.Vector3(H.x - dx / d * back, 1.65, H.z - dz / d * back), look: new THREE.Vector3(def.x, def.y || .4, def.z) };
+  camEl.innerHTML = `<div class="vig"></div><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i><div class="box"></div><div class="dot"></div><div class="top"><b>●</b> FOTO KANIT · ${(def.title || '').toLocaleUpperCase('tr')}</div><div class="msg">Sarı noktayı karenin içine al ve çek</div><button class="sh" aria-label="Çek"></button>`;
+  const bw = Math.min(innerWidth, innerHeight) * .26; camEl.style.setProperty('--bw', bw + 'px'); camEl.style.setProperty('--bh', bw * .8 + 'px');
+  camEl.hidden = false; camEl.querySelector('.sh').onclick = shoot; if (A) A.tone(1200, 0, .05, 'square', .03);
+}
+function shoot() {
+  const def = PH.on; if (!def || PH.done) return; const fl = document.getElementById('photoFlash');
+  if (fl) { fl.style.transition = 'none'; fl.style.opacity = .85; requestAnimationFrame(() => { fl.style.transition = 'opacity .5s ease-out'; fl.style.opacity = 0; }); }
+  if (A) { A.tone(2400, 0, .03, 'square', .05); A.tone(900, .04, .06, 'triangle', .06, 400); }
+  const msg = camEl.querySelector('.msg');
+  if (!PH.inside) { PH.miss++; PH.amp *= .62; msg.textContent = PH.miss >= 2 ? 'Nefesini tut... nokta karede kalınca çek.' : 'Bulanık çıktı! Hedef karenin dışındaydı. Tekrar dene.'; if (A) A.tone(200, .08, .2, 'triangle', .05, 150); return; }
+  PH.done = true; const url = snap();
+  const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d'); const sw = im.width * .62, sh = sw * .75; g.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, 0, 0, 320, 240); const small = c.toDataURL('image/jpeg', .7);
+    DED.ph[def.id] = small; try { save(); } catch (_) { delete DED.ph[def.id]; }
+    camEl.querySelector('.box').remove(); camEl.querySelector('.dot').remove(); camEl.querySelector('.sh').remove(); msg.textContent = '';
+    camEl.insertAdjacentHTML('beforeend', `<div class="pol"><img src="${small}" alt=""><span>${def.title}</span></div>`);
+    if (A) { A.chime(6); A.unlock(); }
+    setTimeout(() => { camEl.hidden = true; PH.on = null; CTRL.cam = null; CTRL.lock = false; hero.G.visible = true; document.body.classList.remove('dcam'); heroReact('cheer', { pri: 1 }); def.onDone && def.onDone(small); }, 1700); };
+  im.src = url;
+}
+export const photoTaken = id => !!(DED.ph && DED.ph[id]) || DED.notes.includes('ph-' + id);
+TICKS.push((dt, t) => {
+  if (!PH.on || PH.done) return; const def = PH.on; PH.t += dt; const a = PH.amp;
+  CTRL.cam.look.set(def.x + Math.sin(t * 1.3) * a + Math.sin(t * 3.1) * a * .25, (def.y || .4) + Math.sin(t * 1.9 + 1) * a * .55, def.z + Math.cos(t * 1.1) * a);
+  _p.set(def.x, def.y || .4, def.z).project(camera); const sx = (_p.x + 1) / 2 * innerWidth, sy = (1 - _p.y) / 2 * innerHeight;
+  const dot = camEl.querySelector('.dot'); if (dot) { dot.style.left = sx + 'px'; dot.style.top = sy + 'px'; }
+  const bw = Math.min(innerWidth, innerHeight) * .26, in_ = Math.abs(sx - innerWidth / 2) < bw / 2 && Math.abs(sy - innerHeight / 2) < bw * .4 && _p.z < 1;
+  if (in_ !== PH.inside) { PH.inside = in_; camEl.classList.toggle('in', in_); if (in_ && A) A.tone(1500, 0, .03, 'sine', .02); }
+});
+addEventListener('keydown', e => { if (PH.on && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); shoot(); } });
+
 export function initDedektif(api) { A = api; }
-if (/[?&]dbg/.test(location.search)) window.__ded = { DED, CLUES, TRAILS, inspect, ask, finishInspect, closeQ, pickQ, Q, INS, KIT, testKit };
+if (/[?&]dbg/.test(location.search)) window.__ded = { DED, CLUES, TRAILS, inspect, ask, finishInspect, closeQ, pickQ, Q, INS, KIT, testKit, PH, photoEv, shoot };
