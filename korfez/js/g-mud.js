@@ -68,7 +68,7 @@ export function mount(stage, { done, hint, win }) {
     x.save(); x.globalAlpha = .96 * (1 - clean); x.drawImage(mudC, 0, 0, W, H); x.restore();
     // kıyı
     x.fillStyle = BG; shore(true); x.fill(); x.strokeStyle = INK; x.lineWidth = 2.5; x.stroke();
-    x.fillStyle = INK; x.font = `800 ${Math.max(10, W * .028)}px Archivo`; x.textAlign = 'left'; x.fillText('ÇİĞLİ', W * .06, H * .08); x.textAlign = 'right'; x.fillText('KARŞIYAKA', W * .94, H * .08);
+    x.fillStyle = INK; x.font = `800 ${Math.max(10, W * .028)}px Shoulders`; x.textAlign = 'left'; x.fillText('ÇİĞLİ', W * .06, H * .08); x.textAlign = 'right'; x.fillText('KARŞIYAKA', W * .94, H * .08);
     // akıntı okları (kazanınca)
     if (won) {
       x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 3; x.lineCap = 'round';
@@ -83,7 +83,7 @@ export function mount(stage, { done, hint, win }) {
     x.beginPath(); x.moveTo(-26, -11); x.lineTo(18, -11); x.lineTo(30, 0); x.lineTo(18, 11); x.lineTo(-26, 11); x.closePath(); x.fill(); x.stroke();
     x.fillStyle = ACC; x.fillRect(-14, -6, 16, 12); x.strokeRect(-14, -6, 16, 12);
     x.restore();
-    if (!won && !drag) { x.fillStyle = 'rgba(255,255,255,.9)'; x.textAlign = 'center'; x.font = `800 ${Math.max(11, W * .03)}px Archivo`; x.fillText('SÜRÜKLE', bx, by + 34); }
+    if (!won && !drag) { x.fillStyle = 'rgba(255,255,255,.9)'; x.textAlign = 'center'; x.font = `800 ${Math.max(11, W * .03)}px Shoulders`; x.fillText('SÜRÜKLE', bx, by + 34); }
     requestAnimationFrame(loop);
   }
   // lum → alfa (siyah = saydam) küçük tuvalde

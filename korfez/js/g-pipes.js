@@ -24,14 +24,14 @@ export function mount(stage, { done, hint, win }) {
   el('path', { d: 'M0 520 Q60 510 120 520 T240 520 T360 520 T480 520 V600 H0Z', fill: '#2c5f6e', opacity: .9 }, bg);
   const seaStain = el('path', { d: 'M0 520 Q60 510 120 520 T240 520 T360 520 T480 520 V600 H0Z', fill: DIRT, opacity: .85 }, bg);
   for (let i = 0; i < 6; i++) el('path', { d: `M${20 + i * 80} 556 q10 -6 20 0 t20 0`, fill: 'none', stroke: '#fff', 'stroke-opacity': .35, 'stroke-width': 2 }, bg);
-  el('text', { x: 240, y: 588, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 800, 'letter-spacing': 3, fill: '#fff', 'font-family': 'Archivo' }, bg).textContent = 'KÖRFEZ';
+  el('text', { x: 240, y: 588, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 800, 'letter-spacing': 3, fill: '#fff', 'font-family': 'Shoulders' }, bg).textContent = 'KÖRFEZ';
   // fabrika (sol üst)
   const fac = el('g', { transform: `translate(${GX + 4} 6)`, fill: 'none', stroke: INK, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, bg);
   el('path', { d: 'M0 80 V40 L22 26 V40 L44 26 V40 L66 26 V80 Z' }, fac);
   el('path', { d: 'M52 26 V2 H62 V26' }, fac);
   const smoke = el('g', { opacity: .5 }, fac);
   el('circle', { cx: 60, cy: -6, r: 5 }, smoke); el('circle', { cx: 70, cy: -14, r: 7 }, smoke);
-  el('text', { x: 80, y: 60, fill: INK, stroke: 'none', 'font-size': 12, 'font-weight': 800, 'letter-spacing': 2, 'font-family': 'Archivo' }, fac).textContent = 'FABRİKA';
+  el('text', { x: 80, y: 60, fill: INK, stroke: 'none', 'font-size': 12, 'font-weight': 800, 'letter-spacing': 2, 'font-family': 'Shoulders' }, fac).textContent = 'FABRİKA';
   // dere: soldan denize
   el('path', { d: `M${GX - 2} ${GY} V520`, stroke: DIRT, 'stroke-width': 6, 'stroke-dasharray': '2 10', 'stroke-linecap': 'round', opacity: .55 }, bg);
   // arıtma tesisi (sağ, satır 2)
@@ -39,7 +39,7 @@ export function mount(stage, { done, hint, win }) {
   const ar = el('g', { transform: `translate(${GX + N * T + 6} ${ay - 34})`, fill: 'none', stroke: INK, 'stroke-width': 2.5 }, bg);
   el('rect', { x: 0, y: 0, width: 58, height: 68, rx: 29 }, ar);
   el('path', { d: 'M10 34 h38 M10 46 h38 M10 22 h38', 'stroke-width': 1.5, opacity: .6 }, ar);
-  const arLabel = el('text', { x: 29, y: 88, 'text-anchor': 'middle', fill: INK, stroke: 'none', 'font-size': 11, 'font-weight': 800, 'letter-spacing': 1.5, 'font-family': 'Archivo' }, ar); arLabel.textContent = 'ARITMA';
+  const arLabel = el('text', { x: 29, y: 88, 'text-anchor': 'middle', fill: INK, stroke: 'none', 'font-size': 11, 'font-weight': 800, 'letter-spacing': 1.5, 'font-family': 'Shoulders' }, ar); arLabel.textContent = 'ARITMA';
   // arıtmadan denize temiz çıkış (sağ kenar)
   const outClean = el('path', { d: `M${GX + N * T + 35} ${ay + 34} V520`, stroke: CLEAN, 'stroke-width': 8, 'stroke-linecap': 'round', fill: 'none', 'stroke-dasharray': 400, 'stroke-dashoffset': 400, style: 'transition:stroke-dashoffset 1.2s cubic-bezier(.16,1,.3,1) .5s' }, bg);
   // ızgara noktaları (kart değil: sadece ince artı işaretleri)

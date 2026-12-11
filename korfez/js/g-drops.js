@@ -82,7 +82,7 @@ export function mount(stage, { done, hint, win }) {
     x.arc(cx - W * .14, cy + 10, W * .07, Math.PI * .6, Math.PI * 1.6); x.arc(cx - W * .02, cy - 4, W * .1, Math.PI * 1.1, Math.PI * 1.95); x.arc(cx + W * .13, cy + 10, W * .07, Math.PI * 1.4, Math.PI * .4); x.closePath(); x.fill(); x.stroke();
     // giriş: rögar/ortak boru
     x.lineWidth = 3; x.beginPath(); x.moveTo(W / 2 - 22, H * .12); x.lineTo(W / 2 - 22, top); x.moveTo(W / 2 + 22, H * .12); x.lineTo(W / 2 + 22, top); x.stroke();
-    x.font = `800 ${Math.max(10, W * .024)}px Archivo`; x.fillStyle = INK; x.textAlign = 'center'; x.letterSpacing = '2px';
+    x.font = `800 ${Math.max(10, W * .024)}px Shoulders`; x.fillStyle = INK; x.textAlign = 'center'; x.letterSpacing = '2px';
     x.textAlign = 'left'; x.fillText('ORTAK BORU', W / 2 + 32, top - 4); x.textAlign = 'center';
     // ayrım çatalı
     x.setLineDash([4, 8]); x.globalAlpha = .45; x.beginPath(); x.moveTo(W / 2, mid); x.quadraticCurveTo(W * .25, mid + 10, W * .2, bot - 20); x.moveTo(W / 2, mid); x.quadraticCurveTo(W * .75, mid + 10, W * .8, bot - 20); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
@@ -106,7 +106,7 @@ export function mount(stage, { done, hint, win }) {
     splash.forEach(s => { s.t += dt; x.globalAlpha = Math.max(0, 1 - s.t * 2); x.strokeStyle = s.c; x.lineWidth = 3; x.beginPath(); x.ellipse(s.x, s.y, 6 + s.t * 60, 2 + s.t * 14, 0, 0, 7); x.stroke(); x.globalAlpha = 1; });
     splash = splash.filter(s => s.t < .5);
     if (state === 'idle' || state === 'lost') { drop(W / 2 - 40, H * .38, r * 1.1, 'rain', .95); drop(W / 2 + 40, H * .38, r * 1.1, 'sew', .95); x.fillStyle = INK; x.fillText('YAĞMUR', W / 2 - 40, H * .38 + r * 2.6); x.fillText('LAĞIM', W / 2 + 40, H * .38 + r * 2.6); }
-    if (state === 'won') { x.fillStyle = INK; x.font = `900 ${W * .07}px Archivo`; x.fillText(`${ok} / ${TOTAL}`, W / 2, H * .42); }
+    if (state === 'won') { x.fillStyle = INK; x.font = `900 ${W * .07}px Shoulders`; x.fillText(`${ok} / ${TOTAL}`, W / 2, H * .42); }
     requestAnimationFrame(loop);
   }
 }
