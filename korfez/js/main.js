@@ -5,6 +5,7 @@ import { createSplash } from './splash.js';
 import { createFilm } from './film.js';
 import { sound } from './sound.js';
 import { makeGate } from './gate.js';
+import { createHud } from './hud.js';
 
 const $ = s => document.querySelector(s);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,7 +83,9 @@ const fadeEls = [...document.querySelectorAll('.sc:not(.game) > .t, .sc:not(.gam
 const lenis = RM ? null : new Lenis({ autoRaf: false, lerp: .085, wheelMultiplier: .85 });
 let shownPct = 0, t0 = performance.now(), lastY = 0, whooshed = false, relT = -1;
 const endY = () => { const e = $('#s10'); return e.offsetTop + e.offsetHeight / 2 - innerHeight / 2; };
+const HUD = createHud();
 function frame(now) {
+  HUD.tick();
   lenis && lenis.raf(now);
   const t = (now - t0) / 1000, T = target(scrollY), k = RM ? 1 : .06;
   if (window.__kz && window.__kz.hold != null) T.m = window.__kz.hold;
