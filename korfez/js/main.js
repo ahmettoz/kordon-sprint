@@ -42,11 +42,33 @@ function frame(now) {
   sun.S.f = pS * (sun.n - 1);
   sun.S.zoom = 1 + .05 * pS;
   sun.S.fx = innerWidth < 700 ? .6 : .5;
-  sun.draw();
+  sun.draw(); clockFrame(pS);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-$('#tapHint').innerHTML = '<span class="dot"></span>Kaydır, güneş batsın';
+// ---------- gün batımı saati: alttaki yay ----------
+const CK = { el: $('#clock'), svg: $('#carc'), sun: $('#csun'), time: $('#ctime'), W: 0, H: 0 };
+const T0 = 18 * 60 + 45, T1 = 20 * 60 + 50;
+function arcPt(u) { const W = CK.W, H = CK.H, A = Math.min(110, H * .62); const x = u * W, k = 2 * u - 1; return [x, H - 18 - A * (1 - k * k)]; }
+function buildClock() {
+  CK.W = innerWidth; CK.H = CK.el.clientHeight; const W = CK.W, H = CK.H; let d = '', h = '';
+  for (let i = 0; i <= 60; i++) { const [x, y] = arcPt(i / 60); d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); }
+  h += `<path class="a" d="${d}"/>`;
+  const phone = W < 700;
+  for (let i = 0; i <= 50; i++) { const u = .04 + .92 * i / 50; if (Math.abs(u - .5) < (phone ? .2 : .07)) continue; const [x, y] = arcPt(u); h += `<line class="tk" x1="${x.toFixed(1)}" y1="${(y + 4).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + (i % 5 ? 9 : 14)).toFixed(1)}"/>`; }
+  const labs = phone ? [[.06, '18:45'], [.27, '19:35'], [.73, '20:00'], [.94, '20:50']] : [[.06, '18:45'], [.2, '19:10'], [.36, '19:35'], [.64, '20:00'], [.8, '20:25'], [.94, '20:50']];
+  labs.forEach(([u, t]) => { const [x, y] = arcPt(u); h += `<circle class="mk" cx="${x}" cy="${y}" r="5"/><text x="${x}" y="${y + 32}">${t}</text>`; });
+  CK.svg.setAttribute('viewBox', `0 0 ${W} ${H}`); CK.svg.innerHTML = h;
+}
+buildClock(); addEventListener('resize', buildClock);
+const gameStages = [...document.querySelectorAll('.game .stage, .dctl')];
+function clockFrame(p) {
+  const u = .06 + .88 * p, [x, y] = arcPt(u);
+  CK.sun.style.transform = `translate(${x}px,${y}px)`; const lx = Math.min(CK.W - 30, Math.max(30, x)); CK.time.style.transform = `translate(calc(${lx}px - 50%), calc(${y}px - 150%))`;
+  const m = Math.round(T0 + (T1 - T0) * p); CK.time.textContent = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  CK.el.classList.toggle('mini', scrollY > innerHeight * .5);
+  const hb = innerHeight - 160; CK.el.classList.toggle('off', gameStages.some(g => { const r = g.getBoundingClientRect(); return r.bottom > hb && r.top < innerHeight; }));
+}
 meter();
 
 // ---------- bölümler ----------
