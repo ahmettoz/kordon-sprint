@@ -136,3 +136,45 @@ body.nogl{background:linear-gradient(#33405f,#e98d6b 45%,#3a3c26 46%,#2a2c1b)}
 
 .game .stage.bleed{width:auto;max-width:none;margin-inline:calc(-1 * var(--pad))}
 @media (min-width:900px){.game .stage.bleed{max-width:900px;margin-inline:auto}}
+
+/* ---------- Zaman makinesi ---------- */
+.tm{height:640svh;position:relative;background:var(--bg)}
+.tm-stage{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--bg);color:var(--ink)}
+.tm-stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px}
+#tmWater{position:absolute;left:0;right:0;bottom:0;width:100%;height:36%}
+.tm-kicker{position:absolute;left:var(--pad);top:calc(74px + var(--sat));font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--ink2)}
+.tm-year{position:absolute;left:var(--pad);top:calc(88px + var(--sat));font-weight:900;font-stretch:66%;font-size:clamp(104px,30vw,300px);line-height:.85;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tm-ev{position:absolute;left:var(--pad);right:calc(var(--pad) + 64px);top:calc(88px + var(--sat) + clamp(96px,27vw,270px));max-width:36ch}
+.tm-evin{transition:transform .7s var(--pop),opacity .5s var(--ease),filter .6s var(--ease)}
+.tm-ev.out .tm-evin{transform:translateY(-18px);opacity:0;filter:blur(4px);transition-duration:.26s}
+.tm-ev.pre .tm-evin{transform:translateY(22px);opacity:0;filter:blur(4px);transition:none}
+.tm-date{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
+.tm-text{font-size:clamp(18px,2.2vw,26px);line-height:1.3;font-weight:500}
+.tm-src{display:inline-flex;min-height:32px;align-items:center;font-size:13px;color:var(--ink2);text-underline-offset:3px}
+.tm-thermo{position:absolute;right:var(--pad);top:calc(80px + var(--sat));width:44px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink)}
+.tm-thermo svg{width:44px;height:auto;overflow:visible}
+#tmMerc{transition:none}
+.tm-thermo b{font-weight:900;font-stretch:66%;font-size:22px;min-height:1.1em}
+.tm-thermo span{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
+.tm-stats{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(36% + 18px);display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.tm-o2{flex:1;max-width:280px}
+.tm-o2 span,.tm-count span{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);margin-bottom:8px}
+.tm-o2 i{display:block;height:6px;border-bottom:1.5px solid var(--ink);position:relative}
+.tm-o2 b{position:absolute;left:0;bottom:-1.5px;height:6px;width:100%;background:var(--ink);transform-origin:left;transform:scaleX(.9)}
+.tm-count{text-align:right}
+.tm-count b{font-weight:900;font-stretch:66%;font-size:clamp(48px,13vw,120px);line-height:.85;font-variant-numeric:tabular-nums}
+.tm-line{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(16px + var(--sab));height:22px;display:flex;justify-content:space-between;align-items:flex-end;color:#fff;font-size:11px;font-weight:800;letter-spacing:.1em}
+.tm-line::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:rgba(255,255,255,.3)}
+.tm-line i{position:absolute;left:0;right:0;top:0;height:2px;background:var(--acc);transform-origin:left;transform:scaleX(0)}
+.tm-hint{position:absolute;left:50%;bottom:calc(36% - 34px);transform:translateX(-50%);color:#fff;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;transition:opacity .5s var(--ease);white-space:nowrap}
+@media (min-width:900px){
+  .tm-year{font-size:clamp(160px,20vw,320px)}
+  .tm-ev{left:auto;right:calc(var(--pad) + 110px);top:calc(140px + var(--sat));width:min(520px,38vw)}
+  .tm-stats{right:auto;width:min(760px,55vw);gap:48px}
+}
+
+/* kelime kelime açılan başlıklar */
+.rv .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.06em;margin-bottom:-.06em}
+.rv .w>span{display:inline-block;transform:translateY(105%);transition:transform 1.1s var(--pop);transition-delay:calc(var(--i) * 70ms)}
+.rv.in .w>span{transform:none}
+@media (prefers-reduced-motion:reduce){.rv .w>span{transform:none;transition:none}.tm-evin{transition:none}}

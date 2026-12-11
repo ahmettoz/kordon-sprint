@@ -1,4 +1,6 @@
 import { createSea } from './sea.js';
+import Lenis from './lenis.mjs';
+import { initTimeline } from './timeline.js';
 
 const $ = s => document.querySelector(s);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,6 +30,11 @@ export function win(id) {
 }
 window.__kz = { ST, win, reset() { localStorage.removeItem('kz-games'); location.reload(); } };
 
+// ---------- akıcı kaydırma (tek döngü) ----------
+const lenis = RM ? null : new Lenis({ autoRaf: false, lerp: .09, wheelMultiplier: .9 });
+const tmFrame = initTimeline(document.getElementById('sorun'), RM);
+const tickers = [t => lenis && lenis.raf(t), t => tmFrame(t)];
+
 // ---------- deniz ----------
 const cv = $('#sea'); const sea = createSea(cv); window.__sea = sea;
 let cleanTarget = 0;
@@ -38,6 +45,7 @@ if (sea) {
   const fg = $('#kordon'), ferry = $('#ferry');
   let ferryX = .18;
   function frame(now) {
+    tickers.forEach(f => f(now));
     const t = now / 1000;
     if (!slowChecked) { fr++; if (now - t0 > 2500) { slowChecked = true; const fps = fr / ((now - t0) / 1000); if (fps < 40) { sea.S.scale = fps < 25 ? .55 : .75; sea.resize(); } } }
     // scroll → kamera
@@ -80,18 +88,26 @@ if (sea) {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => hero.addEventListener(ev, () => { wiping = false; }));
 } else {
   document.body.classList.add('nogl');
+  const loop = now => { tickers.forEach(f => f(now)); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 }
 $('#tapHint').innerHTML = '<span class="dot"></span>' + (touch ? 'Denize dokun, yana sür' : 'Fareyi denizde gezdir');
 meter();
 
 // üst çubuk: kum sayfanın üstündeyken koyu yazı
-{ const top = $('#top'), sheets = [...document.querySelectorAll('.sheet')];
+{ const top = $('#top'), sheets = [...document.querySelectorAll('.sheet, .tm')];
   const chk = () => { const y = 30; top.classList.toggle('dark', sheets.some(s => { const r = s.getBoundingClientRect(); return r.top <= y && r.bottom >= y; })); };
   addEventListener('scroll', chk, { passive: true }); chk(); }
 
 // ---------- bölümler ----------
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .25 });
 document.querySelectorAll('.facts li').forEach(li => io.observe(li));
+// başlıklar kelime kelime alttan gelir
+document.querySelectorAll('.big, .wtext').forEach(el => {
+  let i = 0; const walk = n => { [...n.childNodes].forEach(c => {
+    if (c.nodeType === 3) { const f = document.createDocumentFragment(); c.textContent.split(/(\s+)/).forEach(w => { if (!w) return; if (/^\s+$/.test(w)) { f.append(w); return; } const o = document.createElement('span'); o.className = 'w'; const n2 = document.createElement('span'); n2.textContent = w; n2.style.setProperty('--i', i++); o.append(n2); f.append(o); }); c.replaceWith(f); }
+    else if (c.nodeType === 1 && !c.classList.contains('w')) walk(c); }); };
+  walk(el); el.classList.add('rv'); io.observe(el);
+});
 
 // oyunlar: ekrana gelmeden çok önce yükle
 const loaders = { pipes: () => import('./g-pipes.js'), drops: () => import('./g-drops.js'), mud: () => import('./g-mud.js') };
