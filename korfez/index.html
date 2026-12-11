@@ -24,6 +24,8 @@
 </div>
 <script>document.documentElement.classList.add(sessionStorage.getItem('kz-y')?'back':'first')</script>
 <canvas id="sky" aria-hidden="true"></canvas>
+<i id="tint" aria-hidden="true"></i>
+<canvas id="fish" aria-hidden="true"></canvas>
 
 
 <header id="top">
@@ -35,15 +37,16 @@
 
 <main>
   <!-- 1 · HERO -->
-  <section id="hero" class="scene">
+  <section id="hero" class="scene" data-act="1">
     <div class="hero-copy">
       <h1>Kordon'un denizi <em>geri gelsin.</em></h1>
-      <p class="lede">Kaydırdıkça güneş batıyor. Gece olmadan İzmir Körfezi'nin gerçek hikâyesini gör, çözülebilir üç sorunu sen çöz.</p>
+      <p class="lede">İzmir Körfezi'nin gerçek hikâyesi.</p>
     </div>
+    <button class="htap" id="htap" type="button" aria-label="Dokun, balık zıplasın"><b>Dokun</b> balık zıplasın</button>
   </section>
 
   <!-- 2 · ZAMAN MAKİNESİ: kaydırdıkça yıl ilerler -->
-  <section id="sorun" class="tm" aria-label="Körfezin 2017'den 2026'ya hikâyesi">
+  <section id="sorun" data-act="2" class="tm" aria-label="Körfezin 2017'den 2026'ya hikâyesi">
     <div class="tm-stage">
       <canvas id="tmWater" aria-hidden="true"></canvas>
       <p class="tm-year" aria-hidden="true"><span id="tmYear">2017</span></p>
@@ -62,13 +65,13 @@
   </section>
 
   <!-- su penceresi -->
-  <section class="window" data-dirt="1">
-    <p class="wtext">Ama bunların bir kısmı <em>çözülebilir.</em></p>
-    <p class="wsub">Üç tanesini sen çöz. Her çözümde körfez biraz daha maviye döner.</p>
+  <section class="window donum" id="donum" data-act="3">
+    <p class="wtext">Geriye <em>7 balık</em> kaldı.</p>
+    <p class="wsub">Biri senin. Sebeplerin üçü <b>çözülebilir.</b></p>
   </section>
 
   <!-- 3 · OYUN 1: FABRİKA BORUSU -->
-  <section id="oyun1" class="sheet game" data-game="pipes">
+  <section id="oyun1" data-act="4" class="sheet game" data-game="pipes">
     <h2 class="big">Boruyu <em>çevir.</em></h2>
     <p class="intro">Bu fabrikanın atığı dereden denize akıyor. Boruları çevirip atığı önce arıtma tesisine götür.</p>
     <div class="stage" id="pipes"></div>
@@ -76,10 +79,10 @@
     <div class="why"><p>Uzmanların ilk sözü: <q>Kirliliği kaynağında durdurun.</q> Kirleten sanayi tesislerine biyolojik filtre zorunlu olsun.</p><a href="https://www.dailysabah.com/turkiye/experts-warn-rising-pollution-threatens-marine-life-in-izmir-bay/news/amp" target="_blank" rel="noopener">Dr. Levent Yurga, Ege Üniversitesi · Ağustos 2025</a></div>
   </section>
 
-  <section class="window" data-after="pipes"><p class="wtext">Kaynak <em>kapandı.</em></p></section>
+  <section class="window" data-act="4" data-after="pipes"><p class="wtext">Kaynak <em>kapandı.</em></p></section>
 
   <!-- 4 · OYUN 2: YAĞMUR / LAĞIM -->
-  <section id="oyun2" class="sheet game" data-game="drops">
+  <section id="oyun2" data-act="4" class="sheet game" data-game="drops">
     <h2 class="big">Yağmur mu, <em>lağım mı?</em></h2>
     <p class="intro">Eski şehirde yağmur suyu ile lağım aynı borudan akar. Sağanakta borular taşar, pis su denize gider. Ayır onları.</p>
     <div class="stage" id="drops"></div>
@@ -87,10 +90,10 @@
     <div class="why"><p>İzmir'de 300 km yağmur suyu ayrıştırma hattı yapıldı. Ayrılan hatlarda lağım arıtmaya, yağmur suyu temiz olarak denize gidiyor.</p><a href="https://izsu.gov.tr/haberler/300-kilometre-yagmursuyu-hatti-ile-altyapida-rekor" target="_blank" rel="noopener">İZSU · Ocak 2026</a></div>
   </section>
 
-  <section class="window" data-after="drops"><p class="wtext">Borular <em>ayrıldı.</em></p></section>
+  <section class="window" data-act="4" data-after="drops"><p class="wtext">Borular <em>ayrıldı.</em></p></section>
 
   <!-- 5 · OYUN 3: ÇAMUR -->
-  <section id="oyun3" class="sheet game" data-game="mud">
+  <section id="oyun3" data-act="4" class="sheet game" data-game="mud">
     <h2 class="big">Çamuru <em>çek.</em></h2>
     <p class="intro">Kuzey körfezde dibe çamur birikti, su bazı yerlerde 20 santime kadar sığlaştı. Akıntı yoksa deniz kendini temizleyemez.</p>
     <div class="stage bleed" id="mud"></div>
@@ -99,14 +102,16 @@
   </section>
 
   <!-- 6 · FİNAL -->
-  <section id="final" class="scene final">
+  <section id="final" data-act="5" class="scene final">
     <div class="final-copy">
       <h2 class="big light">Gece <em>oldu.</em></h2>
-      <p class="lede light" id="finalLede">Sen üç sorunu birkaç dakikada çözdün. Gerçekte her biri yıllar, para ve kararlılık istiyor. Ama hepsi çözülebilir.</p>
+      <p class="lede light" id="finalLede">Balığını denize bırak.</p>
+      <button id="relGate" class="gate" type="button" aria-label="Basılı tut, balığını denize bırak"><span class="gring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="gbg" cx="50" cy="50" r="46"/><circle class="gfill" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg></span><span class="glab">Basılı tut</span><span class="ghint">bırak</span></button>
+      <p class="relDone" id="relDone" aria-live="polite"></p>
     </div>
   </section>
 
-  <section id="sen" class="sheet">
+  <section id="sen" data-act="5" class="sheet">
     <h2 class="big">Sen ne <em>yapabilirsin?</em></h2>
     <ol class="acts">
       <li><b>Anlat.</b><p>Körfezi konuşan insan sayısı arttıkça karar verenler acele eder.</p><button class="btn" id="share">Bu hikâyeyi paylaş ↗</button></li>
