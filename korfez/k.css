@@ -255,3 +255,15 @@ html.lock{overflow:hidden}
 #cta.away{transform:translate(-50%,110px);opacity:0;pointer-events:none}
 @media (hover:hover){#cta:hover{transform:translateX(-50%) scale(1.05)}}
 @media (prefers-reduced-motion:reduce){#intro,#cta,.gate{transition:none}#snd i{animation:none!important}}
+/* ---------- perde tonları + balıklar ---------- */
+#tint{position:fixed;inset:0;height:100lvh;z-index:0;pointer-events:none;mix-blend-mode:multiply;background:rgb(var(--tc,255 255 255));opacity:var(--ta,0)}
+#fish{position:fixed;inset:0;width:100%;height:100lvh;z-index:1;pointer-events:none}
+.htap{position:absolute;left:50%;bottom:calc(128px + var(--sab));transform:translateX(-50%);min-height:44px;padding:0 14px;border:0;background:none;color:var(--bg);font:italic 400 16px var(--body);display:flex;gap:8px;align-items:baseline;cursor:pointer;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+.htap b{font:900 14px var(--head);letter-spacing:.2em;text-transform:uppercase;font-style:normal}
+#hero{cursor:pointer}
+.donum .wtext em{color:var(--acc)}
+.donum .wsub b{color:var(--glow)}
+.final-copy{display:flex;flex-direction:column;align-items:flex-start;gap:20px}
+.relDone{min-height:1.4em;font:italic 400 clamp(20px,3vw,28px) var(--body);color:var(--glow);margin:0}
+@media (max-width:899px){#hero .lede{font-size:18px}}
+@media (max-width:460px){#top{gap:8px}.brand{font-size:16px}.meter{letter-spacing:.05em;font-size:13px;gap:6px}#top .brand .tdot{display:none}}

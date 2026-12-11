@@ -4,6 +4,7 @@ import { initTimeline } from './timeline.js';
 import { blurNum } from './motion.js';
 import { sound } from './sound.js';
 import { makeGate } from './gate.js';
+import { createFish } from './fish.js';
 
 const $ = s => document.querySelector(s);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,6 +37,38 @@ function hud() { // sayaç bulanıklaşarak döner
   blurNum($('#mpct'), shownPct, x => '%' + Math.round(x));
 }
 sun.resize(); addEventListener('resize', () => sun.resize());
+const fish = createFish($('#fish')); fish.resize(); addEventListener('resize', () => fish.resize()); window.__fish = fish;
+// ---------- perdeler: her perdenin kendi tonu, sesi ve balık rolü ----------
+const actEls = [...document.querySelectorAll('[data-act]')];
+// [r g b, opaklık] multiply tonu: 1 altın (yok) · 2 hastalıklı yeşil · 3 koyu kırmızı · 4 lacivert (çözdükçe açılır) · 5 gece (yok)
+const TONE = { 1: [255, 236, 200, .0], 2: [150, 168, 70, .5], 3: [190, 60, 70, .55], 4: [70, 105, 170, .45], 5: [255, 255, 255, 0] };
+const AT = { c: [255, 255, 255], a: 0, act: 1 };
+let lowPlayed = false;
+function acts() {
+  const mid = innerHeight * .55; let act = 1;
+  for (const el of actEls) { const r = el.getBoundingClientRect(); if (r.top < mid) act = +el.dataset.act; }
+  if (act !== AT.act) { AT.act = act; document.body.dataset.act = act; if (act === 3 && !lowPlayed) { lowPlayed = true; sound.fx('low'); } }
+  const T = TONE[act], k = RM ? 1 : .04, wins = doneCount();
+  const a = act === 4 ? T[3] * (1 - .8 * wins / 3) : T[3];
+  for (let i = 0; i < 3; i++) AT.c[i] += (T[i] - AT.c[i]) * k; AT.a += (a - AT.a) * k;
+  const tint = $('#tint'); tint.style.setProperty('--tc', AT.c.map(Math.round).join(' ')); tint.style.setProperty('--ta', AT.a.toFixed(3));
+  sound.mood(act >= 5 ? 1 : 0, act === 2 || act === 3 ? 1 : act === 4 ? 1 - wins / 3 : 0);
+  // balıklar: sayaç neyse sürü o
+  const S = fish.S, N = fish.N;
+  if (act === 1) { S.want = N; S.sick = 0; S.mine = 0; }
+  else if (act === 2) { const c = +($('#tmCount').textContent.replace(/\D/g, '') || 1486); S.want = Math.max(1, Math.round(N * c / 1486)); S.sick = Math.min(1, (1486 - c) / 1200); S.mine = 0; }
+  else if (act === 3) { S.want = 1; S.sick = .7; S.mine = 1; }
+  else if (act === 4) { S.want = 1 + Math.round((N - 1) * wins / 3 * .6); S.sick = .6 * (1 - wins / 3); S.mine = 1; }
+  else { if (S.release < 0 && !$('#relGate').classList.contains('done')) { S.want = 1 + Math.round((N - 1) * wins / 3 * .6); S.mine = 0; } S.sick = 0; }
+  // oyun sahnesi ekrandayken balıklar çekilir
+  const busy = stagesF.some(g => { const r = g.getBoundingClientRect(); return r.top < innerHeight * .8 && r.bottom > innerHeight * .2; });
+  S.show += ((busy ? .15 : 1) - S.show) * .08;
+}
+const stagesF = [...document.querySelectorAll('.game .stage')];
+// kanca: dokun, balık zıplasın
+const hero = $('#hero');
+hero.addEventListener('pointerdown', e => { if (e.target.closest('a')) return; fish.jump(e.clientX); });
+$('#htap').addEventListener('click', e => { if (e.detail === 0) fish.jump(innerWidth / 2); });
 function frame(now) {
   tickers.forEach(f => f(now)); hud();
   const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
@@ -44,7 +77,7 @@ function frame(now) {
   sun.S.f = pS * (sun.n - 1);
   sun.S.zoom = 1 + .05 * pS;
   sun.S.fx = innerWidth < 700 ? .6 : .5;
-  sun.draw(); clockFrame(pS);
+  sun.draw(); clockFrame(pS); acts(now); fish.draw(now);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -93,13 +126,14 @@ const gio = new IntersectionObserver(es => es.forEach(e => {
 }), { rootMargin: '120% 0px' });
 document.querySelectorAll('.game').forEach(g => gio.observe(g));
 
-// final metni: kaç çözüm yapıldı
-function finalCopy() {
-  const n = doneCount(), el = $('#finalLede');
-  if (n === 3) el.textContent = 'Sen üç sorunu birkaç dakikada çözdün. Gerçekte her biri yıllar, para ve kararlılık istiyor. Ama hepsi çözülebilir.';
-  else el.textContent = `${n} / 3 çözüm yapıldı. Yukarı dön, kalanları çöz; körfez ancak hepsi bitince tamamen maviye döner.`;
-}
+// final: balığını bırak (kapı 3)
+function finalCopy() { const n = doneCount(); $('#finalLede').textContent = n === 3 ? 'Üç sorun çözüldü. Balığını denize bırak.' : `${n}/3 çözüldü. Yine de balığını bırak.`; }
 finalCopy(); document.addEventListener('kz-win', finalCopy);
+makeGate($('#relGate'), { ms: 1300, onDone: () => {
+  ST.wipe = 1; meter(); ctaUpdate(); const r = $('#relGate').getBoundingClientRect(); fish.release(r.left + r.width / 2, r.top + r.height / 2);
+  const n = doneCount();
+  setTimeout(() => { $('#relDone').textContent = n === 3 ? 'Senin balığın körfezde. Sürü geri döndü.' : `Senin balığın körfezde. ${3 - n} sorun hâlâ bekliyor.`; }, 1400);
+} });
 
 // paylaş
 $('#share').addEventListener('click', async () => {
@@ -143,6 +177,7 @@ const games = [...document.querySelectorAll('.game')];
 function ctaUpdate() {
   const next = games.find(g => !ST.games[g.dataset.game]);
   if (next) { cta.href = '#' + next.id; ctaT.textContent = doneCount() ? `Sıradaki sorun · ${doneCount()}/3` : 'Körfezi temizle'; cta.dataset.go = next.id; }
+  else if (!ST.wipe) { cta.href = '#final'; ctaT.textContent = 'Balığını bırak'; cta.dataset.go = 'final'; }
   else { cta.href = '#sen'; ctaT.textContent = 'Paylaş'; cta.dataset.go = 'sen'; }
 }
 ctaUpdate(); document.addEventListener('kz-win', ctaUpdate);
