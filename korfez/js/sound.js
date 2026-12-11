@@ -33,5 +33,11 @@ export const sound = {
     if (kind === 'splash') { const n = ctx.createBufferSource(), L = ctx.sampleRate * .5, B = ctx.createBuffer(1, L, ctx.sampleRate), D = B.getChannelData(0); for (let i = 0; i < L; i++) D[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3); n.buffer = B; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(500, t + .4); n.connect(f); f.connect(o); o.gain.value = .5; n.start(t); }
     if (kind === 'whoosh') { const n = ctx.createBufferSource(), L = ctx.sampleRate * .9, B = ctx.createBuffer(1, L, ctx.sampleRate), D = B.getChannelData(0); for (let i = 0; i < L; i++) D[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / L); n.buffer = B; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(2200, t + .8); n.connect(f); f.connect(o); o.gain.value = .35; n.start(t); }
     if (kind === 'low') tone(98, 0, 1.6, 'sine', .25);
+    if (kind === 'epic') {
+      // yavaş açılan akor + parıltı arpeji: final anı
+      [130.8, 196, 261.6, 329.6, 392, 523.3].forEach((f, i) => { const s = ctx.createOscillator(), g = ctx.createGain(); s.type = i < 2 ? 'triangle' : 'sine'; s.frequency.value = f; s.detune.value = (i % 2 ? 6 : -6);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + 1.6 + i * .15); g.gain.exponentialRampToValueAtTime(.0001, t + 8); s.connect(g); g.connect(o); s.start(t); s.stop(t + 8.2); });
+      [1047, 1319, 1568, 2093, 1568, 1319, 1760, 2093].forEach((f, i) => tone(f, 1.2 + i * .16, .9, 'sine', .05));
+    }
   },
 };

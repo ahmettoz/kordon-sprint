@@ -167,40 +167,51 @@ export function createWorld(canvas, { phone = false } = {}) {
   }
 
   // ---------- su yüzeyi (üstten ve alttan) ----------
+  // su normal dokusu (three.js örneklerinden, MIT): gerçek dalga deseni
+  const WN = new THREE.TextureLoader().load('img/waternormals.webp'); WN.wrapS = WN.wrapT = THREE.RepeatWrapping; WN.anisotropy = 4;
+  U.uWN = { value: WN }; U.uRel = { value: new THREE.Vector4(0, -206, 0, 0) };
   const surf = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200, 1, 1), new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: U, fog: false,
     vertexShader: `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform vec3 uTop,uHor,uSunCol,uSunDir,uBody,uFogCol; uniform float uTime,uNight,uFogDen,uUnder; varying vec3 vW;
-      float W(vec2 p){ float t=uTime; return sin(p.x*.09+t*.9)*.5+sin(p.y*.13-t*1.1)*.4+sin((p.x+p.y)*.27+t*1.7)*.22+sin((p.x-p.y*1.3)*.53-t*2.4)*.12+sin((p.x*1.7+p.y)*1.1+t*3.1)*.06+sin((p.x*.8-p.y*2.1)*1.9-t*3.7)*.035+sin((p.x*2.3+p.y*.7)*2.7+t*4.3)*.02; }
-      void main(){ vec3 cp=cameraPosition; float d=length(vW-cp); float k=.42/(1.+d*.01);
-        float e=.18; float w0=W(vW.xz); vec2 g=vec2(W(vW.xz+vec2(e,0.))-w0,W(vW.xz+vec2(0.,e))-w0)/e; vec3 n=normalize(vec3(-g.x*k,1.,-g.y*k));
-        vec3 v=normalize(cp-vW); vec3 col;
+    fragmentShader: `uniform vec3 uTop,uHor,uSunCol,uSunDir,uBody,uFogCol; uniform float uTime,uNight,uFogDen,uUnder; uniform sampler2D uWN; uniform vec4 uRel; varying vec3 vW;
+      vec3 nrm(vec2 p, float d){ float t=uTime;
+        vec4 a=texture2D(uWN,p/23.+vec2(t*.011,t*.007)), b=texture2D(uWN,p/61.-vec2(t*.006,-t*.009)), c=texture2D(uWN,p/9.+vec2(-t*.02,t*.015)), e=texture2D(uWN,p/151.+vec2(t*.003,t*.002));
+        vec3 n=(a.xyz-.5)+(b.xyz-.5)+(c.xyz-.5)*mix(1.,.2,smoothstep(20.,200.,d))+(e.xyz-.5)*.7;
+        n=normalize(n.xzy*vec3(1.6,1.,1.6)); return normalize(mix(n,vec3(0.,1.,0.),smoothstep(60.,1100.,d)*.8)); }
+      vec3 skyc(vec3 r){ vec3 sk=mix(uHor,uTop,smoothstep(0.,.45,r.y)); float s=max(dot(r,uSunDir),0.); return sk+uSunCol*(pow(s,12.)*.3); }
+      void main(){ vec3 cp=cameraPosition; float d=length(vW-cp); vec3 v=normalize(cp-vW); vec3 col;
+        vec3 n=nrm(vW.xz,d);
         if(gl_FrontFacing){
           vec3 r=reflect(-v,n); r.y=abs(r.y);
-          vec3 sk=mix(uHor,uTop,smoothstep(0.,.45,r.y));
+          float fr=.02+.98*pow(1.-max(dot(v,n),0.),5.);
+          vec3 deep=uBody*.55, up=uBody*(1.05+.25*max(dot(n,normalize(vec3(uSunDir.x,.6,uSunDir.z))),0.));
+          vec3 water=mix(deep,up,.5+.5*n.y*n.y*smoothstep(.6,1.,v.y));
+          col=mix(water,skyc(r),clamp(fr*1.2,0.,1.));
           float s=max(dot(r,uSunDir),0.);
-          float fr=.03+.97*pow(1.-max(dot(v,n),0.),5.);
-          col=mix(uBody*.75,sk,clamp(fr*1.15,0.,1.));
-          col+=uSunCol*(pow(s,220.)*5.+pow(s,24.)*.35);
+          col+=uSunCol*(pow(s,700.)*14.+pow(s,90.)*1.1+pow(s,18.)*.12)*(1.-uNight);
+          // tepeden: dalga gölgeleri
+          float top=smoothstep(.35,.95,v.y); col*=1.+(n.x*.8+n.z*.5)*top*.9;
           // gece kıyı ışıklarının sudaki uzun yansıması
-          float strk=smoothstep(.985,1.,sin(vW.x*1.7+n.x*6.))*smoothstep(.08,0.,r.y)*smoothstep(-500.,-800.,vW.z);
-          col+=vec3(1.,.75,.45)*strk*uNight*.5;
-          // tepeden bakınca dalga dokusu, gökyüzü yansıması ve rıhtım dibinde köpük
-          float top=smoothstep(.35,.95,v.y);
-          vec2 q=vW.xz*.035+vec2(uTime*.01,0.); float sl=fract(sin(dot(floor(q),vec2(127.1,311.7)))*43758.5); vec2 fq=fract(q); fq=fq*fq*(3.-2.*fq);
-          float nA=mix(mix(sl,fract(sin(dot(floor(q)+vec2(1,0),vec2(127.1,311.7)))*43758.5),fq.x),mix(fract(sin(dot(floor(q)+vec2(0,1),vec2(127.1,311.7)))*43758.5),fract(sin(dot(floor(q)+vec2(1,1),vec2(127.1,311.7)))*43758.5),fq.x),fq.y);
-          col*=1.+(dot(g,vec2(.7,.45))*.22+(nA-.5)*.35)*top; col=mix(col,mix(uTop,uHor,.5)*.9,top*.18);
-          float fo=smoothstep(14.,18.8,vW.z)*step(vW.z,19.6)*(.55+.45*sin(vW.x*.8+uTime*2.1+sin(vW.x*.13)*4.));
-          col=mix(col,vec3(.86,.92,.9),fo*.75);
-          col=mix(col,uHor,smoothstep(250.,1400.,d));
+          float strk=smoothstep(.985,1.,sin(vW.x*1.7+n.x*9.))*smoothstep(.08,0.,r.y)*smoothstep(-500.,-800.,vW.z);
+          col+=vec3(1.,.75,.45)*strk*uNight*.6;
+          float fo=smoothstep(14.,18.8,vW.z)*step(vW.z,19.6)*smoothstep(.0,.25,n.x+n.z+.15+.2*sin(vW.x*.8+uTime*2.1));
+          col=mix(col,vec3(.86,.92,.9),fo*.7);
+          // final: bırakılan balıktan yayılan temizlik dalgası
+          if(uRel.w>0.){ float rd=length(vW.xz-uRel.xy), ins=smoothstep(uRel.z,uRel.z-60.,rd)*uRel.w;
+            vec3 clean=mix(vec3(.01,.13,.19)+vec3(.0,.06,.07)*(1.-uNight),skyc(r)*1.05,clamp(fr*1.3,0.,1.))+vec3(.1,.6,.62)*pow(max(n.x+n.z+.5,0.),3.)*.12;
+            col=mix(col,clean,ins*.85);
+            float glim=step(.95,fract(sin(dot(floor(vW.xz*1.8),vec2(12.9898,78.233)))*43758.5))*smoothstep(.2,.6,n.x+n.z+.3); col+=vec3(.4,1.,.9)*glim*ins*.45*smoothstep(260.,20.,d);
+            float e=exp(-pow((rd-uRel.z)/(8.+uRel.z*.05),2.))*uRel.w*smoothstep(2400.,1200.,uRel.z); col+=(vec3(1.,.36,.54)*1.6+vec3(.6))*e; }
+          col=mix(col,uHor,smoothstep(300.,1500.,d));
         } else {
-          // alttan: parlak dalgalı tavan, Snell penceresi
-          float win=smoothstep(.45,.85,v.y*-1.);
-          float c=pow(abs(sin(vW.x*.6+uTime+n.x*8.)*sin(vW.z*.6-uTime*.8+n.z*8.)),3.);
-          col=mix(uBody*1.25,mix(uHor,uTop,.3)*1.1+.08,win)+c*.12*(1.-uNight*.7);
+          // alttan: Snell penceresi + kırılan ışık ağı
+          float win=smoothstep(.45,.85,-v.y);
+          vec2 q=vW.xz+n.xz*3.; float a1=texture2D(uWN,q/14.+uTime*.012).x, a2=texture2D(uWN,q/11.-uTime*.01).y;
+          float c=pow(1.-abs(a1-a2)*1.8,10.);
+          col=mix(uBody*1.2,mix(uHor,uTop,.3)*1.15+.06,win*(.7+.3*n.y))+c*.22*(1.-uNight*.7)*(.4+.6*win);
           float f=1.-exp(-uFogDen*uFogDen*d*d); col=mix(col,uFogCol,f);
         }
-        gl_FragColor=vec4(col,1.); 
+        gl_FragColor=vec4(col,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
  }`,
@@ -215,11 +226,11 @@ export function createWorld(canvas, { phone = false } = {}) {
       p.setY(i, h); const m = fbm(x * .05 + 3, z * .05); const c = lerpC(sand, mud, THREE.MathUtils.smoothstep(m, .35, .7)).lerp(rock, Math.max(0, h - 4) * .2); col.set([c.r, c.g, c.b], i * 3); }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
-    mat.onBeforeCompile = sh => { sh.uniforms.uTime = U.uTime; sh.uniforms.uMud = U.uMud = U.uMud || { value: 1 };
+    mat.onBeforeCompile = sh => { sh.uniforms.uTime = U.uTime; sh.uniforms.uWN = U.uWN; sh.uniforms.uMud = U.uMud = U.uMud || { value: 1 };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime,uMud; varying vec3 vWp;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime,uMud; uniform sampler2D uWN; varying vec3 vWp;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          float ca=pow(abs(sin(vWp.x*.35+uTime*.7+sin(vWp.z*.3+uTime))*sin(vWp.z*.33-uTime*.6+sin(vWp.x*.25))),4.);
+          float k1=texture2D(uWN,vWp.xz/13.+uTime*.013).x, k2=texture2D(uWN,vWp.xz/10.-uTime*.011).y; float ca=pow(1.-abs(k1-k2)*1.8,10.);
           totalEmissiveRadiance+=vec3(.55,.7,.6)*ca*.35*(1.-uMud*.8);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.16,.09),uMud*.55);`); };
     const m = new THREE.Mesh(g, mat); m.position.set(0, -24, -150); scene.add(m); return m;
@@ -319,8 +330,29 @@ export function createWorld(canvas, { phone = false } = {}) {
   const myGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,120,160,.9)'); g.addColorStop(1, 'rgba(255,120,160,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   myGlow.scale.setScalar(2.2); scene.add(myGlow);
 
+  // ---------- final: körfez canlanır (zıplayan balıklar, dönen flamingolar) ----------
+  const NL = phone ? 36 : 56, leap = new THREE.InstancedMesh(fishGeo, new THREE.MeshBasicMaterial({ color: 0xff7fa2, side: THREE.DoubleSide, fog: false }), NL); leap.frustumCulled = false; leap.visible = false; scene.add(leap);
+  const LD = Array.from({ length: NL }, (_, i) => { const a = Math.random() * 6.283, d = 14 + Math.pow(Math.random(), .8) * 520; return { a, d, h: 2.5 + Math.random() * 3 + d * .012, per: 2.4 + Math.random() * 2.5, ph: Math.random() * 3, s: 1.1 + d * .011, dir: Math.random() * 6.283 }; });
+  const flam = (() => {
+    const parts = [], PK = [1, .52, .66], BK = [.08, .06, .1];
+    const add = (g, w, col = PK) => { const q = g.index ? g.toNonIndexed() : g; if (q.attributes.normal) q.deleteAttribute('normal'); if (q.attributes.uv) q.deleteAttribute('uv'); const c = q.attributes.position.count;
+      q.setAttribute('aWing', new THREE.Float32BufferAttribute(Array.from({ length: c }, (_, i) => w ? Math.abs(q.attributes.position.getZ(i)) / 3.8 : 0), 1));
+      q.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: c * 3 }, (_, i) => col[i % 3]), 3)); parts.push(q); };
+    const body = new THREE.SphereGeometry(1, 10, 6); body.scale(1.2, .4, .42); add(body, 0);
+    const neck = new THREE.CylinderGeometry(.06, .09, 2.4, 5); neck.rotateZ(1.45); neck.translate(-2.3, .12, 0); add(neck, 0);
+    const head = new THREE.SphereGeometry(.2, 6, 4); head.translate(-3.5, .18, 0); add(head, 0);
+    const beak = new THREE.ConeGeometry(.08, .45, 4); beak.rotateZ(1.9); beak.translate(-3.85, .08, 0); add(beak, 0, BK);
+    const legs = new THREE.CylinderGeometry(.035, .035, 2.8, 4); legs.rotateZ(1.53); legs.translate(2.6, -.05, 0); add(legs, 0);
+    const tri = (pts, col) => add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), 1, col);
+    for (const sz of [1, -1]) { tri([-.5, 0, 0, .7, 0, 0, .5, 0, 2.1 * sz, -.5, 0, 0, .5, 0, 2.1 * sz, -.3, 0, 2 * sz], PK); tri([-.3, 0, 2 * sz, .5, 0, 2.1 * sz, .7, 0, 3.6 * sz, -.3, 0, 2 * sz, .7, 0, 3.6 * sz, .1, 0, 3.8 * sz], BK); }
+    const g = mergeGeometries(parts), mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false });
+    mat.onBeforeCompile = sh => { sh.uniforms.uTime = U.uTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; attribute float aWing;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y+=sin(uTime*6.5+float(gl_InstanceID)*1.7)*aWing*aWing*2.2;'); };
+    const n = phone ? 26 : 40, im = new THREE.InstancedMesh(g, mat, n); im.frustumCulled = false; im.visible = false; scene.add(im);
+    im.userData.D = Array.from({ length: n }, (_, i) => { const row = Math.floor(Math.sqrt(i * 2)), side = i % 2 ? 1 : -1; return { dx: row * 7 + Math.random() * 3, dy: Math.random() * 6 - row * .6, dz: side * row * 6 + Math.random() * 3, s: .9 + Math.random() * .3 }; });
+    return im;
+  })();
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S3 = new THREE.Vector3(), E = new THREE.Euler();
-  const st = { tod: 0, sick: 0, red: 0, mud: 1, plumeA: 1, plumeB: 1, fishN: 0, fishC: new THREE.Vector3(0, -10, -40), myOn: 0, myP: new THREE.Vector3(0, -9, -60), myJump: -1 };
+  const st = { tod: 0, sick: 0, red: 0, mud: 1, plumeA: 1, plumeB: 1, fishN: 0, fishC: new THREE.Vector3(0, -10, -40), myOn: 0, myP: new THREE.Vector3(0, -9, -60), myJump: -1, fin: -1, relC: new THREE.Vector2(0, -206) };
   const tmp = new THREE.Color();
 
   function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < .8 ? 68 : 52; camera.updateProjectionMatrix(); if (U.phonePalm) U.phonePalm.visible = w / h < .8; }
@@ -369,6 +401,19 @@ export function createWorld(canvas, { phone = false } = {}) {
     let mp = st.myP.clone().add(V.set(Math.sin(t * .7) * .8, Math.sin(t * 1.1) * .35, Math.cos(t * .5) * .5)), yaw = Math.cos(t * .7) > 0 ? 0 : Math.PI;
     if (st.myJump >= 0) { st.myJump = Math.min(1, st.myJump + .012); const k = st.myJump; mp = st.myP.clone().add(V.set(0, Math.sin(Math.PI * k) * 6, -k * 10)); yaw = -Math.PI / 2; }
     my.position.copy(mp); my.rotation.set(0, yaw, Math.sin(t * 1.1) * .1); myGlow.position.copy(mp);
+    // final anı
+    const F = st.fin;
+    if (F >= 0) {
+      const R = F < 1.2 ? 0 : 2600 * (1 - Math.exp(-(F - 1.2) * .12)); U.uRel.value.set(st.relC.x, st.relC.y, R, THREE.MathUtils.smoothstep(F, 1.05, 1.5));
+      leap.visible = true;
+      for (let i = 0; i < NL; i++) { const L = LD[i], t0 = 1.3 + L.d / 110; let sc = 0; V.set(0, -50, 0);
+        if (F > t0) { const lt = (F - t0 + L.ph) % L.per, u = lt / 1.15; if (u < 1) { sc = L.s; const ox = st.relC.x + Math.cos(L.a) * L.d, oz = st.relC.y + Math.sin(L.a) * L.d, hx = Math.cos(L.dir), hz = Math.sin(L.dir), k = (u - .5) * 3 * L.s;
+          V.set(ox + hx * k, Math.sin(Math.PI * u) * L.h - .4, oz + hz * k); E.set(0, -L.dir, Math.cos(Math.PI * u) * 1.1, 'YXZ'); Q.setFromEuler(E); } }
+        S3.setScalar(sc); M.compose(V, Q, S3); leap.setMatrixAt(i, M); }
+      leap.instanceMatrix.needsUpdate = true;
+      const fk = (F - 2.6) / 15; flam.visible = fk > 0 && fk < 1;
+      if (flam.visible) { const D = flam.userData.D, bx = 520 - fk * 1300; for (let i = 0; i < D.length; i++) { const d = D[i]; V.set(bx + d.dx * 2.2, 34 + d.dy * 1.5 + Math.sin(t * .8 + i) * .8, -290 + d.dz * 2.2); E.set(0, 0, Math.sin(t * .5 + i) * .05); Q.setFromEuler(E); S3.setScalar(d.s * 2); M.compose(V, Q, S3); flam.setMatrixAt(i, M); } flam.instanceMatrix.needsUpdate = true; }
+    } else { U.uRel.value.w = 0; leap.visible = flam.visible = false; }
     renderer.render(scene, camera);
     return shown;
   }

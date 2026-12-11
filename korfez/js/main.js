@@ -78,7 +78,8 @@ function target(y) {
 
 // ---------- tek döngü ----------
 const lenis = RM ? null : new Lenis({ autoRaf: false, lerp: .085, wheelMultiplier: .85 });
-let shownPct = 0, t0 = performance.now(), lastY = 300, whooshed = false;
+let shownPct = 0, t0 = performance.now(), lastY = 300, whooshed = false, relT = -1;
+const endY = () => { const e = $('#s10'); return e.offsetTop + e.offsetHeight / 2 - innerHeight / 2; };
 function frame(now) {
   lenis && lenis.raf(now);
   const t = (now - t0) / 1000, T = target(scrollY), k = RM ? 1 : .06;
@@ -86,9 +87,13 @@ function frame(now) {
   for (const key of ['m', 'tod', 'sick', 'red', 'n', 'my', 'game']) cur[key] = (cur[key] ?? 0) + (T[key] - (cur[key] ?? 0)) * k;
   ptr.sx += (ptr.x - ptr.sx) * .05; ptr.sy += (ptr.y - ptr.sy) * .05;
   const cam = W.camera, sw = RM ? 0 : 1;
-  cam.position.set(cur.p[0] + Math.sin(t * .31) * .35 * sw + ptr.sx * 1.5, cur.p[1] + Math.sin(t * .47) * .2 * sw - ptr.sy * .8, cur.p[2]);
-  cam.lookAt(cur.l[0] + ptr.sx * 6, cur.l[1] - ptr.sy * 3, cur.l[2]);
-  const s = W.st; s.tod = cur.tod; s.sick = cur.sick; s.red = cur.red; s.fishN = Math.round(cur.n); s.fishC.set(...cur.c);
+  // final: balık bırakılınca kamera yükselir, körfezin temizlenişini gösterir
+  let fp = [0, 0, 0], fl = null, dawn = 0;
+  if (relT >= 0) { W.st.fin = t - relT; const near = 1 - clamp(Math.abs(scrollY - endY()) / innerHeight), F = sstep(0, 1, (t - relT - 1.6) / 7) * near;
+    fp = [F * 60, F * 92, F * 150]; dawn = sstep(0, 1, (t - relT - 3.2) / 9) * near; fl = [lerp(cur.l[0], 130, F), lerp(cur.l[1], -30, F), lerp(cur.l[2], -470, F)]; }
+  cam.position.set(cur.p[0] + fp[0] + Math.sin(t * .31) * .35 * sw + ptr.sx * 1.5, cur.p[1] + fp[1] + Math.sin(t * .47) * .2 * sw - ptr.sy * .8, cur.p[2] + fp[2]);
+  if (fl) cam.lookAt(fl[0] + ptr.sx * 6, fl[1] - ptr.sy * 3, fl[2]); else cam.lookAt(cur.l[0] + ptr.sx * 6, cur.l[1] - ptr.sy * 3, cur.l[2]);
+  const s = W.st; s.tod = lerp(cur.tod, .4, dawn); s.sick = cur.sick; s.red = cur.red; s.fishN = Math.round(cur.n); s.fishC.set(...cur.c);
   s.plumeA = ST.games.pipes ? Math.max(0, s.plumeA - .01) : 1; s.plumeB = ST.games.drops ? Math.max(0, s.plumeB - .01) : 1;
   s.mud += ((ST.games.mud ? 0 : 1) - s.mud) * .02;
   // senin balığın kameranın önünde yüzer (bırakılana kadar)
@@ -165,8 +170,11 @@ document.querySelectorAll('.game').forEach(g => gio.observe(g));
 function relCopy() { const n = wins(); $('#relLede').textContent = n === 3 ? 'Üç sorun çözüldü. Balığını bırak.' : `${n}/3 çözüldü. Yine de balığını bırak.`; $('#nightLine').textContent = n === 3 ? 'Körfez nefes alıyor.' : 'Körfez hâlâ bekliyor.'; }
 relCopy(); document.addEventListener('kz-win', relCopy);
 makeGate($('#relGate'), { ms: 1300, onDone: () => {
-  ST.released = 1; const s = W.st; s.myP.set(W.camera.position.x, -.8, W.camera.position.z - 14); s.myOn = 1; s.myJump = 0; sound.fx('splash'); ctaUpdate();
-  const n = wins(); setTimeout(() => { $('#relDone').textContent = n === 3 ? 'Senin balığın körfezde.' : `Balığın körfezde. ${3 - n} sorun bekliyor.`; }, 900);
+  ST.released = 1; const s = W.st; s.myP.set(W.camera.position.x, -.8, W.camera.position.z - 14); s.relC.set(s.myP.x, s.myP.z - 10); s.myOn = 1; s.myJump = 0; sound.fx('splash'); ctaUpdate();
+  relT = (performance.now() - t0) / 1000; setTimeout(() => sound.fx('epic'), 1100); document.documentElement.classList.add('fin');
+  const n = wins(); $('#relBig').innerHTML = n === 3 ? 'Körfez <em>nefes aldı.</em>' : 'Bir balık <em>döndü.</em>';
+  setTimeout(() => $('#relBig').classList.add('in'), 2600);
+  setTimeout(() => { $('#relDone').textContent = n === 3 ? 'Senin balığın körfezde.' : `Balığın körfezde. ${3 - n} sorun hâlâ bekliyor.`; }, 3600);
 } });
 
 // ---------- sabit eylem hapı ----------
