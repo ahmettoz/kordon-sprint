@@ -175,4 +175,4 @@ html.lock{overflow:hidden}
 #hud .ht{display:grid;gap:2px;margin:-12px 0 0 10px;padding:4px 8px;white-space:pre;background:rgba(8,16,24,.32);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #hud .ht b{font-weight:600}
 #hud .ht span{opacity:.7}
-@media (max-width:700px){#hud{right:auto;left:var(--pad);top:calc(66px + var(--sat));font-size:10px}#hud .hl{width:28px}}
+@media (max-width:700px){#hud{right:auto;left:var(--pad);top:auto;bottom:calc(132px + var(--sab));font-size:10px}#hud .hl{width:28px}#hud[data-s=s0],#hud[data-s=s1]{display:none}}

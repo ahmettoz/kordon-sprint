@@ -6,11 +6,11 @@ import * as THREE from '../../js/three.module.min.js';
 export function createSplash(renderer) {
   const sz = new THREE.Vector2();
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0 });
-  const U = { tS: { value: rt.texture }, uT: { value: 0 }, uI: { value: 0 }, uL: { value: -1 }, uB: { value: 0 }, uD: { value: 0 }, uK: { value: 0 }, uAsp: { value: 1 } };
+  const U = { tS: { value: rt.texture }, uT: { value: 0 }, uI: { value: 0 }, uL: { value: -1 }, uB: { value: 0 }, uD: { value: 0 }, uK: { value: 0 }, uA: { value: 0 }, uAsp: { value: 1 } };
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false,
     vertexShader: `varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }`,
-    fragmentShader: `uniform sampler2D tS; uniform float uT,uI,uL,uB,uD,uAsp,uK; varying vec2 vU;
+    fragmentShader: `uniform sampler2D tS; uniform float uT,uI,uL,uB,uD,uAsp,uK,uA; varying vec2 vU;
       float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       vec2 h2(vec2 p){ return vec2(h(p),h(p+17.3)); }
       float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
@@ -33,6 +33,12 @@ export function createSplash(renderer) {
           float spray=smoothstep(.22,.08,length(sf-(sr-.5)*.4))*step(.8,sr.x)*smoothstep(.0,.03,dy)*smoothstep(.35*uI+.02,.0,dy);
           foam=clamp(band+spray,0.,1.)*uI; off.y+=band*.02*uI; }
         vec3 col=texture2D(tS,uv+off).rgb;
+        // 0) su altı merceği: kenarda renk kırılması, odak dışı bulanıklık, puslu köşeler
+        if(uA>.001){ vec2 d=uv-.5; float r2=dot(d,d); vec2 ca=d*r2*.06*uA, p=vec2(d.y,-d.x);
+          vec3 bl=(texture2D(tS,uv+off+d*.016).rgb+texture2D(tS,uv+off-d*.016).rgb+texture2D(tS,uv+off+p*.016).rgb+texture2D(tS,uv+off-p*.016).rgb)*.25;
+          col=mix(col,bl,smoothstep(.03,.28,r2)*.8*uA);
+          col.r=mix(col.r,texture2D(tS,uv+off+ca).r,uA); col.b=mix(col.b,texture2D(tS,uv+off-ca).b,uA);
+          col=mix(col,col*vec3(.5,.72,.8)+vec3(.0,.02,.03),smoothstep(.12,.5,r2)*.6*uA); }
         // su altı tonu + çizgide ışıklı menisküs
         col=mix(col,col*vec3(.62,.9,.95)+vec3(.0,.025,.035),below*.55);
         float cau=fb(q*6.+vec2(uT*.3,-uT*.2)); vec3 wat=mix(vec3(.03,.2,.24),vec3(.1,.42,.45),smoothstep(.1,.9,uv.y-wl+1.))*(.8+.45*cau*cau);
@@ -56,9 +62,9 @@ export function createSplash(renderer) {
     renderer.setRenderTarget(rt);
   }
   // I: çarpma, L: su çizgisi (ekran yüksekliğinde 0–1, dışarıdaysa kapalı), B: kabarcık, D: damlalar
-  function end(t, I, L, B, D, K = 0) {
+  function end(t, I, L, B, D, K = 0, A = 0) {
     if (!on) return; renderer.setRenderTarget(null);
-    U.uT.value = t; U.uI.value = I; U.uL.value = L; U.uB.value = B; U.uD.value = D; U.uK.value = K; U.uAsp.value = sz.x / Math.max(1, sz.y);
+    U.uT.value = t; U.uI.value = I; U.uL.value = L; U.uB.value = B; U.uD.value = D; U.uK.value = K; U.uA.value = A; U.uAsp.value = sz.x / Math.max(1, sz.y);
     renderer.render(scene, cam);
   }
   return { begin, end };
