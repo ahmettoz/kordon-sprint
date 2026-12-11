@@ -1,5 +1,7 @@
 // Kemeraltı kalabalığı: InstancedMesh ile ucuz, çok sayıda yürüyen insan (7 çizim çağrısı)
 import * as THREE from '../js/three.module.min.js';
+import { GFX } from './gfx.js';
+const HK = GFX.real ? .76 : 1; // gerçekçi oran: kafa küçük
 import { walkable, scene, H, STREETS, TOWER, tm, rnd, lerp, isTouch, TICKS, inflate, INK_M, CTRL } from './k.js';
 import { crowdKit } from './people.js';
 import { CLOCK } from './tod.js';
@@ -147,7 +149,7 @@ function instPose(i, p, A, x, y, z, h, tumble = 0) {
   const s = p.s; E.set(tumble, h, 0, 'YXZ'); Q.setFromEuler(E); BASE.compose(V.set(x, y + A.y * s, z), Q, S1.set(s, s, s));
   const sq = A.sq, w = 1 / Math.sqrt(Math.max(.6, sq)); put(null, i, BASE, A.x, HIP, 0, A.rx, A.ry, A.rz, 'YXZ', w, sq, w, UPM); UPM.multiply(TH);
   put(torso, i, UPM, 0, 1.0, 0, 0, 0, 0, 'XYZ');
-  put(null, i, UPM, 0, NECK, 0, A.hx, A.hy, A.hz, 'YXZ', 1, 1, 1, HM);
+  put(null, i, UPM, 0, NECK, 0, A.hx, A.hy, A.hz, 'YXZ', HK, HK, HK, HM);
   put(head, i, HM, 0, .24, 0, 0, 0, 0, 'XYZ'); put(hair, i, HM, 0, .28, -.02, 0, 0, 0, 'XYZ');
   const ey = Math.max(.1, (1 - A.blink) * A.eye), ex = Math.max(1, A.eye);
   put(eyeL, i, HM, -EYE.x, EYE.y, EYE.z, 0, 0, 0, 'XYZ', ex, ey, 1); put(eyeR, i, HM, EYE.x, EYE.y, EYE.z, 0, 0, 0, 'XYZ', ex, ey, 1);

@@ -4,6 +4,8 @@
 // legL/legR (kalça), kneeL/kneeR, handL/handR, face {eyeL, eyeR, browL, browR, mouth}. L = -x tarafı.
 // Ağız: scale.y .35 = kapalı gülümseme (dinlenme), 1.75 = açık. Göz: scale.y → 0.1 kırpma.
 import * as THREE from '../js/three.module.min.js';
+import { GFX } from './gfx.js';
+export const HEAD_K = .76;
 import { mergeGeometries } from '../js/BufferGeometryUtils.js';
 
 // k.js kurulurken verilir (döngüsel import olmasın diye)
@@ -263,6 +265,7 @@ export function person(look = {}, o = {}) {
   rig.recolor = (tag, hex) => { const c = geo.attributes.color; _c.setHex(hex); for (const r of ranges) if (r.tag === tag && r.fixed) for (let i = r.start; i < r.start + r.count; i++) c.setXYZ(i, _c.r, _c.g, _c.b); c.needsUpdate = true; };
   if (s.scale) G.scale.setScalar(s.scale);
   G.userData.rig = rig; QS = 1;
+  if (GFX.real && rig.head) rig.head.scale.setScalar(HEAD_K); // gerçekçi oran: daha küçük kafa
   if (!o.keep) ALL.push(rig); else rig.keep = true;
   return rig;
 }

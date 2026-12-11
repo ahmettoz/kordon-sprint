@@ -9,7 +9,7 @@ import { OutputPass } from '../js/jsm/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from '../js/jsm/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from '../js/jsm/postprocessing/GTAOPass.js';
 import { GFX } from './gfx.js';
-import { realify, hideInk, updateEnv } from './realmat.js';
+import { realify, hideInk, updateEnv, foliageSwap, frondGeo, frondMat } from './realmat.js';
 import { newAnim, newPose, stepPose, applyRig, react as reactA, speakerPos, heroSpeaking, mouthOn } from './anim.js';
 import { person, setPeopleEnv, peopleCull } from './people.js';
 import { CAST } from './cast.js';
@@ -212,7 +212,7 @@ const leafM = tm(0x9baa6b, { side: THREE.DoubleSide }), trunkM = tm(0x9c7a5a);
 function palm(x, z, h = 7, parent = STAT) {
   const G = new THREE.Group(); G.position.set(x, 0, z); parent.add(G);
   const tr = cyl(.22, .32, h, 7, trunkM, 0, h / 2, 0, G); tr.rotation.z = (rnd() - .5) * .1;
-  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; const f = new THREE.Mesh(new THREE.ConeGeometry(.5, 3.6, 4, 1).rotateX(Math.PI / 2).translate(0, 0, 1.7).scale(1, .25, 1), leafM); f.position.set(0, h, 0); f.rotation.set(-.35 - rnd() * .3, a, 0, 'YXZ'); G.add(f); }
+  for (let i = 0; i < (GFX.real ? 13 : 9); i++) { const a = i / (GFX.real ? 13 : 9) * Math.PI * 2; const f = GFX.real ? new THREE.Mesh(frondGeo(), frondMat(leafM)) : new THREE.Mesh(new THREE.ConeGeometry(.5, 3.6, 4, 1).rotateX(Math.PI / 2).translate(0, 0, 1.7).scale(1, .25, 1), leafM); f.position.set(0, h, 0); f.rotation.set(-.35 - rnd() * .3, a, 0, 'YXZ'); G.add(f); }
   SOLIDS.push([x, z, .5]);
 }
 for (const [x, z] of [[-38, -26], [-38, 26], [-30, -26], [-30, 26], [22, -26], [22, 26], [32, -26], [32, 26], [-12, -24], [-12, 24]]) palm(x, z, 6.5 + rnd() * 2);
@@ -349,6 +349,7 @@ for (let z = PLAZA.z0 + 1; z < PLAZA.z1 - 1;) { const w = 6 + rnd() * 3, d = 9, 
 }
 // birleştir: malzemeye göre tek mesh (çizim çağrısı az → telefonda akıcı)
 function mergeStatic(root = STAT) {
+  if (GFX.real) root.traverse(foliageSwap);
   root.updateMatrixWorld(true); const by = new Map();
   root.traverse(o => { if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
     if (mats.length > 1) { // grup başına malzeme (bina cepheleri)
