@@ -68,8 +68,8 @@ main{position:relative;z-index:2}
 #s1{min-height:100svh;justify-content:flex-start;padding-top:calc(96px + var(--sat))}
 #s1 .t em{color:var(--glow);text-shadow:0 0 24px rgba(255,170,90,.7)}
 #s1 .s{margin-inline:auto}
-.rv .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.06em}
-.rv .w>span{display:inline-block;transform:translateY(105%);filter:blur(6px);opacity:0;transition:transform .9s var(--pop),filter .9s var(--ease),opacity .6s var(--ease);transition-delay:calc(var(--i)*60ms)}
+.rv .w{display:inline-block;vertical-align:top}
+.rv .w>span{display:inline-block;transform:translateY(40%);filter:blur(6px);opacity:0;transition:transform .9s var(--pop),filter .9s var(--ease),opacity .6s var(--ease);transition-delay:calc(var(--i)*60ms)}
 .rv.in .w>span{transform:none;filter:none;opacity:1}
 
 /* oyun sahneleri */

@@ -12,11 +12,11 @@ const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * 
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------- durum ----------
-const ST = { games: JSON.parse(localStorage.getItem('kz-games') || '{}'), released: 0 };
+const ST = { games: JSON.parse(localStorage.getItem('kz-g3d') || '{}'), released: 0 };
 const GAMES = ['pipes', 'drops', 'mud'];
 const wins = () => GAMES.filter(g => ST.games[g]).length;
 function win(id) {
-  if (ST.games[id]) return; ST.games[id] = 1; localStorage.setItem('kz-games', JSON.stringify(ST.games));
+  if (ST.games[id]) return; ST.games[id] = 1; localStorage.setItem('kz-g3d', JSON.stringify(ST.games));
   const sec = document.querySelector(`[data-game="${id}"]`), w = sec && sec.querySelector('.win');
   if (w) w.textContent = ['Su biraz açıldı.', 'Balıklar geri geliyor.', 'Körfez nefes aldı.'][wins() - 1] || 'Çözüldü.';
   sound.fx('win'); document.dispatchEvent(new CustomEvent('kz-win', { detail: id }));
@@ -164,4 +164,4 @@ $('#share').addEventListener('click', async () => {
   const data = { title: "Körfez'in Hikâyesi", text: 'İzmir Körfezi\'nde son balığı kurtar. Kaydır, dal, çöz.', url: location.href.split('?')[0].split('#')[0] };
   try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); $('#share').textContent = 'Bağlantı kopyalandı ✓'; } } catch (e) { }
 });
-window.__kz = { ST, W, win, cur, reset() { localStorage.removeItem('kz-games'); sessionStorage.removeItem('kz-y'); location.reload(); } };
+window.__kz = { ST, W, win, cur, reset() { localStorage.removeItem('kz-g3d'); sessionStorage.removeItem('kz-y'); location.reload(); } };
