@@ -11,6 +11,7 @@
 <meta property="og:type" content="website">
 <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/iserif-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="lenis.css">
 <link rel="stylesheet" href="k.css">
 </head>
 <body>
@@ -53,20 +54,24 @@
   <!-- kayan şerit -->
   <div class="marquee" aria-hidden="true"><div class="mq-track"><span>Kordon</span><span class="it">körfez</span><span>Vapur</span><span>İzmir</span><span class="it">imbat</span><span>Kordon</span><span class="it">körfez</span><span>Vapur</span><span>İzmir</span><span class="it">imbat</span></div></div>
 
-  <!-- 2 · PROBLEM -->
-  <section id="sorun" class="sheet">
-    <h2 class="big">Ne <em>oldu?</em></h2>
-    <p class="intro">Yaz gelince körfez kokmaya başladı. Sonra balıklar kıyıya vurdu. Bunlar söylenti değil; tarihli, kaynaklı.</p>
-    <ol class="facts">
-      <li><span class="num">20.08.2024</span><p>Bayraklı Turan sahiline ölü balıklar vurdu, koku bütün kıyıya yayıldı.</p><a href="https://www.turkiyegazetesi.com.tr/gundem/izmir-korfezi-alarm-veriyor-baliklardan-sonra-midyeler-de-olmeye-basladi-1062228" target="_blank" rel="noopener">Türkiye Gazetesi</a></li>
-      <li><span class="num">1.486 <em>→</em> 7</span><p>İç körfezdeki bir izleme noktasında bir önceki yıl 19 türden 1.486 canlı sayıldı. 2024'te sadece 4 türden 7 canlı kaldı. Midyelerin bir tanesi bile yaşamıyordu.</p><a href="https://www.turkiyegazetesi.com.tr/gundem/izmir-korfezi-alarm-veriyor-baliklardan-sonra-midyeler-de-olmeye-basladi-1062228" target="_blank" rel="noopener">Ege Üniversitesi, Prof. Dr. Alper Doğan</a></li>
-      <li><span class="num">29°C</span><p>Deniz bu kadar ısınınca azot ve fosforla beslenen mikroorganizmalar patladı. Ölünce sudaki oksijeni tükettiler.</p><a href="https://www.turkiyegazetesi.com.tr/gundem/izmirde-balik-olumleri-cemil-tugay-1-5-yil-sure-istedi-1065168" target="_blank" rel="noopener">İzmir Büyükşehir, Eylül 2024</a></li>
-      <li><span class="num">30 dere</span><p>Körfeze 30 dere akıyor. Liman, yük gemileri ve tersane de kirliliğe ekleniyor.</p><a href="https://www.turkiyegazetesi.com.tr/gundem/izmirde-balik-olumleri-cemil-tugay-1-5-yil-sure-istedi-1065168" target="_blank" rel="noopener">İzmir Büyükşehir, Eylül 2024</a></li>
-      <li><span class="num">4 kıyı</span><p>Uydu verisi Bayraklı, Karşıyaka, Konak İskelesi ve Alsancak Limanı önünde alg patlamasını haritaladı.</p><a href="https://www.ntv.com.tr/turkiye/izmir-korfezindeki-kirlilik-uydu-goruntulerine-yansidi,Kaar8qT-8U6Vq579g6MDow" target="_blank" rel="noopener">NTV · MCBÜ ve YTÜ</a></li>
-      <li><span class="num">1,5 yıl</span><p>Eylül 2024'te atık su kaynaklı kirliliğin 1–1,5 yılda biteceği söylendi. Eylül 2025'te ölü balıklar yine kıyıdaydı.</p><a href="https://www.ntv.com.tr/turkiye/galeri-izmir-korfezinde-endiselendiren-goruntu-balik-olumleri-basladi,DUJFwy0lWkqr18m12bVjzQ" target="_blank" rel="noopener">NTV · DHA, 19.09.2025</a></li>
-      <li><span class="num">400 km</span><p>Gediz Nehri sanayi, gübre ve hayvancılık atığını körfeze taşıyor. Ölçümlerde alüminyum, brom, kadmiyum, demir ve çinko çıktı.</p><a href="https://dokuzeylul.com/gediz-alarm-veriyor-sanayi-ve-tarim-atiklari-izmir-korfezini-zehirliyor" target="_blank" rel="noopener">Ege Üniversitesi ölçümleri, Mart 2026</a></li>
-      <li><span class="num">Ekim 2026</span><p>"Ağır metaller kritik seviyede." Sorun bitmedi.</p><a href="https://www.evrensel.net/haber/6004281/izmir-korfezi-ve-gediz-nehrindeki-kirlilik-tehlikeli-boyutlara-ulasiyor-alg-patlamasi-riski-yuksek-agir-metaller-kritik-seviyede" target="_blank" rel="noopener">Evrensel, 10.10.2026</a></li>
-    </ol>
+  <!-- 2 · ZAMAN MAKİNESİ: kaydırdıkça yıl ilerler -->
+  <section id="sorun" class="tm" aria-label="Körfezin 2017'den 2026'ya hikâyesi">
+    <div class="tm-stage">
+      <canvas id="tmWater" aria-hidden="true"></canvas>
+      <p class="tm-kicker">Ne oldu?</p>
+      <p class="tm-year" aria-hidden="true"><span id="tmYear">2017</span></p>
+      <div class="tm-ev" aria-live="polite"><div class="tm-evin" id="tmEv"><p class="tm-date"></p><p class="tm-text"></p><a class="tm-src" target="_blank" rel="noopener"></a></div></div>
+      <div class="tm-thermo" aria-hidden="true">
+        <svg viewBox="0 0 44 230"><rect x="14" y="4" width="16" height="186" rx="8" fill="none" stroke="currentColor" stroke-width="2.5"/><rect id="tmMerc" x="18.5" y="186" width="7" height="0" fill="var(--acc)"/><circle cx="22" cy="204" r="18" fill="var(--acc)" stroke="currentColor" stroke-width="2.5"/></svg>
+        <b id="tmTemp"></b><span>Deniz</span>
+      </div>
+      <div class="tm-stats">
+        <div class="tm-o2"><span>Oksijen</span><i><b id="tmO2"></b></i></div>
+        <div class="tm-count"><span>İzleme noktasında canlı</span><b id="tmCount">1.486</b></div>
+      </div>
+      <div class="tm-line" aria-hidden="true"><i id="tmLine"></i><span>2017</span><span>2026</span></div>
+      <p class="tm-hint" aria-hidden="true">Kaydır, yıllar aksın ↓</p>
+    </div>
   </section>
 
   <!-- su penceresi -->
