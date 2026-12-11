@@ -409,11 +409,12 @@ function heroTick(dt, t) {
   if (joy.on) { ix = joy.x; iy = -joy.y; }
   CTRL.input = Math.hypot(ix, iy); if (CTRL.lock) { ix = iy = 0; }
   if (CTRL.car) { hero.G.visible = false; CTRL.car.drive(dt, ix, iy, keys); return; }
-  const mag = Math.min(1, Math.hypot(ix, iy)), run = keys.ShiftLeft || keys.ShiftRight || (joy.on && mag > .92);
+  let mag = Math.min(1, Math.hypot(ix, iy)), run = keys.ShiftLeft || keys.ShiftRight || (joy.on && mag > .92);
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = -fz, rz = fx; // kameranın baktığı yön
   let mx = (fx * iy + rx * ix), mz = (fz * iy + rz * ix); const ml = Math.hypot(mx, mz); if (ml > 1e-3) { mx /= ml; mz /= ml; }
-  const vmax = (CTRL.bike ? 9.6 : run ? 6.6 : 3.9) * mag;
-  const tvx = mx * vmax, tvz = mz * vmax, a = 1 - Math.exp(-dt * (mag > .05 ? 9 : 12));
+  if (DBG && CTRL.bot && !CTRL.lock) { const b = CTRL.bot(); if (b) { [mx, mz, run] = b; mag = 1; } } // test botu (dünya yönü)
+  const vmax = (CTRL.bike ? 9.6 : CTRL.runV ? CTRL.runV(run, mag) : run ? 6.6 : 3.9) * mag; // CTRL.runV: kovalamaca (nefes, sendeleme)
+  const tvx = mx * vmax, tvz = mz * vmax, a = 1 - Math.exp(-dt * (mag > .05 ? CTRL.accK || 9 : CTRL.accK ? 3 : 12)); // accK: koşarken ağırlık/ivme
   H.vx = lerp(H.vx, tvx, a); H.vz = lerp(H.vz, tvz, a); H.v = Math.hypot(H.vx, H.vz);
   let nx = H.x + H.vx * dt, nz = H.z + H.vz * dt;
   if (!walkable(nx, nz)) { if (walkable(nx, H.z)) nz = H.z; else if (walkable(H.x, nz)) nx = H.x; else { nx = H.x; nz = H.z; } }
@@ -466,7 +467,7 @@ function heroAnim(dt, t) {
 const camP = new THREE.Vector3(), camL = new THREE.Vector3(); let camInit = false;
 function camTick(dt) {
   if (CTRL.cam) { camP.lerp(CTRL.cam.pos, 1 - Math.exp(-dt * 4)); camL.lerp(CTRL.cam.look, 1 - Math.exp(-dt * 5)); camera.position.copy(camP); camera.lookAt(camL); camYaw = Math.atan2(camP.x - CTRL.cam.look.x, camP.z - CTRL.cam.look.z); return; }
-  if (H.v > .8 && performance.now() - lastDrag > (CTRL.car ? 700 : 1400)) camYaw += wrapA(H.h + Math.PI - camYaw) * (1 - Math.exp(-dt * (CTRL.car ? 3.2 : .9))); // yürürken yavaşça arkaya döner
+  if (H.v > .8 && performance.now() - lastDrag > (CTRL.car ? 700 : 1400)) camYaw += wrapA(H.h + Math.PI - camYaw) * (1 - Math.exp(-dt * (CTRL.car ? 3.2 : CTRL.camFollow || .9))); // yürürken yavaşça arkaya döner
   const dist = CTRL.car ? 9.5 + Math.min(3, H.v * .12) : 6.4 * (CTRL.zoom || 1), ch = Math.sin(camPitch) * dist, cr = Math.cos(camPitch) * dist;
   const tx = H.x + Math.sin(camYaw) * cr, tz = H.z + Math.cos(camYaw) * cr;
   // duvar arkasında kalmasın: yürünebilir alanda değilse yaklaş
@@ -480,7 +481,7 @@ function camTick(dt) {
     // çok yakına çekildiyse kamerayı açık tarafa doğru yavaşça döndür
     if (t < .6 && performance.now() - lastDrag > 600) { const tr = y => rayBoxes(look.x, look.y, look.z, H.x + Math.sin(y) * cr, want.y, H.z + Math.cos(y) * cr); const a = tr(camYaw + .6), b = tr(camYaw - .6); if (Math.max(a, b) > t + .1) camYaw += (a >= b ? 1 : -1) * dt * 3.5; } }
   camP.lerp(want, 1 - Math.exp(-dt * 8)); camL.lerp(look, 1 - Math.exp(-dt * 12));
-  camera.position.copy(camP); camera.lookAt(camL);
+  camera.position.copy(camP); if (CTRL.camOff) camera.position.add(CTRL.camOff); camera.lookAt(camL); // camOff: koşu sarsıntısı
   sun.position.set(H.x + TOD.sx, TOD.sy, H.z + 30); sun.target.position.set(H.x, 0, H.z);
 }
 
@@ -552,7 +553,7 @@ let onStart = () => {};
 // ---------- döngü ----------
 const clock = new THREE.Clock(); const TICKS = [], VIS = []; // VIS: menüde de çalışan görsel tikler
 let FREEZE = false, simOff = 0; // dbg: kareyi dondurup elle adımla (pürüzsüz video kaydı için)
-function update(dt, t) { skyTick(); if (playing) { heroTick(dt, t); camTick(dt); TICKS.forEach(f => f(dt, t)); } else introCam(dt); VIS.forEach(f => f(dt, t)); }
+function update(dt, t) { if (CTRL.timeK) dt *= CTRL.timeK; /* timeK: yavaş çekim */ skyTick(); if (playing) { heroTick(dt, t); camTick(dt); TICKS.forEach(f => f(dt, t)); } else introCam(dt); VIS.forEach(f => f(dt, t)); }
 VIS.push(dt => peopleCull(camera.position, dt, isTouch ? 80 : 110)); // uzak karakterleri çizme
 let realN = 0; if (GFX.real) VIS.push(() => { if (realN++ % 20 === 0) realify(scene); }); // yeni eklenen nesneler de PBR'a geçsin
 function loop() {

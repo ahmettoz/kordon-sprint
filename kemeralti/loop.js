@@ -634,7 +634,7 @@ let lastTick = 0;
 TICKS.push((dt, t) => {
   partsTick(dt); sayTick();
   if (Math.abs(S.shown - S.tl) > .5) { const prev = Math.round(S.shown); S.shown = lerp(S.shown, S.tl, 1 - Math.exp(-dt * 3.2)); if (Math.abs(S.shown - S.tl) < .6) S.shown = S.tl; money(); if (Math.round(S.shown) !== prev && t - lastTick > .05) { SFX.tick(); lastTick = t; } }
-  fovKick = Math.max(0, fovKick - dt * 2.2); const baseF = camera.aspect < 1 ? 68 : 55; camera.fov = baseF - Math.sin(fovKick * Math.PI) * 3; camera.updateProjectionMatrix();
+  fovKick = Math.max(0, fovKick - dt * 2.2); const baseF = camera.aspect < 1 ? 68 : 55; camera.fov = baseF - Math.sin(fovKick * Math.PI) * 3 + (CTRL.fovAdd || 0); camera.updateProjectionMatrix();
   { const dx = H.x - ABI_P.x, dz = H.z - ABI_P.z; ABI.G.rotation.y = lerp(ABI.G.rotation.y, Math.atan2(dx, dz), 1 - Math.exp(-dt * 4)); ABI.b.scale.y = 1 + Math.sin(t * 2) * .015; abiWave = Math.max(0, abiWave - dt); const callMe = S.job && S.stage < 2 && (leg().kind === 'abi' || leg().kind === 'abiEnd' || leg().abi) && Math.hypot(dx, dz) < 14; ABI.aR.rotation.z = abiWave > 0 || callMe ? 2.4 + Math.sin(t * 8) * .35 : lerp(ABI.aR.rotation.z, .1, .1); }
   shiftTick(dt, t); ustaTick(dt, t);
   if (STORY.on) { const dx = TGT.x - H.x, dz = TGT.z - H.z, d = Math.hypot(dx, dz); ARROW.visible = TGT.on && d > 6; if (ARROW.visible) { const a = Math.atan2(dx, dz), r = CTRL.car ? 3.4 : 1.6; ARROW.position.set(H.x + Math.sin(a) * r, .08, H.z + Math.cos(a) * r); ARROW.rotation.y = a + Math.PI; ARROW.material.opacity = .55 + Math.sin(t * 5) * .2; } return; }
@@ -681,7 +681,7 @@ setOnStart(() => {
     // Kordon rıhtımında başla: kirli denize bakarak (ilk "vay" burada)
     if (!localStorage.getItem('km-final')) { H.x = -41.4; H.z = -49; H.h = -Math.PI / 2 - .35; setCamYaw(H.h + Math.PI); }
     const kc = Math.round((window.__kzClean ? window.__kzClean() : 0) * 100);
-    if (startPrologue(API)) { H.x = -40.2; H.h = Math.PI + .09; setCamYaw(H.h + Math.PI); return; } // ilk gece: tekneye doğru bak
+    if (startPrologue({ ...API, ctx: () => [AC, MASTER] })) { H.x = -40.2; H.h = Math.PI + .09; setCamYaw(H.h + Math.PI); return; } // ilk gece: tekneye doğru bak
     setTimeout(() => (kc >= 100 ? talk('Rıza Abi', ['Körfez pırıl pırıl evlat! Hadi bir de sen atla!']) : dayIntro()), 600); return;
   }
   setTimeout(() => { begin(); if (S.n === 0) talk('Rıza Abi', ['Hoş geldin evlat! Ben Rıza, Kemeraltı\'nın boyozcusu.', 'Bugünden itibaren benim çırağımsın. Gel bakalım tezgâha!']); else if (off) talk('Rıza Abi', [`Hoş geldin ustam! Sen yokken kuryeler ₺${off} kazandı.`]); else talk('Rıza Abi', [U.own ? 'Hoş geldin ustam, dükkân seni bekliyor!' : 'Geldin mi evlat? Hadi iş başına!']); }, 500);
