@@ -65,7 +65,7 @@ main{position:relative;z-index:2}
 .src:hover{opacity:1}
 .sc.c{align-items:center;text-align:center}
 .sc.c .t{max-width:12ch}
-#s1{min-height:100svh;justify-content:flex-start;padding-top:calc(96px + var(--sat))}
+#s1{min-height:100svh}
 #s1 .t em{color:var(--glow);text-shadow:0 0 24px rgba(255,170,90,.7)}
 #s1 .s{margin-inline:auto}
 .rv .w{display:inline-block;vertical-align:top}
@@ -152,3 +152,11 @@ html.lock{overflow:hidden}
 #attr a{color:inherit}
 #attr *{max-width:100%}
 @media (min-width:701px){#attr{bottom:calc(14px + var(--sab))}}
+
+/* üst çubuk okunur kalsın: arkasında yumuşak karartma (kutu değil, gradyan) */
+#top::before{content:"";position:absolute;inset:0 0 -34px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(6,14,22,.55),rgba(6,14,22,.25) 60%,transparent)}
+/* oyunlar: ekrana sığsın, koyu su üstünde okunur kalsın */
+.game .stage{width:min(100%,560px,calc((100svh - 330px)*.8));background:radial-gradient(120% 100% at 50% 45%,color-mix(in oklab,var(--bg) 94%,transparent) 62%,color-mix(in oklab,var(--bg) 0%,transparent) 100%);border-radius:36px}
+.game .stage.bleed{width:min(100%,720px,calc(100svh - 330px))}
+.game{padding-top:14svh}
+.game .t{font-size:clamp(46px,9vw,96px)}
