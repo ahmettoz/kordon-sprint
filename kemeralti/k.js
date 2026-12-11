@@ -10,6 +10,7 @@ import { UnrealBloomPass } from '../js/jsm/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from '../js/jsm/postprocessing/GTAOPass.js';
 import { GFX } from './gfx.js';
 import { syncPSX } from './psx.js';
+import { kemFacade, facadeMat, facadeNight } from './facade.js';
 import { realify, hideInk, updateEnv, foliageSwap, frondGeo, frondMat } from './realmat.js';
 import { newAnim, newPose, stepPose, applyRig, react as reactA, speakerPos, heroSpeaking, mouthOn } from './anim.js';
 import { person, setPeopleEnv, peopleCull } from './people.js';
@@ -56,7 +57,7 @@ const _skyTop = new THREE.Color();
 const _inkD = new THREE.Color(0x2a2420), _inkN = new THREE.Color(0x06070c);
 const TLIGHT = new THREE.PointLight(0xffc06a, 0, 34, 1.4); TLIGHT.position.set(0, 4, 4); scene.add(TLIGHT); // gece kule aydınlatması
 let envK = '', envT = 0;
-function skyTick() { if (typeof INK_M !== 'undefined') INK_M.color.copy(_inkD).lerp(_inkN, TOD.n); TLIGHT.intensity = TOD.n * 60; SKY.position.copy(camera.position); SKY_U.uH.value.copy(scene.background); _skyTop.setHex(0x4f86c6).lerp(new THREE.Color(0x4a6aa6), Math.min(1, TOD.p * 1.2)).lerp(new THREE.Color(0x0b1026), TOD.n); SKY_U.uT.value.copy(_skyTop);
+function skyTick() { if (GFX.real) facadeNight(TOD.n, TOD.p); if (typeof INK_M !== 'undefined') INK_M.color.copy(_inkD).lerp(_inkN, TOD.n); TLIGHT.intensity = TOD.n * 60; SKY.position.copy(camera.position); SKY_U.uH.value.copy(scene.background); _skyTop.setHex(0x4f86c6).lerp(new THREE.Color(0x4a6aa6), Math.min(1, TOD.p * 1.2)).lerp(new THREE.Color(0x0b1026), TOD.n); SKY_U.uT.value.copy(_skyTop);
   if (GFX.real) { SKY_U.uSD.value.set(TOD.sx, TOD.sy, 30).normalize(); SKY_U.uSC.value.copy(sun.color).multiplyScalar(Math.min(1, sun.intensity / 2.6));
     const k = (TOD.p * 40 | 0) + ':' + (TOD.n * 40 | 0), now = performance.now();
     if (k !== envK && now - envT > 1500) { envK = k; envT = now; updateEnv(renderer, scene, SKY_U.uH.value, SKY_U.uT.value, _envG.copy(hemi.groundColor).multiplyScalar(.55), SKY_U.uSD.value, SKY_U.uSC.value); scene.environmentIntensity = .9 * (1 - TOD.n * .6); } } }
@@ -115,7 +116,7 @@ function facadeTex(wall, kind) {
     }
   });
 }
-const FACADES = WALLS.map((c, i) => tm(0xffffff, { map: facadeTex(c, i % 3) }));
+const FACADES = WALLS.map((c, i) => { const t = facadeTex(c, i % 3); return GFX.real ? facadeMat(tm, kemFacade(c, i % 3, i + 1)) : tm(0xffffff, { map: t }); }); // gerçekçi: lekeli sıva, yansıyan cam, gece ışığı
 // dükkân tabelaları tek atlas
 const SHOPS = ['BOYOZ', 'KUMRU', 'GEVREK', 'BAKIRCI', 'BAHARAT', 'KUMAŞ', 'TERZİ', 'ÇAY OCAĞI', 'KUYUMCU', 'ŞEKERCİ', 'TESBİH', 'OYUNCAK', 'AKTAR', 'KAHVECİ', 'LOKANTA', 'ZÜCCACİYE'];
 const signAtlas = canvasTex(512, 512, (g, w, h) => {

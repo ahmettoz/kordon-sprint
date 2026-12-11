@@ -80,8 +80,9 @@ export function toStd(m) {
   s.color = m.color; s.emissive = m.emissive; // ortak renk nesneleri
   s.name = m.name; s.userData = m.userData; s.toneMapped = m.toneMapped; s.visible = m.visible;
   surf(m, s);
+  if (m.userData.orm) { s.roughnessMap = s.metalnessMap = m.userData.orm; s.roughness = s.metalness = 1; if (m.userData.nrm) s.normalMap = m.userData.nrm; } // cephe: cam parlak, sıva mat
   if (m.onBeforeCompile && m.onBeforeCompile.toString().length > 30) { s.onBeforeCompile = m.onBeforeCompile; s.customProgramCacheKey = () => 'cb' + m.uuid; } // kalabalık örnekleme yaması
-  else if (DETAIL && !m.vertexColors && !(m.transparent && m.opacity < .95)) triPatch(s, m.map ? .45 : 1);
+  else if (DETAIL && !m.vertexColors && !(m.transparent && m.opacity < .95)) triPatch(s, m.userData.orm ? .18 : m.map ? .45 : 1);
   MAP.set(m, s); PAIRS.push([m, s]);
   return s;
 }
