@@ -2,6 +2,7 @@
 import Lenis from './lenis.mjs';
 import { createWorld } from './world.js';
 import { createCity } from './city.js';
+import { createSplash } from './splash.js';
 import { sound } from './sound.js';
 import { makeGate } from './gate.js';
 
@@ -26,6 +27,7 @@ function win(id) {
 // ---------- 3D dünya ----------
 const W = createWorld($('#world'), { phone });
 const MAP = createCity(W.renderer, { phone });
+const SPL = createSplash(W.renderer);
 const sizeAll = () => { W.resize(); const c = $('#world'); MAP.resize(c.clientWidth, c.clientHeight); };
 sizeAll(); addEventListener('resize', () => { sizeAll(); anchors(); });
 
@@ -96,10 +98,15 @@ function frame(now) {
   if (s.myJump < 0) { const d = W.camera.getWorldDirection(new W.camera.position.constructor()); const rt = new W.camera.position.constructor().crossVectors(d, W.camera.up).normalize(), gm = cur.game || 0; s.myP.copy(cam.position).addScaledVector(d, 7.5).addScaledVector(rt, -2.1 * gm); s.myP.y -= .9 + 2.2 * gm; s.myOn += (cur.my * (1 - gm) - s.myOn) * .08; }
   // şehir mi, 3D körfez mi? suya girerken köpük
   const onCity = cur.m < 1.5 && MAP.ready;
+  // dalış efekti: çarpma sıçraması → merceğe damlalar → dalgalı su çizgisi → kabarcıklar
+  const wy = cam.position.y, fall = cur.m > 1.5 && cur.m < 1.999, m = cur.m;
+  const sI = RM ? 0 : sstep(1.44, 1.46, m) * (1 - sstep(1.5, 1.6, m));
+  const sL = fall && Math.abs(wy) < 2.2 ? .5 - wy * .26 : m < 1.5 && sI > .002 ? sstep(1.45, 1.5, m) * 1.25 - .12 : -1, sK = m < 1.5 ? .88 : 0;
+  const sB = RM ? 0 : fall ? sstep(0, .5, -wy) * (1 - sstep(.9, 2.6, -wy)) : 0;
+  const sD = RM ? 0 : sstep(1.465, 1.5, m) * (m < 1.5 || wy > .2 ? 1 : 0) * (1 - sstep(1.62, 1.75, m));
+  SPL.begin(sI > .002 || sB > .002 || sD > .002 || (sL > -.06 && sL < 1.06));
   if (onCity) MAP.render(cur.m, t, ptr.sx, ptr.sy); else W.render(t);
-  const wy = cam.position.y, fall = cur.m > 1.5 && cur.m < 1.999;
-  const foam = Math.max(fall ? Math.max(0, 1 - Math.abs(wy - .3) / 2.2) * .8 : 0, sstep(1.43, 1.5, cur.m) * (1 - sstep(1.5, 1.56, cur.m)));
-  MAP.clouds(foam, 3, t, 1);
+  SPL.end(t, sI, sL, sB, sD, sK);
   if (cur.m > 1.46 && lastY < 1.46) sound.fx('splash');
   if (cur.m > 1.22 && cur.m < 1.34 && !whooshed) { whooshed = true; sound.fx('whoosh'); } if (cur.m < 1.1 || cur.m > 1.45) whooshed = false;
   lastY = cur.m;
