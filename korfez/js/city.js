@@ -78,7 +78,9 @@ export function createCity(renderer, { phone = false } = {}) {
   let ready = false, meta = null;
   const tl = new THREE.TextureLoader();
   const tex = url => new Promise((res, rej) => tl.load(url, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); res(t); }, undefined, rej));
-  const gunzip = async r => { if (!('DecompressionStream' in window)) throw new Error('gzip yok'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
+  const gunzip = async r => { const b = await r.arrayBuffer(), u = new Uint8Array(b, 0, 2);       // sunucu zaten açtıysa tekrar açma
+    if (u[0] !== 0x1f || u[1] !== 0x8b) return b; if (!('DecompressionStream' in window)) throw new Error('gzip yok');
+    return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
   let prog = 0; const progress = () => prog;
   const loaded = Promise.all([
     fetch('data/kent.json').then(r => r.json()),
