@@ -88,7 +88,7 @@ export function createReal(renderer, { phone = false, token = '' } = {}) {
       tiles.errorTarget = phone ? 14 : 8;
       tiles.lruCache.maxBytesSize = (phone ? 220 : 500) * 1024 * 1024;
       tiles.addEventListener('load-model', ({ scene: s }) => s.traverse(o => { if (o.material) [].concat(o.material).forEach(grade); }));
-      tiles.addEventListener('load-error', e => { console.warn('3d tiles', e.error || e); });
+      tiles.addEventListener('load-error', e => { console.warn('3d tiles', e.error || e); if (!tiles.root) failed = true; });
       tiles.setCamera(camera); tiles.setResolutionFromRenderer(camera, renderer);
       wrap.add(tiles.group);
     } catch (e) { console.warn('3d tiles', e); failed = true; tiles = null; }

@@ -3,6 +3,8 @@ import Lenis from './lenis.mjs';
 import { createWorld } from './world.js';
 import { createCity } from './city.js';
 import { createSplash } from './splash.js';
+import { createReal } from './real.js';
+import { CESIUM_TOKEN } from './config.js';
 import { sound } from './sound.js';
 import { makeGate } from './gate.js';
 
@@ -26,9 +28,23 @@ function win(id) {
 
 // ---------- 3D dünya ----------
 const W = createWorld($('#world'), { phone });
-const MAP = createCity(W.renderer, { phone });
+// açılış: Google'ın gerçek 3D İzmir'i; yüklenemezse açık veriden kurduğumuz şehir (city.js) yedek
+const REAL = CESIUM_TOKEN && !/[?&]yedek/.test(location.search) ? createReal(W.renderer, { phone, token: CESIUM_TOKEN }) : null;
+let MAP = null;
+const useMap = () => { if (!MAP) { MAP = createCity(W.renderer, { phone }); window.__kz && (window.__kz.MAP = MAP); sizeAll(); } return MAP; };
+const realOn = () => REAL && REAL.ok;
 const SPL = createSplash(W.renderer);
-const sizeAll = () => { W.resize(); const c = $('#world'); MAP.resize(c.clientWidth, c.clientHeight); };
+const sizeAll = () => { W.resize(); const c = $('#world'); MAP && MAP.resize(c.clientWidth, c.clientHeight); REAL && REAL.resize(c.clientWidth, c.clientHeight); };
+if (!realOn()) useMap();
+// yedek şehirde açılış Saat Kulesi'nin yakınından başlasın (Belkahve kısmı atlanır)
+const cityM = m => m < 1.35 ? lerp(1.0, 1.4, m / 1.35) : m;
+// Google verisinin zorunlu künyesi (logo + telif), gerçek şehir ekrandayken
+const attr = $('#attr'); let attrT = 0, attrS = '';
+function attribution(show, now) {
+  if (!attr) return; attr.classList.toggle('on', show); if (!show || now - attrT < 1000) return; attrT = now;
+  const h = REAL.tiles.getAttributions().map(a => a.type === 'html' ? a.value : a.type === 'image' ? `<img src="${a.value}" alt="">` : `<span>${String(a.value).replace(/[<>&]/g, '')}</span>`).join(' ');
+  if (h !== attrS) { attrS = h; attr.innerHTML = h; }
+}
 sizeAll(); addEventListener('resize', () => { sizeAll(); anchors(); });
 
 // kamera durakları: her sahnenin kendi ışığı, suyu ve balık rolü
@@ -97,7 +113,9 @@ function frame(now) {
   // senin balığın kameranın önünde yüzer (bırakılana kadar)
   if (s.myJump < 0) { const d = W.camera.getWorldDirection(new W.camera.position.constructor()); const rt = new W.camera.position.constructor().crossVectors(d, W.camera.up).normalize(), gm = cur.game || 0; s.myP.copy(cam.position).addScaledVector(d, 7.5).addScaledVector(rt, -2.1 * gm); s.myP.y -= .9 + 2.2 * gm; s.myOn += (cur.my * (1 - gm) - s.myOn) * .08; }
   // şehir mi, 3D körfez mi? suya girerken köpük
-  const onCity = cur.m < 1.5 && MAP.ready;
+  if (realOn() && !REAL.ready) { REAL.progress(); if (now - t0 > 22000) { REAL.fail(); useMap(); } }
+  const useReal = realOn() && REAL.ready, onCity = cur.m < 1.5 && (useReal || (MAP && MAP.ready));
+  attribution(useReal && cur.m < 1.5, t * 1000);
   // dalış efekti: çarpma sıçraması → merceğe damlalar → dalgalı su çizgisi → kabarcıklar
   const wy = cam.position.y, fall = cur.m > 1.5 && cur.m < 1.999, m = cur.m;
   const sI = RM ? 0 : sstep(1.44, 1.46, m) * (1 - sstep(1.5, 1.6, m));
@@ -105,7 +123,7 @@ function frame(now) {
   const sB = RM ? 0 : fall ? sstep(0, .5, -wy) * (1 - sstep(.9, 2.6, -wy)) : 0;
   const sD = RM ? 0 : sstep(1.465, 1.5, m) * (m < 1.5 || wy > .2 ? 1 : 0) * (1 - sstep(1.62, 1.75, m));
   SPL.begin(sI > .002 || sB > .002 || sD > .002 || (sL > -.06 && sL < 1.06));
-  if (onCity) MAP.render(cur.m, t, ptr.sx, ptr.sy); else W.render(t);
+  if (onCity) { if (useReal) REAL.render(cur.m, t, ptr.sx, ptr.sy); else MAP.render(cityM(cur.m), t, ptr.sx, ptr.sy); } else W.render(t);
   SPL.end(t, sI, sL, sB, sD, sK);
   if (cur.m > 1.46 && lastY < 1.46) sound.fx('splash');
   if (cur.m > 1.22 && cur.m < 1.34 && !whooshed) { whooshed = true; sound.fx('whoosh'); } if (cur.m < 1.1 || cur.m > 1.45) whooshed = false;
@@ -128,7 +146,11 @@ if (!back) {
   const open = () => { intro.classList.add('gone'); document.documentElement.classList.remove('lock'); lenis && lenis.start(); sound.fx('whoosh'); setTimeout(() => intro.remove(), 1200); };
   const g = makeGate($('#inGate'), { ms: 900, onDone: () => setTimeout(open, 250), onProgress: p => intro.style.setProperty('--l', .5 + p * .5) });
   const load = now => {
-    const k = Math.min(clamp((now - t1) / 900), MAP.ready || now - t1 > 15000 ? 1 : MAP.progress() * .97); shown += (k - shown) * .2; if (k >= 1 && shown > .98) shown = 1;
+    // gerçek şehir 20 sn'de açılmazsa yedeğe geç
+    if (realOn() && !REAL.ready && now - t1 > 20000) { REAL.fail(); useMap(); }
+    if (!realOn() && !MAP) useMap();
+    const src = realOn() ? REAL : MAP, lim = realOn() ? 25000 : (MAP.t0 = MAP.t0 || now) - t1 + 15000;
+    const k = Math.min(clamp((now - t1) / 900), src.ready || now - t1 > lim ? 1 : src.progress() * .97); shown += (k - shown) * .2; if (k >= 1 && shown > .98) shown = 1;
     if (!intro.isConnected) return; $('#inPct').textContent = '%' + Math.round(shown * 100); intro.style.setProperty('--l', shown * .5);
     if (shown < 1) return requestAnimationFrame(load);
     intro.classList.add('ready'); document.documentElement.classList.add('city'); const b = $('#inGate'); b.hidden = false; b.focus({ preventScroll: true });
@@ -196,4 +218,4 @@ $('#share').addEventListener('click', async () => {
   const data = { title: "Körfez'in Hikâyesi", text: 'İzmir Körfezi\'nde son balığı kurtar. Kaydır, dal, çöz.', url: location.href.split('?')[0].split('#')[0] };
   try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); $('#share').textContent = 'Bağlantı kopyalandı ✓'; } } catch (e) { }
 });
-window.__kz = { ST, W, MAP, win, cur, snap(m) { const T = target(scrollY); for (const k in T) if (Array.isArray(T[k])) cur[k] = T[k].slice(); else cur[k] = T[k]; if (m != null) cur.m = m; }, reset() { localStorage.removeItem('kz-g3d'); sessionStorage.removeItem('kz-y'); location.reload(); } };
+window.__kz = { ST, W, MAP, REAL, win, cur, snap(m) { const T = target(scrollY); for (const k in T) if (Array.isArray(T[k])) cur[k] = T[k].slice(); else cur[k] = T[k]; if (m != null) cur.m = m; }, reset() { localStorage.removeItem('kz-g3d'); sessionStorage.removeItem('kz-y'); location.reload(); } };

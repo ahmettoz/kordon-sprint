@@ -1,0 +1,3 @@
+// Cesium ion herkese açık anahtarı: sadece Google Photorealistic 3D Tiles (2275207) okur,
+// sadece izmirkorfezi.vercel.app ve deneme adresinden çalışır. Tarayıcıda görünmesi normaldir.
+export const CESIUM_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6ImpzbmVyR0NnNk5XVjgwU3YiLCJqdGkiOiI2YTRhMWNlYy03NmIzLTQ3ZTAtOWFmMC04N2M1YWNmNmYzZGEiLCJpZCI6NTY2OTE1LCJzdWIiOiJBcWx1ZmVsaXgiLCJpc3MiOiJodHRwczovL2FwaS5jZXNpdW0uY29tIiwiYXVkIjoiaXptaXJrb3JmZXppIiwiaWF0IjoxNzk3MDE4NTU3fQ.0D3E0qleu5J2lCJJL7ADS953tUbdjtApbMgz_TeCGxM';

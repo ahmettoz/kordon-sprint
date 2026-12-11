@@ -18,12 +18,12 @@
 <body>
 <div id="intro" role="dialog" aria-label="Giriş">
   <div class="in-top"><p class="in-k">Bir körfezin <em>hikâyesi.</em></p>
-  <p class="in-p">Belkahve · Bornova</p></div>
+  <p class="in-p">Konak · Saat Kulesi</p></div>
   <b id="inPct" class="in-pct" aria-live="polite">%0</b>
   <button hidden id="inGate" class="gate" type="button" aria-label="Basılı tut, İzmir'e uç"><span class="gring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="gbg" cx="50" cy="50" r="46"/><circle class="gfill" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg></span><span class="glab">Basılı tut</span><span class="ghint">İzmir'e uç</span></button>
 </div>
 <script>document.documentElement.classList.add(sessionStorage.getItem('kz-y')?'back':'first')</script>
-<canvas id="world" aria-label="Belkahve'den İzmir'in üstünden uçuş, Saat Kulesi'nin yanından denize dalış, ardından suyun altı ve balıklar"></canvas>
+<canvas id="world" aria-label="Gün batımında Konak Saat Kulesi, kıyıya uçuş ve denize dalış, ardından suyun altı ve balıklar"></canvas>
 
 <header id="top">
   <button id="snd" type="button" aria-pressed="false" aria-label="Sesi aç"><i></i><i></i><i></i><i></i></button>
@@ -34,8 +34,8 @@
 
 <main>
   <section id="s0" class="sc c" data-k="bel">
-    <h2 class="t rv">Atatürk İzmir'e <em>buradan baktı.</em></h2>
-    <a class="src" href="https://www.bornova.bel.tr/ata-ani-evi-dijital.pdf" target="_blank" rel="noopener">9 Eylül 1922 · Belkahve · Bornova Belediyesi</a>
+    <h2 class="t rv">Konak'ta <em>gün batıyor.</em></h2>
+    <a class="src" href="https://en.wikipedia.org/wiki/%C4%B0zmir_Clock_Tower" target="_blank" rel="noopener">Saat Kulesi · 1901 · 25 m</a>
   </section>
 
   <section id="s1" class="sc c" data-k="ucus">
@@ -43,9 +43,7 @@
     <p class="s">İzmir Körfezi'nin gerçek hikâyesi.</p>
   </section>
 
-  <section id="sk" class="sc" data-k="kule">
-    <a class="src kl" href="https://en.wikipedia.org/wiki/%C4%B0zmir_Clock_Tower" target="_blank" rel="noopener">Saat Kulesi · 1901 · 25 m</a>
-  </section>
+  <section id="sk" class="sc" data-k="kule" aria-hidden="true"></section>
 
   <section id="sf" class="sc" data-k="fall" aria-hidden="true"></section>
 
@@ -125,9 +123,10 @@
       <li><a href="https://dokuzeylul.com/gediz-alarm-veriyor-sanayi-ve-tarim-atiklari-izmir-korfezini-zehirliyor" target="_blank" rel="noopener">Dokuz Eylül, 21.03.2026: Gediz alarm veriyor</a></li>
       <li><a href="https://www.evrensel.net/haber/6004281/izmir-korfezi-ve-gediz-nehrindeki-kirlilik-tehlikeli-boyutlara-ulasiyor-alg-patlamasi-riski-yuksek-agir-metaller-kritik-seviyede" target="_blank" rel="noopener">Evrensel, 10.10.2026: Ağır metaller kritik seviyede</a></li>
     </ul>
-  <p>Suyun altı canlandırmadır, gerçek görüntü değildir. İzmir üstündeki uçuş gerçek veriden kuruldu: arazi yükseklikleri AWS Terrain Tiles, arazi örtüsü ESA WorldCover 2021 (CC BY 4.0), binaların yerleri ve biçimleri OpenStreetMap katkıcıları / Overture Maps (ODbL). Bina yükseklikleri ve renkleri çoğunlukla tahminîdir; Saat Kulesi, Konak Camii ve Belkahve'deki heykel elle yapılmış temsilî modellerdir. Sayılar ve tarihler yukarıdaki kaynaklardan.</p>
+  <p>Açılıştaki İzmir, Google'ın fotoğraflardan üretilmiş gerçek 3D şehir verisidir (Google Photorealistic 3D Tiles, Cesium ion üzerinden); gün batımı rengi, pus ve deniz yüzeyi sonradan eklenmiş efekttir. Suyun altı canlandırmadır, gerçek görüntü değildir. Bu veri yüklenemezse yedek olarak açık veriden kurulmuş bir şehir görünür: arazi AWS Terrain Tiles, arazi örtüsü ESA WorldCover 2021 (CC BY 4.0), binalar OpenStreetMap katkıcıları / Overture Maps (ODbL); oradaki Saat Kulesi ve Konak Camii temsilî modellerdir. Sayılar ve tarihler yukarıdaki kaynaklardan.</p>
 </footer>
 
+<div id="attr" aria-label="Harita verisi künyesi"></div>
 <a id="cta" href="#g1"><span id="ctaT">Körfezi temizle</span><i aria-hidden="true">↓</i></a>
 <script type="module" src="js/main.js"></script>
 </body>
