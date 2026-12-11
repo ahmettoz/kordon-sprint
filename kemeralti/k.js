@@ -532,7 +532,7 @@ const composer = new EffectComposer(renderer, rt); composer.renderTarget2.depthT
 composer.addPass(new RenderPass(scene, camera));
 let AO = null, BLOOM = null;
 if (GFX.real) {
-  if (GFX.high) { AO = new GTAOPass(scene, camera, 256, 256); AO.blendIntensity = .8; AO.updateGtaoMaterial({ radius: 1.4, distanceExponent: 1.6, thickness: 1.4, scale: 1.2, samples: 12 }); AO.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 }); composer.addPass(AO); }
+  if (!GFX.low) { AO = new GTAOPass(scene, camera, 256, 256); AO.blendIntensity = GFX.high ? .9 : .75; AO.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.6, thickness: 1.4, scale: 1.25, samples: GFX.high ? 16 : 8 }); AO.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 }); composer.addPass(AO); }
   if (!GFX.low) { BLOOM = new UnrealBloomPass(new THREE.Vector2(256, 256), .18, .45, 1.05); composer.addPass(BLOOM); }
   composer.addPass(new OutputPass()); INK = new GradePass(); composer.addPass(INK);
 } else { INK = new InkPass(); composer.addPass(INK); composer.addPass(new OutputPass()); }
