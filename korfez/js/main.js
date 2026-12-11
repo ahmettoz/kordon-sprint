@@ -1,4 +1,4 @@
-import { createSunset } from './sunset.js';
+import { createScrub } from './scrub.js';
 import Lenis from './lenis.mjs';
 import { initTimeline } from './timeline.js';
 import { blurNum } from './motion.js';
@@ -26,48 +26,27 @@ const lenis = RM ? null : new Lenis({ autoRaf: false, lerp: .09, wheelMultiplier
 const tmFrame = initTimeline(document.getElementById('sorun'), RM);
 const tickers = [t => lenis && lenis.raf(t), t => tmFrame(t)];
 
-// ---------- gün batımı: kaydırdıkça güneş iner ----------
-const cv = $('#sky'); const sun = createSunset(cv, 'img/kordon.webp', 'img/kordon-mask.png'); window.__sun = sun;
-let shownPct = 0;
-function hud(now) { // sayaç bulanıklaşarak döner
+// ---------- gün batımı videosu: kaydırdıkça oynar ----------
+const cv = $('#sky'); const sun = createScrub(cv); window.__sun = sun;
+let shownPct = 0, pS = 0;
+function hud() { // sayaç bulanıklaşarak döner
   shownPct += ((ST.pct || 0) - shownPct) * (RM ? 1 : .08);
   blurNum($('#mpct'), shownPct, x => '%' + Math.round(x));
 }
-if (sun) {
-  sun.resize(); addEventListener('resize', () => sun.resize());
-  let fr = 0, t0 = performance.now(), slowChecked = false;
-  function frame(now) {
-    tickers.forEach(f => f(now)); hud(now);
-    if (!slowChecked) { fr++; if (now - t0 > 2500) { slowChecked = true; const fps = fr / ((now - t0) / 1000); if (fps < 40) { sun.S.scale = fps < 25 ? .55 : .75; sun.resize(); } } }
-    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    const pT = Math.min(1, scrollY / (max - innerHeight * .4));
-    sun.S.t += (pT - sun.S.t) * (RM ? 1 : .07);
-    sun.S.zoom = 1 + .07 * sun.S.t;
-    sun.S.fx = innerWidth < 700 ? .6 : .5;
-    let cleanTarget = doneCount() / 3;
-    sun.S.clean += (cleanTarget - sun.S.clean) * .02;
-    sun.draw(now / 1000);
-    requestAnimationFrame(frame);
-  }
+sun.resize(); addEventListener('resize', () => sun.resize());
+function frame(now) {
+  tickers.forEach(f => f(now)); hud();
+  const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  const p = Math.min(1, scrollY / (max - innerHeight * .4));
+  pS += (p - pS) * (RM ? 1 : .1);
+  sun.S.f = pS * (sun.n - 1);
+  sun.S.zoom = 1 + .05 * pS;
+  sun.S.fx = innerWidth < 700 ? .6 : .5;
+  sun.draw();
   requestAnimationFrame(frame);
-
-  // ---------- hero: denizi sil ----------
-  const hero = $('#hero'); let wiping = false, painted = 0, last = null;
-  const doPaint = (e, r = 1) => { if (sun.paint(e.clientX, e.clientY, r)) { painted++; if (painted === 3) $('#tapHint').classList.add('gone'); if (painted % 6 === 0) { ST.wipe = Math.min(1, sun.wiped() * 2.2); meter(); } } };
-  hero.addEventListener('pointerdown', e => { if (e.target.closest('a,button')) return; wiping = true; last = [e.clientX, e.clientY]; doPaint(e, 1.4); });
-  hero.addEventListener('pointermove', e => {
-    if (e.pointerType === 'mouse' && !wiping) { if (e.buttons === 0) doPaint(e, .6); return; }
-    if (!wiping) return;
-    const dx = e.clientX - last[0], dy = e.clientY - last[1], n = Math.min(8, Math.ceil(Math.hypot(dx, dy) / 18));
-    for (let i = 1; i <= n; i++) doPaint({ clientX: last[0] + dx * i / n, clientY: last[1] + dy * i / n });
-    last = [e.clientX, e.clientY];
-  });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => hero.addEventListener(ev, () => { wiping = false; }));
-} else {
-  document.body.classList.add('nogl');
-  const loop = now => { tickers.forEach(f => f(now)); hud(now); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 }
-$('#tapHint').innerHTML = '<span class="dot"></span>' + (touch ? 'Denize dokun, kiri sil' : 'Fareyi denizde gezdir');
+requestAnimationFrame(frame);
+$('#tapHint').innerHTML = '<span class="dot"></span>Kaydır, güneş batsın';
 meter();
 
 // ---------- bölümler ----------
