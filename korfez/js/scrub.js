@@ -3,15 +3,15 @@
 export function createScrub(cv, { n = 120, src = i => `img/gb/${String(i + 1).padStart(3, '0')}.webp` } = {}) {
   const ctx = cv.getContext('2d', { alpha: false });
   const F = new Array(n).fill(null);
-  const S = { f: 0, fx: .58, zoom: 1, ready: false };
+  const S = { f: 0, fx: .58, zoom: 1, ready: false, loaded: 0 };
   // yükleme sırası: 0, sonra 16'lık, 8'lik, 4'lük, 2'lik, 1'lik adımlar
   const order = []; const seen = new Set();
   for (const st of [n, 16, 8, 4, 2, 1]) for (let i = 0; i < n; i += st) if (!seen.has(i)) { seen.add(i); order.push(i); }
   if (!seen.has(n - 1)) order.push(n - 1);
   let q = 0, inflight = 0;
   const pump = () => { while (inflight < 6 && q < order.length) { const i = order[q++]; inflight++; const im = new Image(); im.decoding = 'async';
-    im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { F[i] = im; inflight--; if (i === 0) S.ready = true; pump(); }); };
-    im.onerror = () => { inflight--; pump(); }; im.src = src(i); } };
+    im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { F[i] = im; S.loaded++; inflight--; if (i === 0) S.ready = true; pump(); }); };
+    im.onerror = () => { S.loaded++; inflight--; pump(); }; im.src = src(i); } };
   pump();
   const near = (i, dir) => { for (let k = 0; k < n; k++) { const j = i + dir * k; if (j >= 0 && j < n && F[j]) return j; } return -1; };
   function resize() { const d = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(cv.clientWidth * d); cv.height = Math.round(cv.clientHeight * d); }
