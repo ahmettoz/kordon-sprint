@@ -1,10 +1,8 @@
 // Körfez'in Hikâyesi: tek 3D dünya, kaydırma kamerayı sahneden sahneye taşır.
 import Lenis from './lenis.mjs';
 import { createWorld } from './world.js';
-import { createCity } from './city.js';
 import { createSplash } from './splash.js';
-import { createReal } from './real.js';
-import { CESIUM_TOKEN } from './config.js';
+import { createFilm } from './film.js';
 import { sound } from './sound.js';
 import { makeGate } from './gate.js';
 
@@ -28,23 +26,24 @@ function win(id) {
 
 // ---------- 3D dünya ----------
 const W = createWorld($('#world'), { phone });
-// açılış: Google'ın gerçek 3D İzmir'i; yüklenemezse açık veriden kurduğumuz şehir (city.js) yedek
-const REAL = CESIUM_TOKEN && !/[?&]yedek/.test(location.search) ? createReal(W.renderer, { phone, token: CESIUM_TOKEN }) : null;
-let MAP = null;
-const useMap = () => { if (!MAP) { MAP = createCity(W.renderer, { phone }); window.__kz && (window.__kz.MAP = MAP); sizeAll(); } return MAP; };
-const realOn = () => REAL && REAL.ok;
+// açılış: Saat Kulesi'nden denize dalan drone filmi (yapay zekâ ile üretilmiş, temsilî)
+const FILM = createFilm(W.renderer, { phone });
 const SPL = createSplash(W.renderer);
-const sizeAll = () => { W.resize(); const c = $('#world'); MAP && MAP.resize(c.clientWidth, c.clientHeight); REAL && REAL.resize(c.clientWidth, c.clientHeight); };
-if (!realOn()) useMap();
-// yedek şehirde açılış Saat Kulesi'nin yakınından başlasın (Belkahve kısmı atlanır)
-const cityM = m => m < 1.35 ? lerp(1.0, 1.4, m / 1.35) : m;
-// Google verisinin zorunlu künyesi (logo + telif), gerçek şehir ekrandayken
-const attr = $('#attr'); let attrT = 0, attrS = '';
-function attribution(show, now) {
-  if (!attr) return; attr.classList.toggle('on', show); if (!show || now - attrT < 1000) return; attrT = now;
-  const h = REAL.tiles.getAttributions().map(a => a.type === 'html' ? a.value : a.type === 'image' ? `<img src="${a.value}" alt="">` : `<span>${String(a.value).replace(/[<>&]/g, '')}</span>`).join(' ');
-  if (h !== attrS) { attrS = h; attr.innerHTML = h; }
+const sizeAll = () => { W.resize(); const c = $('#world'); FILM.resize(c.clientWidth, c.clientHeight); };
+const FM = 1.46;   // film bu m değerinde suya değer
+// m'den kaydırma konumuna (target() tek yönlü artar → ikiye bölerek ara)
+function yOfM(m) { let a = 0, b = A[A.length - 1].y; for (let i = 0; i < 30; i++) { const c = (a + b) / 2; if (target(c).m < m) a = c; else b = c; } return (a + b) / 2; }
+// film durumu: 'top' en üstte bekliyor · 'auto' kendi oynuyor, sayfa onu izliyor · 'free' kullanıcı kaydırıyor (film kaydırmaya bağlı)
+const fs = { st: RM ? 'free' : 'top', t: 0, y0: 0 };
+function startFilm() {
+  if (fs.st !== 'top' || !FILM.ready || document.documentElement.classList.contains('lock')) return false;
+  fs.st = 'auto'; fs.t = -1; lenis && lenis.stop(); FILM.seek(0); FILM.play(); sound.fx('whoosh'); return true;
 }
+const kick = e => { if (fs.st === 'top' && scrollY < 40 && (e.type !== 'keydown' || /Arrow(Down|Right)|PageDown| |Space/.test(e.key || e.code))) { if (startFilm()) e.cancelable && e.preventDefault(); } };
+addEventListener('wheel', e => { if (e.deltaY > 0) kick(e); }, { passive: false });
+let ty0 = 0; addEventListener('touchstart', e => { ty0 = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchmove', e => { if (ty0 - e.touches[0].clientY > 12) kick(e); }, { passive: false });
+addEventListener('keydown', kick);
 sizeAll(); addEventListener('resize', () => { sizeAll(); anchors(); });
 
 // kamera durakları: her sahnenin kendi ışığı, suyu ve balık rolü
@@ -97,6 +96,25 @@ function frame(now) {
   lenis && lenis.raf(now);
   const t = (now - t0) / 1000, T = target(scrollY), k = RM ? 1 : .06;
   if (window.__kz && window.__kz.hold != null) T.m = window.__kz.hold;
+  // film kendi oynarken sayfayı onunla birlikte aşağı taşı; bitince suyun altına in
+  let mF = -1;
+  if (fs.st === 'auto') {
+    const d = FILM.dur || 8, v = FILM.video;
+    if (!v.ended && v.currentTime < d - .04) mF = FM * clamp(v.currentTime / d);
+    else {
+      // son karede çarpma sıçraması, sonra doğrudan su yüzeyinin hemen altına geç (yukarıdaki dalışı tekrarlama)
+      if (fs.t < 0) fs.t = now; const e = (now - fs.t) / 1000;
+      mF = e < .32 ? lerp(FM, 1.5, e / .32) : lerp(1.72, 2.02, sstep(0, 1, (e - .32) / 1.5));
+      if (e >= .32 && !fs.snap) { fs.snap = 1; const S = target(yOfM(1.72)); for (const key of ['p', 'l', 'c']) cur[key] = S[key].slice(); for (const key of ['tod', 'sick', 'red', 'n', 'my', 'game']) cur[key] = S[key]; }
+      if (mF > 2) { fs.st = 'free'; fs.snap = 0; lenis && lenis.start(); }
+    }
+    const y = yOfM(Math.min(mF, 1.999)); lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y);
+    T.m = mF; cur.m = mF;
+  } else if (fs.st === 'top' && scrollY > 40) fs.st = 'free';
+  else if (fs.st === 'free') {
+    if (scrollY < 4 && !RM) { fs.st = 'top'; FILM.pause(); FILM.seek(0); }
+    else if (T.m < FM) { FILM.pause(); FILM.seek(FILM.dur * clamp(T.m / FM)); }
+  }
   for (const key of ['p', 'l', 'c']) for (let j = 0; j < 3; j++) cur[key][j] += (T[key][j] - cur[key][j]) * k;
   for (const key of ['m', 'tod', 'sick', 'red', 'n', 'my', 'game']) cur[key] = (cur[key] ?? 0) + (T[key] - (cur[key] ?? 0)) * k;
   ptr.sx += (ptr.x - ptr.sx) * .05; ptr.sy += (ptr.y - ptr.sy) * .05;
@@ -113,9 +131,8 @@ function frame(now) {
   // senin balığın kameranın önünde yüzer (bırakılana kadar)
   if (s.myJump < 0) { const d = W.camera.getWorldDirection(new W.camera.position.constructor()); const rt = new W.camera.position.constructor().crossVectors(d, W.camera.up).normalize(), gm = cur.game || 0; s.myP.copy(cam.position).addScaledVector(d, 7.5).addScaledVector(rt, -2.1 * gm); s.myP.y -= .9 + 2.2 * gm; s.myOn += (cur.my * (1 - gm) - s.myOn) * .08; }
   // şehir mi, 3D körfez mi? suya girerken köpük
-  if (realOn() && !REAL.ready) { REAL.progress(); if (now - t0 > 22000) { REAL.fail(); useMap(); } }
-  const useReal = realOn() && REAL.ready, onCity = cur.m < 1.5 && (useReal || (MAP && MAP.ready));
-  attribution(useReal && cur.m < 1.5, t * 1000);
+  const onFilm = cur.m < 1.5;
+  $('#attr').classList.toggle('on', onFilm && !document.documentElement.classList.contains('lock'));
   // dalış efekti: çarpma sıçraması → merceğe damlalar → dalgalı su çizgisi → kabarcıklar
   const wy = cam.position.y, fall = cur.m > 1.5 && cur.m < 1.999, m = cur.m;
   const sI = RM ? 0 : sstep(1.44, 1.46, m) * (1 - sstep(1.5, 1.6, m));
@@ -123,10 +140,9 @@ function frame(now) {
   const sB = RM ? 0 : fall ? sstep(0, .5, -wy) * (1 - sstep(.9, 2.6, -wy)) : 0;
   const sD = RM ? 0 : sstep(1.465, 1.5, m) * (m < 1.5 || wy > .2 ? 1 : 0) * (1 - sstep(1.62, 1.75, m));
   SPL.begin(sI > .002 || sB > .002 || sD > .002 || (sL > -.06 && sL < 1.06));
-  if (onCity) { if (useReal) REAL.render(cur.m, t, ptr.sx, ptr.sy); else MAP.render(cityM(cur.m), t, ptr.sx, ptr.sy); } else W.render(t);
+  if (onFilm) FILM.render(ptr.sx, ptr.sy); else W.render(t);
   SPL.end(t, sI, sL, sB, sD, sK);
   if (cur.m > 1.46 && lastY < 1.46) sound.fx('splash');
-  if (cur.m > 1.22 && cur.m < 1.34 && !whooshed) { whooshed = true; sound.fx('whoosh'); } if (cur.m < 1.1 || cur.m > 1.45) whooshed = false;
   lastY = cur.m;
   // üst çubuk: ilerleme + temizlik
   const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
@@ -146,11 +162,8 @@ if (!back) {
   const open = () => { intro.classList.add('gone'); document.documentElement.classList.remove('lock'); lenis && lenis.start(); sound.fx('whoosh'); setTimeout(() => intro.remove(), 1200); };
   const g = makeGate($('#inGate'), { ms: 900, onDone: () => setTimeout(open, 250), onProgress: p => intro.style.setProperty('--l', .5 + p * .5) });
   const load = now => {
-    // gerçek şehir 20 sn'de açılmazsa yedeğe geç
-    if (realOn() && !REAL.ready && now - t1 > 20000) { REAL.fail(); useMap(); }
-    if (!realOn() && !MAP) useMap();
-    const src = realOn() ? REAL : MAP, lim = realOn() ? 25000 : (MAP.t0 = MAP.t0 || now) - t1 + 15000;
-    const k = Math.min(clamp((now - t1) / 900), src.ready || now - t1 > lim ? 1 : src.progress() * .97); shown += (k - shown) * .2; if (k >= 1 && shown > .98) shown = 1;
+    const vb = FILM.video.buffered, vp = FILM.dur && vb.length ? vb.end(vb.length - 1) / FILM.dur : 0;
+    const k = Math.min(clamp((now - t1) / 900), (FILM.ready && vp > .98) || !FILM.ok || now - t1 > 12000 ? 1 : vp * .97); shown += (k - shown) * .2; if (k >= 1 && shown > .98) shown = 1;
     if (!intro.isConnected) return; $('#inPct').textContent = '%' + Math.round(shown * 100); intro.style.setProperty('--l', shown * .5);
     if (shown < 1) return requestAnimationFrame(load);
     intro.classList.add('ready'); document.documentElement.classList.add('city'); const b = $('#inGate'); b.hidden = false; b.focus({ preventScroll: true });
@@ -218,4 +231,4 @@ $('#share').addEventListener('click', async () => {
   const data = { title: "Körfez'in Hikâyesi", text: 'İzmir Körfezi\'nde son balığı kurtar. Kaydır, dal, çöz.', url: location.href.split('?')[0].split('#')[0] };
   try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); $('#share').textContent = 'Bağlantı kopyalandı ✓'; } } catch (e) { }
 });
-window.__kz = { ST, W, MAP, REAL, win, cur, snap(m) { const T = target(scrollY); for (const k in T) if (Array.isArray(T[k])) cur[k] = T[k].slice(); else cur[k] = T[k]; if (m != null) cur.m = m; }, reset() { localStorage.removeItem('kz-g3d'); sessionStorage.removeItem('kz-y'); location.reload(); } };
+window.__kz = { ST, W, FILM, fs, target, win, cur, snap(m) { const T = target(scrollY); for (const k in T) if (Array.isArray(T[k])) cur[k] = T[k].slice(); else cur[k] = T[k]; if (m != null) cur.m = m; }, reset() { localStorage.removeItem('kz-g3d'); sessionStorage.removeItem('kz-y'); location.reload(); } };
