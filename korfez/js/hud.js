@@ -29,7 +29,7 @@ export function createHud() {
     for (const s of secs) { const r = s.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) { hit = s; break; } }
     const v = hit && hit.dataset.hud || '';
     if (v === cur) return;
-    cur = v;
+    cur = v; hud.dataset.s = hit ? hit.id : '';
     if (!v) { hud.classList.remove('on'); return; }
     const [l1, l2 = ''] = v.split('|');
     hud.classList.remove('on'); void hud.offsetWidth; hud.classList.add('on');

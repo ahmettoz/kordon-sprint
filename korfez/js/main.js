@@ -121,9 +121,10 @@ function frame(now) {
   const sL = fall && Math.abs(wy) < 2.2 ? .5 - wy * .26 : m < 1.5 && sI > .002 ? sstep(1.45, 1.5, m) * 1.25 - .12 : -1, sK = m < 1.5 ? .88 : 0;
   const sB = RM ? 0 : fall ? sstep(0, .5, -wy) * (1 - sstep(.9, 2.6, -wy)) : 0;
   const sD = RM ? 0 : sstep(1.465, 1.5, m) * (m < 1.5 || wy > .2 ? 1 : 0) * (1 - sstep(1.62, 1.75, m));
-  SPL.begin(sI > .002 || sB > .002 || sD > .002 || (sL > -.06 && sL < 1.06));
+  const sA = !onFilm && wy < 0 ? sstep(1.5, 1.75, m) * (1 - .6 * (cur.game || 0)) : 0;   // igloo gibi: su altı merceği
+  SPL.begin(sA > .002 || sI > .002 || sB > .002 || sD > .002 || (sL > -.06 && sL < 1.06));
   if (onFilm) FILM.render(ptr.sx, ptr.sy); else W.render(t);
-  SPL.end(t, sI, sL, sB, sD, sK);
+  SPL.end(t, sI, sL, sB, sD, sK, sA);
   if (cur.m > 1.46 && lastY < 1.46) sound.fx('splash');
   lastY = cur.m;
   // yazılar üst çubuğa girmeden ve bir sonraki başlıkla çakışmadan söner
