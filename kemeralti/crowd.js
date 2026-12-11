@@ -5,7 +5,15 @@ const HK = GFX.real ? .76 : 1; // gerçekçi oran: kafa küçük
 import { walkable, scene, H, STREETS, TOWER, tm, rnd, lerp, isTouch, TICKS, inflate, INK_M, CTRL } from './k.js';
 import { crowdKit } from './people.js';
 import { CLOCK } from './tod.js';
-import { newAnim, newPose, stepPose, react } from './anim.js';
+import { newAnim, newPose, stepPose, react, applyRig } from './anim.js';
+import { person } from './people.js';
+import { PSX_OK } from './psx.js';
+// gerçekçi stil: kalabalıktaki her kişi dokulu insan modeli (vekil iskelet + aktarım); instanced çizgi gövde gizlenir
+const REALC = GFX.real && PSX_OK;
+function realPose(i, p, A, x, y, z, h, tumble) {
+  if (!p.rr) { p.rr = person({ name: '', seed: i, build: (i * 7) % 5 < 2 ? 'slim' : 'avg', hair: (i % 9) === 4 ? 0xbdbdbd : 0x2a2420 }, { q: .3 }); p.rr.G.rotation.order = 'YXZ'; scene.add(p.rr.G); }
+  const G = p.rr.G; G.visible = true; G.position.set(x, y, z); G.rotation.set(tumble, h, 0); G.scale.setScalar(p.s || 1); applyRig(p.rr, A);
+}
 export const CLUBS = []; // clubs.js doldurur: {x, dz, sz, x0, x1}
 const hourNow = () => ((CLOCK.h % 24) + 24) % 24;
 const isNight = () => { const h = hourNow(); return h >= 20.5 || h < 4; };
@@ -146,6 +154,7 @@ function koTick(p, dt) { const k = p.ko; k.t += dt;
 const HIP = .72, NECK = 1.36, BASE = new THREE.Matrix4(), UPM = new THREE.Matrix4(), HM = new THREE.Matrix4(), AL = new THREE.Matrix4(), AR = new THREE.Matrix4(), TH = new THREE.Matrix4().makeTranslation(0, -HIP, 0);
 function put(mesh, i, par, px, py, pz, rx, ry, rz, ord, sx = 1, sy = 1, sz = 1, out = M) { E.set(rx, ry, rz, ord); Q.setFromEuler(E); M2.compose(V.set(px, py, pz), Q, S1.set(sx, sy, sz)); out.multiplyMatrices(par, M2); if (mesh) mesh.setMatrixAt(i, out); return out; }
 function instPose(i, p, A, x, y, z, h, tumble = 0) {
+  if (REALC) { hide(i, true); realPose(i, p, A, x, y, z, h, tumble); return; }
   const s = p.s; E.set(tumble, h, 0, 'YXZ'); Q.setFromEuler(E); BASE.compose(V.set(x, y + A.y * s, z), Q, S1.set(s, s, s));
   const sq = A.sq, w = 1 / Math.sqrt(Math.max(.6, sq)); put(null, i, BASE, A.x, HIP, 0, A.rx, A.ry, A.rz, 'YXZ', w, sq, w, UPM); UPM.multiply(TH);
   put(torso, i, UPM, 0, 1.0, 0, 0, 0, 0, 'XYZ');
@@ -160,7 +169,7 @@ function instPose(i, p, A, x, y, z, h, tumble = 0) {
   if (p.hasBag && !p.seat) bag.setMatrixAt(i, AR); else { M.makeScale(0, 0, 0); bag.setMatrixAt(i, M); }
 }
 const FORE = [fore, foreR]; // ön kol + el (dirsek bükümü)
-function hide(i) { M.makeScale(0, 0, 0); for (const m of [torso, head, hair, eyeL, eyeR, leg, legR, arm, armR, bag]) m.setMatrixAt(i, M); if (FORE) { FORE[0].setMatrixAt(i, M); FORE[1].setMatrixAt(i, M); } }
+function hide(i, keep) { if (REALC && !keep && P[i] && P[i].rr) P[i].rr.G.visible = false; M.makeScale(0, 0, 0); for (const m of [torso, head, hair, eyeL, eyeR, leg, legR, arm, armR, bag]) m.setMatrixAt(i, M); if (FORE) { FORE[0].setMatrixAt(i, M); FORE[1].setMatrixAt(i, M); } }
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const IN = { v: 0, turn: 0, run: 0, talk: false, listen: false, lookYaw: null, still: false, mode: 'walk' };
 // hareketten hız/dönüş çıkar, pozu üret, uygula
