@@ -18,25 +18,32 @@
 <body>
 <div id="intro" role="dialog" aria-label="Giriş">
   <div class="in-sun" aria-hidden="true"></div>
-  <p class="in-t">Kordon<br><em>18:45</em></p>
+  <p class="in-t">İzmir<br><em>18:45</em></p>
   <b id="inPct" class="in-pct" aria-live="polite">%0</b>
-  <button hidden id="inGate" class="gate" type="button" aria-label="Basılı tut, Kordon'a otur"><span class="gring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="gbg" cx="50" cy="50" r="46"/><circle class="gfill" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg></span><span class="glab">Basılı tut</span><span class="ghint">Kordon'a otur</span></button>
+  <button hidden id="inGate" class="gate" type="button" aria-label="Basılı tut, yola çık"><span class="gring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="gbg" cx="50" cy="50" r="46"/><circle class="gfill" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg></span><span class="glab">Basılı tut</span><span class="ghint">Yola çık</span></button>
 </div>
 <script>document.documentElement.classList.add(sessionStorage.getItem('kz-y')?'back':'first')</script>
-<canvas id="world" aria-label="İzmir Körfezi'nin 3D canlandırması: Kordon'dan gün batımı, suyun altı ve balıklar"></canvas>
+<canvas id="world" aria-label="Türkiye haritasından İzmir Körfezi'ne iniş, ardından suyun altı ve balıklar"></canvas>
+<div id="pin" aria-hidden="true"><i></i><b>İzmir</b></div>
 
 <header id="top">
   <button id="snd" type="button" aria-pressed="false" aria-label="Sesi aç"><i></i><i></i><i></i><i></i></button>
-  <a class="brand" href="#s1">Körfez'in <em>Hikâyesi</em></a>
+  <a class="brand" href="#s0">Körfez'in <em>Hikâyesi</em></a>
   <i class="tline" aria-hidden="true"><i id="prog"></i></i>
   <div class="meter" role="status"><i aria-hidden="true"></i><span>Temiz</span><b id="mpct">%0</b></div>
 </header>
 
 <main>
+  <section id="s0" class="sc c" data-k="tr">
+    <h2 class="t rv">Türkiye'nin batısında <em>bir körfez.</em></h2>
+  </section>
+
   <section id="s1" class="sc c" data-k="kordon">
     <h1 class="t rv">Kordon'un denizi <em>geri gelsin.</em></h1>
     <p class="s">İzmir Körfezi'nin gerçek hikâyesi.</p>
   </section>
+
+  <section id="sf" class="sc" data-k="fall" aria-hidden="true"></section>
 
   <section id="s2" class="sc" data-k="dive">
     <h2 class="t rv">Bir noktada <span class="n">1.486</span> canlı vardı.</h2>
@@ -113,7 +120,7 @@
       <li><a href="https://dokuzeylul.com/gediz-alarm-veriyor-sanayi-ve-tarim-atiklari-izmir-korfezini-zehirliyor" target="_blank" rel="noopener">Dokuz Eylül, 21.03.2026: Gediz alarm veriyor</a></li>
       <li><a href="https://www.evrensel.net/haber/6004281/izmir-korfezi-ve-gediz-nehrindeki-kirlilik-tehlikeli-boyutlara-ulasiyor-alg-patlamasi-riski-yuksek-agir-metaller-kritik-seviyede" target="_blank" rel="noopener">Evrensel, 10.10.2026: Ağır metaller kritik seviyede</a></li>
     </ul>
-  <p>3D körfez temsilîdir: Kordon, Karşıyaka tepeleri ve deniz dibi canlandırmadır, gerçek görüntü değildir. Sayılar ve tarihler yukarıdaki kaynaklardan.</p>
+  <p>3D körfez temsilîdir: Kordon, Karşıyaka tepeleri ve deniz dibi canlandırmadır, gerçek görüntü değildir. Haritadaki kıyılar ve şehir alanları Natural Earth (kamu malı) verisinden; haritanın renkleri ve dokusu çizimdir. Sayılar ve tarihler yukarıdaki kaynaklardan.</p>
 </footer>
 
 <a id="cta" href="#g1"><span id="ctaT">Körfezi temizle</span><i aria-hidden="true">↓</i></a>

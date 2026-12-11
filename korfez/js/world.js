@@ -173,7 +173,7 @@ export function createWorld(canvas, { phone = false } = {}) {
     fragmentShader: `uniform vec3 uTop,uHor,uSunCol,uSunDir,uBody,uFogCol; uniform float uTime,uNight,uFogDen,uUnder; varying vec3 vW;
       float W(vec2 p){ float t=uTime; return sin(p.x*.09+t*.9)*.5+sin(p.y*.13-t*1.1)*.4+sin((p.x+p.y)*.27+t*1.7)*.22+sin((p.x-p.y*1.3)*.53-t*2.4)*.12+sin((p.x*1.7+p.y)*1.1+t*3.1)*.06+sin((p.x*.8-p.y*2.1)*1.9-t*3.7)*.035+sin((p.x*2.3+p.y*.7)*2.7+t*4.3)*.02; }
       void main(){ vec3 cp=cameraPosition; float d=length(vW-cp); float k=.42/(1.+d*.01);
-        float e=.18; float w0=W(vW.xz); vec3 n=normalize(vec3(-(W(vW.xz+vec2(e,0.))-w0)/e*k,1.,-(W(vW.xz+vec2(0.,e))-w0)/e*k));
+        float e=.18; float w0=W(vW.xz); vec2 g=vec2(W(vW.xz+vec2(e,0.))-w0,W(vW.xz+vec2(0.,e))-w0)/e; vec3 n=normalize(vec3(-g.x*k,1.,-g.y*k));
         vec3 v=normalize(cp-vW); vec3 col;
         if(gl_FrontFacing){
           vec3 r=reflect(-v,n); r.y=abs(r.y);
@@ -185,6 +185,13 @@ export function createWorld(canvas, { phone = false } = {}) {
           // gece kıyı ışıklarının sudaki uzun yansıması
           float strk=smoothstep(.985,1.,sin(vW.x*1.7+n.x*6.))*smoothstep(.08,0.,r.y)*smoothstep(-500.,-800.,vW.z);
           col+=vec3(1.,.75,.45)*strk*uNight*.5;
+          // tepeden bakınca dalga dokusu, gökyüzü yansıması ve rıhtım dibinde köpük
+          float top=smoothstep(.35,.95,v.y);
+          vec2 q=vW.xz*.035+vec2(uTime*.01,0.); float sl=fract(sin(dot(floor(q),vec2(127.1,311.7)))*43758.5); vec2 fq=fract(q); fq=fq*fq*(3.-2.*fq);
+          float nA=mix(mix(sl,fract(sin(dot(floor(q)+vec2(1,0),vec2(127.1,311.7)))*43758.5),fq.x),mix(fract(sin(dot(floor(q)+vec2(0,1),vec2(127.1,311.7)))*43758.5),fract(sin(dot(floor(q)+vec2(1,1),vec2(127.1,311.7)))*43758.5),fq.x),fq.y);
+          col*=1.+(dot(g,vec2(.7,.45))*.22+(nA-.5)*.35)*top; col=mix(col,mix(uTop,uHor,.5)*.9,top*.18);
+          float fo=smoothstep(14.,18.8,vW.z)*step(vW.z,19.6)*(.55+.45*sin(vW.x*.8+uTime*2.1+sin(vW.x*.13)*4.));
+          col=mix(col,vec3(.86,.92,.9),fo*.75);
           col=mix(col,uHor,smoothstep(250.,1400.,d));
         } else {
           // alttan: parlak dalgalı tavan, Snell penceresi

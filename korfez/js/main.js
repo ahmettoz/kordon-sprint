@@ -1,6 +1,7 @@
 // Körfez'in Hikâyesi: tek 3D dünya, kaydırma kamerayı sahneden sahneye taşır.
 import Lenis from './lenis.mjs';
 import { createWorld } from './world.js';
+import { createMap } from './map.js';
 import { sound } from './sound.js';
 import { makeGate } from './gate.js';
 
@@ -24,12 +25,17 @@ function win(id) {
 
 // ---------- 3D dünya ----------
 const W = createWorld($('#world'), { phone });
-W.resize(); addEventListener('resize', () => { W.resize(); anchors(); });
+const MAP = createMap(W.renderer, { phone });
+const sizeAll = () => { W.resize(); const c = $('#world'); MAP.resize(c.clientWidth, c.clientHeight); };
+sizeAll(); addEventListener('resize', () => { sizeAll(); anchors(); });
 
 // kamera durakları: her sahnenin kendi ışığı, suyu ve balık rolü
 const K = {
-  kordon: { p: [0, 7, 34], l: [-40, 16, -400], tod: 0, sick: .15, red: 0, n: 0, c: [0, -9, -30], my: 0 },
-  dive:   { p: [0, -4, -6], l: [2, -7.5, -36], tod: .12, sick: .1, red: 0, n: 90, c: [2, -8, -32], my: 0 },
+  // m: 0 Türkiye · 1 İzmir tepeden · 2 suyun içi (1→2 arası bulutlardan geçip denize düşüş)
+  tr:     { m: 0, p: [-20, 170, 6], l: [-20, 0, -90], tod: 0, sick: .15, red: 0, n: 0, c: [0, -9, -30], my: 0 },
+  kordon: { m: 1, p: [-20, 170, 6], l: [-20, 0, -90], tod: 0, sick: .15, red: 0, n: 0, c: [0, -9, -30], my: 0 },
+  fall:   { m: 2, p: [-20, -3.5, -12], l: [-12, -7, -46], tod: .06, sick: .12, red: 0, n: 70, c: [-12, -8, -40], my: 0 },
+  dive:   { m: 2, p: [0, -4, -6], l: [2, -7.5, -36], tod: .12, sick: .1, red: 0, n: 90, c: [2, -8, -32], my: 0 },
   warm:   { p: [7, -7, -32], l: [0, -9.5, -58], tod: .22, sick: .55, red: 0, n: 48, c: [0, -9, -56], my: 0 },
   sick:   { p: [-5, -9, -52], l: [0, -12, -80], tod: .32, sick: 1, red: .15, n: 10, c: [0, -11, -76], my: 0 },
   seven:  { p: [0, -9.5, -64], l: [0, -10, -74], tod: .42, sick: .8, red: .85, n: 6, c: [3, -12, -80], my: 1 },
@@ -44,7 +50,7 @@ let A = [];
 function anchors() { A = secs.map(s => ({ y: s.offsetTop + s.offsetHeight / 2 - innerHeight / 2, k: K[s.dataset.k] })); A[0].y = 0; }
 anchors(); document.fonts && document.fonts.ready.then(anchors);
 
-const cur = { p: [0, 7, 34], l: [-30, 12, -400], tod: 0, sick: .15, red: 0, n: 0, c: [0, -9, -30], my: 0 };
+const cur = { m: 0, p: [-20, 170, 6], l: [-20, 0, -90], tod: 0, sick: .15, red: 0, n: 0, c: [0, -9, -30], my: 0 };
 const ptr = { x: 0, y: 0, sx: 0, sy: 0 };
 addEventListener('pointermove', e => { ptr.x = e.clientX / innerWidth - .5; ptr.y = e.clientY / innerHeight - .5; }, { passive: true });
 
@@ -55,6 +61,13 @@ function target(y) {
   const ka = a.k, kb = b.k, T = {};
   for (const key of ['p', 'l', 'c']) T[key] = ka[key].map((v, j) => lerp(v, kb[key][j], e));
   for (const key of ['tod', 'sick', 'red', 'n', 'my']) T[key] = lerp(ka[key], kb[key], e);
+  T.m = lerp(ka.m ?? 2, kb.m ?? 2, e);
+  // düşüş: kamera aşağı bakarak hızlanır, suya yakın öne döner
+  if (ka === K.kordon && kb === K.fall) {
+    const py = lerp(ka.p[1], kb.p[1], Math.pow(e, 1.3)); T.p[1] = py;
+    const w = sstep(12, -4, py), down = [T.p[0], py - 100, T.p[2] - 52];
+    T.l = down.map((v, j) => lerp(v, kb.l[j], w));
+  }
   T.game = lerp(ka.game ? 1 : 0, kb.game ? 1 : 0, e);
   // çözümler: oyun sahnelerinden sonra su temizlenir, balıklar döner
   const g = lerp(ka.game ? 1 : 0, kb.game ? 1 : 0, e), w = wins() / 3;
@@ -65,12 +78,12 @@ function target(y) {
 
 // ---------- tek döngü ----------
 const lenis = RM ? null : new Lenis({ autoRaf: false, lerp: .085, wheelMultiplier: .85 });
-let shownPct = 0, t0 = performance.now();
+let shownPct = 0, t0 = performance.now(), lastY = 300, whooshed = false;
 function frame(now) {
   lenis && lenis.raf(now);
   const t = (now - t0) / 1000, T = target(scrollY), k = RM ? 1 : .06;
   for (const key of ['p', 'l', 'c']) for (let j = 0; j < 3; j++) cur[key][j] += (T[key][j] - cur[key][j]) * k;
-  for (const key of ['tod', 'sick', 'red', 'n', 'my', 'game']) cur[key] = (cur[key] ?? 0) + (T[key] - (cur[key] ?? 0)) * k;
+  for (const key of ['m', 'tod', 'sick', 'red', 'n', 'my', 'game']) cur[key] = (cur[key] ?? 0) + (T[key] - (cur[key] ?? 0)) * k;
   ptr.sx += (ptr.x - ptr.sx) * .05; ptr.sy += (ptr.y - ptr.sy) * .05;
   const cam = W.camera, sw = RM ? 0 : 1;
   cam.position.set(cur.p[0] + Math.sin(t * .31) * .35 * sw + ptr.sx * 1.5, cur.p[1] + Math.sin(t * .47) * .2 * sw - ptr.sy * .8, cur.p[2]);
@@ -80,7 +93,18 @@ function frame(now) {
   s.mud += ((ST.games.mud ? 0 : 1) - s.mud) * .02;
   // senin balığın kameranın önünde yüzer (bırakılana kadar)
   if (s.myJump < 0) { const d = W.camera.getWorldDirection(new W.camera.position.constructor()); const rt = new W.camera.position.constructor().crossVectors(d, W.camera.up).normalize(), gm = cur.game || 0; s.myP.copy(cam.position).addScaledVector(d, 7.5).addScaledVector(rt, -2.1 * gm); s.myP.y -= .9 + 2.2 * gm; s.myOn += (cur.my * (1 - gm) - s.myOn) * .08; }
-  W.render(t);
+  // harita mı, 3D körfez mi? arada bulut, suya girerken köpük
+  const onMap = cur.m < 1.5 && MAP.ready;
+  if (onMap) MAP.render(cur.m, t, ptr.sx, ptr.sy); else W.render(t);
+  MAP.clouds(sstep(1.12, 1.5, cur.m) * (1 - sstep(1.55, 1.74, cur.m)), cur.m - 1, t, 0);
+  const wy = cam.position.y, fall = cur.m > 1.5 && cur.m < 1.999;
+  if (fall) MAP.clouds(Math.max(0, 1 - Math.abs(wy - .3) / 2.2) * .7, 3, t, 1);
+  if (fall && lastY > 0 && wy <= 0) sound.fx('splash');
+  if (cur.m > 1.48 && cur.m < 1.52 && !whooshed) { whooshed = true; sound.fx('whoosh'); } if (cur.m < 1.3 || cur.m > 1.7) whooshed = false;
+  lastY = wy;
+  const pin = $('#pin'), pa = onMap ? 1 - sstep(1.02, 1.2, cur.m) : 0;
+  if (pa > .01) { const q = MAP.project(); pin.style.transform = `translate3d(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px,0)`; }
+  pin.style.opacity = pa.toFixed(3);
   // üst çubuk: ilerleme + temizlik
   const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
   $('#prog').style.width = (100 * clamp(scrollY / max)).toFixed(1) + '%';
