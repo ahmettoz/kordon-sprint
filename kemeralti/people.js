@@ -5,6 +5,7 @@
 // Ağız: scale.y .35 = kapalı gülümseme (dinlenme), 1.75 = açık. Göz: scale.y → 0.1 kırpma.
 import * as THREE from '../js/three.module.min.js';
 import { GFX } from './gfx.js';
+import { attachPSX, PSX_OK } from './psx.js';
 export const HEAD_K = .76;
 import { mergeGeometries } from '../js/BufferGeometryUtils.js';
 
@@ -246,8 +247,9 @@ export function person(look = {}, o = {}) {
   if (s.hat === 'scarf' || s.hat === 'hood' || s.hat === 'captain' || s.hat === 'guard' || s.hat === 'flat' || s.hat === 'hard' || s.hat === 'beanie' || s.hat === 'cap' || s.hat === 'bucket') { if (s.hairStyle === 'curly' || s.hairStyle === 'bun' || s.hairStyle === 'long' && (s.hat === 'scarf' || s.hat === 'hood')) s.hairStyle = s.hat === 'scarf' || s.hat === 'hood' ? 'none' : 'short'; }
   if (s.hat === 'scarf' || s.hat === 'hood') s.hairStyle = 'none';
   const L = []; QS = o.q || ENV.q || 1;
-  faceParts(L, s); if (s.hairStyle !== 'none') hairParts(L, s); hatParts(L, s); bodyParts(L, s); propParts(L, s);
-  const { geo, ranges } = bake(L, false), inkGeo = inflate(bake(L, true).geo, o.ink || .032);
+  const usePsx = GFX.real && PSX_OK && !o.toon; // gerçekçi model gelecekse çizgi gövdeyi hiç kurma (yalnız iskelet vekil)
+  if (!usePsx) { faceParts(L, s); if (s.hairStyle !== 'none') hairParts(L, s); hatParts(L, s); bodyParts(L, s); propParts(L, s); }
+  const { geo, ranges } = usePsx ? { geo: new THREE.BufferGeometry(), ranges: [] } : bake(L, false), inkGeo = usePsx ? new THREE.BufferGeometry() : inflate(bake(L, true).geo, o.ink || .032);
   // iskelet
   const bones = BONES.map(([n]) => { const b = new THREE.Bone(); b.name = n; return b; });
   BONES.forEach(([n, par, x, y, z], i) => { if (par < 0) bones[i].position.set(x, y, z); else { const q = BONES[par]; bones[i].position.set(x - q[2], y - q[3], z - q[4]); bones[par].add(bones[i]); } });
@@ -262,10 +264,10 @@ export function person(look = {}, o = {}) {
   rig.eyes = [rig.eyeL, rig.eyeR]; rig.brows = [rig.browL, rig.browR]; rig.mouth.scale.y = .35; rig.mouth.scale.x = 1; // kapalı gülümseme
   rig.face = { eyeL: rig.eyeL, eyeR: rig.eyeR, browL: rig.browL, browR: rig.browR, mouth: rig.mouth };
   // bir bölgeyi yeniden boya (ör. şapka rengi ödülü)
-  rig.recolor = (tag, hex) => { const c = geo.attributes.color; _c.setHex(hex); for (const r of ranges) if (r.tag === tag && r.fixed) for (let i = r.start; i < r.start + r.count; i++) c.setXYZ(i, _c.r, _c.g, _c.b); c.needsUpdate = true; };
+  rig.recolor = (tag, hex) => { const c = geo.attributes.color; if (!c) return; _c.setHex(hex); for (const r of ranges) if (r.tag === tag && r.fixed) for (let i = r.start; i < r.start + r.count; i++) c.setXYZ(i, _c.r, _c.g, _c.b); c.needsUpdate = true; };
   if (s.scale) G.scale.setScalar(s.scale);
   G.userData.rig = rig; QS = 1;
-  if (GFX.real && rig.head) rig.head.scale.setScalar(HEAD_K); // gerçekçi oran: daha küçük kafa
+  if (GFX.real && !o.toon && !attachPSX(rig, s) && rig.head) rig.head.scale.setScalar(HEAD_K); // gerçekçi: dokulu insan modeli (olmazsa küçük kafa)
   if (!o.keep) ALL.push(rig); else rig.keep = true;
   return rig;
 }

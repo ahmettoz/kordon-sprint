@@ -34,3 +34,7 @@ Drift ve rüzgar arkası NOS doldurur.
 
 ## Lisans / License
 Oyun kodu © ahmet. three.js MIT lisanslıdır (`js/THREE-LICENSE.txt`).
+
+## Kayıp Balıkçı: varlık lisansları
+- İnsan modelleri (`kemeralti/psx/`): elbolilloduro, CC0, [Mesh2Motion](https://github.com/scottpetrovic/mesh2motion-app) ortak iskeletiyle.
+- Foto dokular (`tex/`): ambientCG / Poly Haven, CC0.

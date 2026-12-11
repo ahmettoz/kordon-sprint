@@ -9,6 +9,7 @@ import { OutputPass } from '../js/jsm/postprocessing/OutputPass.js';
 import { UnrealBloomPass } from '../js/jsm/postprocessing/UnrealBloomPass.js';
 import { GTAOPass } from '../js/jsm/postprocessing/GTAOPass.js';
 import { GFX } from './gfx.js';
+import { syncPSX } from './psx.js';
 import { realify, hideInk, updateEnv, foliageSwap, frondGeo, frondMat } from './realmat.js';
 import { newAnim, newPose, stepPose, applyRig, react as reactA, speakerPos, heroSpeaking, mouthOn } from './anim.js';
 import { person, setPeopleEnv, peopleCull } from './people.js';
@@ -558,10 +559,10 @@ VIS.push(dt => peopleCull(camera.position, dt, isTouch ? 80 : 110)); // uzak kar
 let realN = 0; if (GFX.real) VIS.push(() => { if (realN++ % 20 === 0) realify(scene); }); // yeni eklenen nesneler de PBR'a geçsin
 function loop() {
   const d = clock.getDelta();
-  if (!FREEZE) { const dt = Math.min(d, .05); update(dt, clock.elapsedTime + simOff); composer.render(dt); } else simOff -= d;
+  if (!FREEZE) { const dt = Math.min(d, .05); update(dt, clock.elapsedTime + simOff); syncPSX(); composer.render(dt); } else simOff -= d;
   requestAnimationFrame(loop);
 }
-function dbgStep(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) { simOff += dt; update(dt, clock.elapsedTime + simOff); } composer.render(dt); }
+function dbgStep(n = 1, dt = 1 / 30) { for (let i = 0; i < n; i++) { simOff += dt; update(dt, clock.elapsedTime + simOff); } syncPSX(); composer.render(dt); }
 // yükleme sayacı 0→100
 { let n = 0; const el = $('lpct'); const iv = setInterval(() => { n = Math.min(100, n + 7 + Math.floor(Math.random() * 9)); el.textContent = String(n).padStart(3, '0'); if (n >= 100) { clearInterval(iv); setTimeout(() => $('load').classList.add('out'), 200); } }, 40); }
 loop();
@@ -577,4 +578,4 @@ addEventListener('km-page', () => setTimeout(() => reactA(HA, 'cheer', { pri: 2 
 addEventListener('km-korfez', () => reactA(HA, 'cheer', { pri: 2 }));
 addEventListener('km-dance', () => reactA(HA, 'cheer', { pri: 2 }));
 export { setTOD, TOD, sun, SKY_U, renderer };
-export function snap() { composer.render(0); return renderer.domElement.toDataURL('image/png'); }
+export function snap() { syncPSX(); composer.render(0); return renderer.domElement.toDataURL('image/png'); }
