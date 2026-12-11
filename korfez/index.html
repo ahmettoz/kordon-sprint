@@ -16,10 +16,18 @@
 <link rel="stylesheet" href="k.css">
 </head>
 <body>
+<div id="intro" role="dialog" aria-label="Giriş">
+  <div class="in-sun" aria-hidden="true"></div>
+  <p class="in-t">Kordon<br><em>18:45</em></p>
+  <b id="inPct" class="in-pct" aria-live="polite">%0</b>
+  <button id="inGate" class="gate" type="button" hidden aria-label="Basılı tut, Kordon'a otur"><span class="gring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="gbg" cx="50" cy="50" r="46"/><circle class="gfill" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg></span><span class="glab">Basılı tut</span><span class="ghint">Kordon'a otur</span></button>
+</div>
+<script>document.documentElement.classList.add(sessionStorage.getItem('kz-y')?'back':'first')</script>
 <canvas id="sky" aria-hidden="true"></canvas>
 
 
 <header id="top">
+  <button id="snd" type="button" aria-pressed="false" aria-label="Sesi aç"><i></i><i></i><i></i><i></i></button>
   <a class="brand" href="#hero">Körfez'in <em>Hikâyesi</em><i class="tdot" aria-hidden="true"></i></a>
   <i class="tline" aria-hidden="true"><i id="mfill"></i></i>
   <div class="meter" role="status" aria-live="polite"><i class="tdot acc" aria-hidden="true"></i><span class="mlabel">Körfez temiz</span><b id="mpct">%0</b></div>
@@ -32,7 +40,6 @@
       <h1>Kordon'un denizi <em>geri gelsin.</em></h1>
       <p class="lede">Kaydırdıkça güneş batıyor. Gece olmadan İzmir Körfezi'nin gerçek hikâyesini gör, çözülebilir üç sorunu sen çöz.</p>
     </div>
-    <a class="cgo" href="#sorun">Kaydır,<br>güneş batsın<span aria-hidden="true">↓</span></a>
   </section>
 
   <!-- 2 · ZAMAN MAKİNESİ: kaydırdıkça yıl ilerler -->
@@ -127,6 +134,7 @@
   </footer>
 </main>
 
+<a id="cta" href="#oyun1"><span id="ctaT">Körfezi temizle</span><i aria-hidden="true">↓</i></a>
 <div id="clock" aria-hidden="true"><svg id="carc"></svg><i id="csun"></i><b id="ctime">18:45</b></div>
 
 <script type="module" src="js/main.js"></script>

@@ -2,6 +2,8 @@ import { createScrub } from './scrub.js';
 import Lenis from './lenis.mjs';
 import { initTimeline } from './timeline.js';
 import { blurNum } from './motion.js';
+import { sound } from './sound.js';
+import { makeGate } from './gate.js';
 
 const $ = s => document.querySelector(s);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -104,3 +106,47 @@ $('#share').addEventListener('click', async () => {
   const data = { title: "Körfez'in Hikâyesi", text: 'İzmir Körfezi neden kokuyor? Kaydır, oyna, körfezi maviye döndür.', url: location.href.split('?')[0].split('#')[0] };
   try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); $('#share').textContent = 'Bağlantı kopyalandı ✓'; } } catch (e) { }
 });
+
+// ---------- giriş: kareler yüklenirken sayaç, sonra kapı (basılı tut) ----------
+const intro = $('#intro'), back = document.documentElement.classList.contains('back');
+if (!back) {
+  document.documentElement.classList.add('lock'); lenis && lenis.stop();
+  const need = 16; let shown = 0;
+  const open = () => { intro.classList.add('gone'); document.documentElement.classList.remove('lock'); lenis && lenis.start(); sound.fx('whoosh'); setTimeout(() => intro.remove(), 1200); };
+  const g = makeGate($('#inGate'), { ms: 900, onDone: () => setTimeout(open, 250), onProgress: p => intro.style.setProperty('--l', .5 + p * .5) });
+  const load = () => {
+    const k = Math.min(1, sun.S.loaded / need); shown += (k - shown) * .2; if (k >= 1 && shown > .97) shown = 1;
+    $('#inPct').textContent = '%' + Math.round(shown * 100); intro.style.setProperty('--l', shown * .5);
+    if (shown < 1) return requestAnimationFrame(load);
+    intro.classList.add('ready'); const b = $('#inGate'); b.hidden = false; b.focus({ preventScroll: true });
+  };
+  requestAnimationFrame(load);
+  window.__kz.enter = () => g.finish();
+} else intro.remove();
+
+// ---------- kaldığı yerden devam ----------
+const SY = sessionStorage.getItem('kz-y');
+if (SY) { history.scrollRestoration = 'manual'; requestAnimationFrame(() => { lenis ? lenis.scrollTo(+SY, { immediate: true }) : scrollTo(0, +SY); }); }
+addEventListener('pagehide', () => sessionStorage.setItem('kz-y', String(Math.round(scrollY))));
+
+// ---------- ses: sol üstte aç/kapa, tercih hatırlanır ----------
+const snd = $('#snd');
+const sndUI = v => { snd.setAttribute('aria-pressed', v ? 'true' : 'false'); snd.setAttribute('aria-label', v ? 'Sesi kapat' : 'Sesi aç'); };
+snd.addEventListener('click', () => { sound.set(!sound.on); if (sound.on) sound.fx('tap'); });
+document.addEventListener('kz-sound', e => sndUI(e.detail));
+// önceden açtıysa ilk dokunuşta geri aç (tarayıcı kuralı: ses ancak dokunuşla başlar)
+if (sound.wanted()) addEventListener('pointerdown', () => { if (!sound.on) sound.set(true); }, { once: true, capture: true });
+
+// ---------- sabit eylem hapı: hep bir sonraki çözülmemiş soruna götürür ----------
+const cta = $('#cta'), ctaT = $('#ctaT');
+const games = [...document.querySelectorAll('.game')];
+function ctaUpdate() {
+  const next = games.find(g => !ST.games[g.dataset.game]);
+  if (next) { cta.href = '#' + next.id; ctaT.textContent = doneCount() ? `Sıradaki sorun · ${doneCount()}/3` : 'Körfezi temizle'; cta.dataset.go = next.id; }
+  else { cta.href = '#sen'; ctaT.textContent = 'Paylaş'; cta.dataset.go = 'sen'; }
+}
+ctaUpdate(); document.addEventListener('kz-win', ctaUpdate);
+cta.addEventListener('click', e => { e.preventDefault(); sound.fx('whoosh'); const t = document.getElementById(cta.dataset.go); const y = t.getBoundingClientRect().top + scrollY - 10; lenis ? lenis.scrollTo(y, { duration: 1.6 }) : scrollTo({ top: y, behavior: RM ? 'auto' : 'smooth' }); });
+// oyunun içindeyken hap çekilir (eylem zaten oyunun kendisi)
+const stages = [...document.querySelectorAll('.game .stage, .dctl')];
+setInterval(() => { const hb = innerHeight - 90; cta.classList.toggle('away', stages.some(g => { const r = g.getBoundingClientRect(); return r.bottom > hb && r.top < innerHeight - 40; })); }, 200);
