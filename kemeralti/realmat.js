@@ -51,7 +51,7 @@ function triPatch(mat, strength) {
     Object.assign(sh.uniforms, SH); sh.uniforms.uDS = { value: strength }; sh.uniforms.tGN = { value: gt[0] }; sh.uniforms.tGR = { value: gt[1] }; sh.uniforms.uSG = { value: gs };
     sh.vertexShader = TRI_V_DECL + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + TRI_V);
     sh.fragmentShader = TRI_F_DECL + sh.fragmentShader
-      .replace('#include <map_fragment>', '#include <map_fragment>\n triSample(); diffuseColor.rgb *= mix(1., .72 + .56 * triR, .55 * uDS);')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n triSample(); diffuseColor.rgb *= mix(1., .72 + .56 * triR, .55 * uDS); float wallK = 1. - smoothstep(.35, .75, abs(normalize(vWN).y)); diffuseColor.rgb *= mix(1., .55 + .45 * smoothstep(0., 1.6, vWP.y), wallK); /* duvar dibi gölgesi (pişmiş AO taklidi) */')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * (.75 + .5 * triR), .04, 1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(mix(normal, normalize((viewMatrix * vec4(triN, 0.)).xyz), uDS));');
   };
