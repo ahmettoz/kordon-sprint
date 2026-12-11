@@ -22,8 +22,8 @@ function noise(x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi
 const fbm = (x, y) => noise(x, y) * .5 + noise(x * 2.1, y * 2.1) * .3 + noise(x * 4.3, y * 4.3) * .2;
 
 export function createWorld(canvas, { phone = false } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !phone, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 2));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;
   const scene = new THREE.Scene();
@@ -107,14 +107,73 @@ export function createWorld(canvas, { phone = false } = {}) {
     const bulbs = new THREE.Mesh(mergeGeometries(bg), new THREE.MeshBasicMaterial({ color: 0xffd7a8 })); scene.add(bulbs); U.bulbs = bulbs;
   }
 
+
+  // ---------- İzmir: Karşıyaka kıyısındaki bina şeridi ----------
+  const shore = (() => {
+    const geos = [], bm = new THREE.BoxGeometry(1, 1, 1); bm.translate(0, .5, 0);
+    for (let x = -1500; x < 1500; x += 9 + Math.random() * 10) { const dense = 1 - Math.min(1, Math.abs(x + 150) / 1300); if (Math.random() > .35 + dense * .6) continue;
+      const g = bm.clone(); g.scale(7 + Math.random() * 9, 5 + Math.random() * (10 + 26 * dense) + (Math.random() < .04 ? 30 : 0), 8); g.translate(x, 0, -1030 + Math.random() * 25); geos.push(g); }
+    const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshBasicMaterial({ color: 0xc9a58a })); scene.add(m); return m;
+  })();
+
+  // ---------- İzmir vapuru: körfezi boydan boya geçer ----------
+  const ferry = (() => {
+    const g = new THREE.Group(), white = new THREE.MeshLambertMaterial({ color: 0xf1ebe0 }), dark = new THREE.MeshLambertMaterial({ color: 0x23323f }),
+      red = new THREE.MeshLambertMaterial({ color: 0xd2453a }), win = new THREE.MeshBasicMaterial({ color: 0x2a3440 });
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(34, 2.2, 7.4), dark); hull.position.y = .2; g.add(hull);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(34.2, .5, 7.6), red); band.position.y = 1.4; g.add(band);
+    const d1 = new THREE.Mesh(new THREE.BoxGeometry(30, 2.6, 7), white); d1.position.y = 2.9; g.add(d1);
+    const d2 = new THREE.Mesh(new THREE.BoxGeometry(20, 2.2, 6.2), white); d2.position.y = 5.3; g.add(d2);
+    const br = new THREE.Mesh(new THREE.BoxGeometry(6, 1.8, 5.4), white); br.position.set(4, 7.3, 0); g.add(br);
+    for (const y of [2.9, 5.3]) { const w = new THREE.Mesh(new THREE.BoxGeometry(y > 4 ? 18.6 : 28.4, .7, (y > 4 ? 6.2 : 7) + .08), win); w.position.y = y + .2; g.add(w); }
+    const fun = new THREE.Mesh(new THREE.CylinderGeometry(.9, 1.1, 3.4, 12), white); fun.position.set(-3, 7.9, 0); g.add(fun);
+    const fb = new THREE.Mesh(new THREE.CylinderGeometry(.92, .92, .8, 12), red); fb.position.set(-3, 9, 0); g.add(fb);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 5, 5), dark); mast.position.set(9, 9, 0); g.add(mast);
+    g.position.set(-60, 0, -260); g.userData = { win }; scene.add(g); return g;
+  })();
+  // küçük yelkenliler
+  const boats = [];
+  for (let i = 0; i < 4; i++) { const b = new THREE.Group(); const h = new THREE.Mesh(new THREE.BoxGeometry(5, .8, 1.6), new THREE.MeshLambertMaterial({ color: 0xf4efe6 })); b.add(h);
+    const sail = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, .4, 0, 0, 7, 0, 2.4, .6, 0, 0, .4, 0, -1.6, .6, 0, 0, 5.4, 0], 3)), new THREE.MeshLambertMaterial({ color: 0xfaf4ea, side: THREE.DoubleSide }));
+    b.add(sail); b.position.set(-120 + i * 95 + Math.random() * 30, 0, -180 - Math.random() * 300); b.rotation.y = Math.random() * 3; scene.add(b); boats.push(b); }
+
+  // ---------- martılar ----------
+  const gulls = (() => {
+    const grp = [], mat = new THREE.MeshBasicMaterial({ color: 0x2a2030, side: THREE.DoubleSide });
+    const wing = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -.25, 0, 0, .25, 1.6, 0, .05], 3));
+    for (let i = 0; i < 9; i++) { const b = new THREE.Group(), l = new THREE.Mesh(wing, mat), r = new THREE.Mesh(wing, mat); r.scale.x = -1; b.add(l, r);
+      b.userData = { l, r, c: new THREE.Vector3(-20 + Math.random() * 40, 16 + Math.random() * 14, -40 - Math.random() * 60), rad: 10 + Math.random() * 20, a: Math.random() * 6.3, sp: (.15 + Math.random() * .2) * (Math.random() < .5 ? -1 : 1), ph: Math.random() * 6 };
+      b.scale.setScalar(.9 + Math.random() * .5); scene.add(b); grp.push(b); }
+    return grp;
+  })();
+
+  // ---------- ön plan: Kordon palmiyeleri (çerçeve) ----------
+  {
+    const palm = (x, z, h, lean, seed) => {
+      const geos = [];
+      const tr = new THREE.CylinderGeometry(.22, .42, h, 7, 8); tr.translate(0, h / 2, 0);
+      const p = tr.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / h; p.setX(i, p.getX(i) + lean * y * y * 2.2); } geos.push(tr);
+      const top = new THREE.Vector3(lean * 2.2, h, 0);
+      for (let k = 0; k < 11; k++) { const len = 4.2 + Math.random() * 1.6, f = new THREE.PlaneGeometry(1, len, 1, 8); f.translate(0, len / 2, 0);
+        const q = f.attributes.position; for (let i = 0; i < q.count; i++) { const t = q.getY(i) / len, w = Math.sin(Math.PI * Math.min(1, t * 1.1)) * (.75 - t * .45); q.setX(i, q.getX(i) * w); q.setZ(i, -t * t * len * .55); q.setY(i, q.getY(i) * .75); }
+        f.rotateX(-1.15 + Math.random() * .3); f.rotateY(k / 11 * 6.28 + seed); f.translate(top.x, top.y, top.z); geos.push(f.toNonIndexed()); }
+      const g = mergeGeometries(geos.map(x => { const y = x.index ? x.toNonIndexed() : x; y.deleteAttribute('uv'); y.deleteAttribute('normal'); return y; }));
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x1d1420, side: THREE.DoubleSide })); m.position.set(x, 0, z); scene.add(m); return m;
+    };
+    U.phonePalm = palm(-2.4, 27.5, 10.5, -.45, 3.1);
+    palm(-5.2, 25, 11, -.5, 1); palm(6.4, 22, 12.5, .4, 2.3); palm(-15, 21, 10, -.2, 4); palm(16, 19.5, 11, .2, 5);
+    // çimen şeridi + taş kenar
+    const grassStrip = new THREE.Mesh(new THREE.BoxGeometry(400, .4, 6), new THREE.MeshLambertMaterial({ color: 0x3b4a2c })); grassStrip.position.set(0, .5, 31); scene.add(grassStrip);
+  }
+
   // ---------- su yüzeyi (üstten ve alttan) ----------
   const surf = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200, 1, 1), new THREE.ShaderMaterial({
     side: THREE.DoubleSide, uniforms: U, fog: false,
     vertexShader: `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `uniform vec3 uTop,uHor,uSunCol,uSunDir,uBody,uFogCol; uniform float uTime,uNight,uFogDen,uUnder; varying vec3 vW;
-      float W(vec2 p){ float t=uTime; return sin(p.x*.09+t*.9)*.5+sin(p.y*.13-t*1.1)*.4+sin((p.x+p.y)*.27+t*1.7)*.22+sin((p.x-p.y*1.3)*.53-t*2.4)*.12+sin((p.x*1.7+p.y)*1.1+t*3.1)*.06; }
-      void main(){ vec3 cp=cameraPosition; float d=length(vW-cp); float k=.55/(1.+d*.012);
-        float e=.35; float w0=W(vW.xz); vec3 n=normalize(vec3(-(W(vW.xz+vec2(e,0.))-w0)/e*k,1.,-(W(vW.xz+vec2(0.,e))-w0)/e*k));
+      float W(vec2 p){ float t=uTime; return sin(p.x*.09+t*.9)*.5+sin(p.y*.13-t*1.1)*.4+sin((p.x+p.y)*.27+t*1.7)*.22+sin((p.x-p.y*1.3)*.53-t*2.4)*.12+sin((p.x*1.7+p.y)*1.1+t*3.1)*.06+sin((p.x*.8-p.y*2.1)*1.9-t*3.7)*.035+sin((p.x*2.3+p.y*.7)*2.7+t*4.3)*.02; }
+      void main(){ vec3 cp=cameraPosition; float d=length(vW-cp); float k=.42/(1.+d*.01);
+        float e=.18; float w0=W(vW.xz); vec3 n=normalize(vec3(-(W(vW.xz+vec2(e,0.))-w0)/e*k,1.,-(W(vW.xz+vec2(0.,e))-w0)/e*k));
         vec3 v=normalize(cp-vW); vec3 col;
         if(gl_FrontFacing){
           vec3 r=reflect(-v,n); r.y=abs(r.y);
@@ -257,7 +316,7 @@ export function createWorld(canvas, { phone = false } = {}) {
   const st = { tod: 0, sick: 0, red: 0, mud: 1, plumeA: 1, plumeB: 1, fishN: 0, fishC: new THREE.Vector3(0, -10, -40), myOn: 0, myP: new THREE.Vector3(0, -9, -60), myJump: -1 };
   const tmp = new THREE.Color();
 
-  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < .8 ? 68 : 52; camera.updateProjectionMatrix(); }
+  function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < .8 ? 68 : 52; camera.updateProjectionMatrix(); if (U.phonePalm) U.phonePalm.visible = w / h < .8; }
 
   function render(t) {
     U.uTime.value = t;
@@ -279,7 +338,13 @@ export function createWorld(canvas, { phone = false } = {}) {
     sunL.color.copy(U.uSunCol.value); sunL.intensity = THREE.MathUtils.lerp(2.4, 0, THREE.MathUtils.smoothstep(tod, .3, .9)) + .25;
     hills.forEach((h, i) => h.m.material.color.copy(h.base).lerp(U.uHor.value, i ? .15 : .35).lerp(C(i ? '#0a0f22' : '#141c38'), U.uNight.value * .9));
     lights.material.opacity = U.uNight.value; U.town.material.color.copy(C('#4a3048')).lerp(U.uHor.value, .28).lerp(C('#0c1024'), U.uNight.value * .85); winLights.material.opacity = U.uNight.value * .9;
-    U.bulbs.material.color.setRGB(1, .84, .66).multiplyScalar(.6 + U.uNight.value * 1.4);
+    U.bulbs.material.color.setRGB(1, .84, .66).multiplyScalar(1 + U.uNight.value * 1.2);
+
+    shore.material.color.copy(C('#d9b49a')).lerp(U.uHor.value, .45).lerp(C('#0e1430'), U.uNight.value * .9);
+    ferry.position.x = -200 + ((t * 3.2 + 150) % 360); ferry.userData.win.color.copy(C('#2a3440')).lerp(C('#ffd08a'), U.uNight.value);
+    ferry.position.y = Math.sin(t * .8) * .15; ferry.rotation.z = Math.sin(t * .6) * .01;
+    boats.forEach((b, i) => { b.position.y = Math.sin(t * .9 + i) * .2; b.rotation.z = Math.sin(t * .7 + i * 2) * .05; });
+    gulls.forEach(g => { const d = g.userData; d.a += d.sp * .016; g.position.set(d.c.x + Math.cos(d.a) * d.rad, d.c.y + Math.sin(t * .5 + d.ph) * 2, d.c.z + Math.sin(d.a) * d.rad); g.rotation.y = -d.a + (d.sp > 0 ? 0 : Math.PI); const f = Math.sin(t * 6 + d.ph) * .5; d.l.rotation.z = f; d.r.rotation.z = -f; g.visible = under < .5; });
     U.uMud.value = st.mud; plume.material.uniforms.uA.value = st.plumeA; plume.material.uniforms.uB.value = st.plumeB;
     rays.mat.uniforms.uA.value = under * (1 - st.sick * .6) * (1 - U.uNight.value * .8);
     motes.material.uniforms.uCol.value.copy(C('#e8f0d8')).lerp(C('#a89a50'), st.sick);
