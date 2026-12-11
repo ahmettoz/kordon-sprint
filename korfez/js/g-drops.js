@@ -94,8 +94,10 @@ export function mount(stage, { done, hint, win }) {
     x.fillStyle = sea; x.beginPath(); x.moveTo(0, sy); for (let i = 0; i <= 10; i++) x.lineTo(W * .4 * i / 10, sy + Math.sin(now / 400 + i) * 3); x.lineTo(W * .4, H); x.lineTo(0, H); x.fill();
     x.fillStyle = '#fff'; x.fillText('DENİZ', W * .2, H * .96);
     x.strokeStyle = INK; x.lineWidth = 2.5; x.fillStyle = BG;
-    x.beginPath(); x.roundRect(W * .64, sy - 6, W * .32, H - sy - 4, 18); x.fill(); x.stroke();
-    x.fillStyle = INK; x.fillText('ARITMA', W * .8, H * .96);
+    // arıtma: açık hazne çizimi (kutu değil): iki duvar + taban + içte durulmuş su çizgileri
+    x.beginPath(); x.moveTo(W * .66, sy - 14); x.lineTo(W * .68, H * .95); x.lineTo(W * .92, H * .95); x.lineTo(W * .94, sy - 14); x.stroke();
+    x.globalAlpha = .5; x.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const yy = sy + 6 + i * 9; x.beginPath(); x.moveTo(W * .7, yy); x.quadraticCurveTo(W * .8, yy - 4, W * .9, yy); x.stroke(); } x.globalAlpha = 1; x.lineWidth = 2.5;
+    x.fillStyle = INK; x.fillText('ARITMA', W * .8, H * .99 - 10);
     // sayaç çizgisi: 12 nokta
     for (let i = 0; i < TOTAL; i++) { const px = W / 2 + (i - (TOTAL - 1) / 2) * 14, py = H * .985; x.beginPath(); x.arc(px, py - 6, 4, 0, 7); x.fillStyle = i < ok ? ACC : (i < ok + bad ? DIRT : 'rgba(0,0,0,.12)'); x.fill(); }
     // damlalar

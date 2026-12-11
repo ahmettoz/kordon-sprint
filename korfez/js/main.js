@@ -84,6 +84,11 @@ if (sea) {
 $('#tapHint').innerHTML = '<span class="dot"></span>' + (touch ? 'Denize dokun, yana sür' : 'Fareyi denizde gezdir');
 meter();
 
+// üst çubuk: kum sayfanın üstündeyken koyu yazı
+{ const top = $('#top'), sheets = [...document.querySelectorAll('.sheet')];
+  const chk = () => { const y = 30; top.classList.toggle('dark', sheets.some(s => { const r = s.getBoundingClientRect(); return r.top <= y && r.bottom >= y; })); };
+  addEventListener('scroll', chk, { passive: true }); chk(); }
+
 // ---------- bölümler ----------
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .25 });
 document.querySelectorAll('.facts li').forEach(li => io.observe(li));
