@@ -1,5 +1,5 @@
 // İlk gece (prolog, CLOCK.day 0): 23:00, rıhtım. Boş tekne → farları sönük minibüsü gizlice izle (fenerin ışığına girme)
-// → fotoğraf çek → flaş fark edilir, kapüşonlu kaçar → Kordon boyunca kovalamaca → yırtık defter sayfası → eve git, uyu.
+// → fotoğraf çek → flaş fark edilir, kapüşonlu kaçar → gerçekçi kovalamaca (chase.js: Kordon → Alsancak ara sokakları) → yırtık defter sayfası → eve git, uyu.
 // Ertesi sabah (1. gün) taze başlangıç: kuş sesleri, parlak sabah. Silah yok.
 import * as THREE from '../js/three.module.min.js';
 import { scene, tm, H, hero, CTRL, TICKS, SOLIDS, inkHull, $ } from './k.js';
@@ -12,6 +12,7 @@ import { addEvidence } from './dava.js';
 import { MODE } from './mode.js';
 import { person } from './people.js';
 import { CAST } from './cast.js';
+import { startChase, chaseDone } from './chase.js';
 
 const Q = location.search, SKIP = /[?&]dbg/.test(Q) && !/[?&]pro\b/.test(Q);
 export const PRO = { on: false, step: 0 };
@@ -19,6 +20,7 @@ window.__proOn = () => PRO.on;
 // yeni oyuncu (kayıtlı gün yok) → 0. gün gecesinden başla
 if (MODE.exp && !SKIP && localStorage.getItem('km-day') === null && !localStorage.getItem('km-pro')) { CLOCK.day = 0; CLOCK.h = 23.15; }
 let A = null;
+const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------- sahne: minibüs, hortum, flaşör, kasalar ----------
 const VAN = { x: -28.6, z: -118 };
@@ -81,14 +83,12 @@ function sfxTick(dt) {
 // ---------- adımlar ----------
 // 0 tekneye bak · 1 minibüse sız · 2 (yakalandı, geri) · 3 flaş sahnesi · 4 kovalamaca · 5 sayfa · 6 eve git · 7 bitti
 const BOAT = { x: -43.4, z: -72 }, PHOTO = { x: -35.8, z: -107.2 }, CHECK = { x: -40.2, z: -93, h: Math.PI };
-const PATH = [[-39.5, -128], [-40, -170], [-37.5, -212], [-40, -258], [-39, -300], [-34, -343], [-20, -345.5], [4, -345.5], [34, -345.5]];
-let seen = 0, patrol = 0, patrolDir = 1, pause = 0, run = { i: 0, far: 0, caught: false, dist: 0 }, vanFlee = false;
+let seen = 0, patrol = 0, patrolDir = 1, pause = 0, run = { px: 0, pz: 0 }, vanFlee = false, flut = null;
 window.__proGoal = () => {
   if (!PRO.on) return null;
   switch (PRO.step) {
     case 0: return { x: BOAT.x, z: BOAT.z, txt: 'Necati Amca\'nın teknesine bak', k: 'pro' };
     case 1: return { x: PHOTO.x, z: PHOTO.z, txt: 'Kasaların arkasına sız, minibüsü fotoğrafla', k: 'pro' };
-    case 4: return { x: hood.x, z: hood.z, txt: 'Kapüşonluyu yakala!', k: 'pro' };
     case 5: return { x: run.px, z: run.pz, txt: 'Düşürdüğü kâğıdı al', k: 'pro' };
     case 6: return { x: HOME.sx, z: HOME.z, txt: 'Eve dön, kapıda E\'yi basılı tutup uyu', k: 'home' };
     default: return null;
@@ -117,10 +117,16 @@ function snapPhoto() {
   addEvidence('pro-van', 'FOTO', 'Gece minibüsü', 'Plakasız minibüs, hortumla denize bir şey boşaltıyor. Saat 23:40.');
   setTimeout(() => { A.talk('Kapüşonlu', ['Flaş! Biri bizi çekiyor!', 'Kaç! Kaç!'], () => hood.G.visible ? { x: hood.x, z: hood.z, y: 2.3 } : null); hood.h = Math.atan2(H.x - hood.x, H.z - hood.z); A.kick(); }, 700);
   setTimeout(() => { vanFlee = true; hose.visible = false; cone.visible = false; spot.intensity = 0; guard.G.visible = false; A.tone(90, 0, 1.4, 'sawtooth', .06, 170);
-    PRO.step = 4; run = { i: 0, far: 0, caught: false, dist: 0 }; titleCard('KOVALAMACA', 'Yakala onu!', 1800); }, 1900);
+    PRO.step = 4; eye.hidden = true; startChase(A, { hood, van, haz, stride, place, onEnd: chaseEnd }); }, 1900);
 }
-function dropPage(px, pz) {
-  PRO.step = 5; run.px = px; run.pz = pz; paper.position.set(px, .25, pz); paper.visible = true; A.burstAt(px, .6, pz, 18);
+function dropPage(px, pz, fromY = 0) {
+  PRO.step = 5; run.px = px; run.pz = pz; paper.position.set(px, fromY || .25, pz); paper.visible = true; paperGlow.visible = !fromY;
+  flut = fromY ? { t: 0, y: fromY, x: px - 1.2, z: pz + .8 } : null; if (!fromY) A.burstAt(px, .6, pz, 18);
+}
+// kovalamaca bitti: 'grab' → boğuşmada sayfa elinde kaldı · 'van' → minibüse atladı, sayfa kapıdan süzülür
+function chaseEnd(how, x, z) {
+  if (how === 'grab') { PRO.step = 5.5; setTimeout(() => A.talk('İç ses', ['Kaçtı... ama elimde ceketinden bir şey kaldı.']), 1400); setTimeout(takePage, 3400); }
+  else { dropPage(x, z, 1.9); setTimeout(() => A.talk('İç ses', ['Kaçtı...', 'Kapıdan bir kâğıt uçtu. Ona bak.']), 1600); }
 }
 function takePage() {
   PRO.step = 6.5; paper.visible = false; A.pick(); CTRL.lock = true;
@@ -157,20 +163,13 @@ TICKS.push((dt, t) => {
     if (PRO.step === 1) { const vis = inCone(H.x, H.z); seen = Math.max(0, Math.min(1, seen + (vis ? dt * 1.6 : -dt * .8))); eyeSet(vis ? 'DİKKAT!' : seen > .05 ? 'ŞÜPHELENİYOR' : 'GİZLİSİN', seen, vis); if (seen >= 1) { eye.hidden = true; caught(); } }
   }
   if (PRO.step === 3) { eye.hidden = true; }
-  if (vanFlee && van.G.visible) { van.z -= dt * 13; van.G.position.z = van.z; haz.position.z = van.z + 2.4; if (van.z < -300) van.G.visible = haz.visible = false; }
-  if (PRO.step === 4) { // kovalamaca: lastik bant hız (her zaman yakalanabilir), uzak kalırsan yine de bir şey düşürür
-    const [tx, tz] = PATH[run.i], dx = tx - hood.x, dz = tz - hood.z, dl = Math.hypot(dx, dz), pd = Math.hypot(H.x - hood.x, H.z - hood.z);
-    const v = pd < 6 ? 6.25 : pd > 18 ? 4.3 : 5.7; const s = Math.min(dl, v * dt); hood.x += dx / dl * s; hood.z += dz / dl * s; run.dist += s; hood.h = Math.atan2(dx, dz); if (hood.A && !hood.A.react && Math.random() < dt * .35) react(hood.A, 'lookback', { dur: 1.1 }); stride(hood, v, dt); place(hood); // arada omzunun üstünden geriye bakar
-    if (dl < .6 && run.i < PATH.length - 1) run.i++;
-    eye.hidden = false; eyeSet(`ŞÜPHELİ · ${Math.round(pd)} M`, Math.max(0, 1 - pd / 30), pd < 8);
-    if (pd > 45) run.far += dt; else run.far = 0;
-    if ((pd < 2.3 && run.dist > 90) || run.far > 6 || (run.i === PATH.length - 1 && dl < .6)) {
-      eye.hidden = true; const got = pd < 2.3; A.kick(); A.tone(140, 0, .3, 'triangle', .1, 60);
-      A.talk('Kapüşonlu', got ? ['Bırak beni! Ben sadece şoförüm, tesis dolu diyorlar!'] : ['...'], () => hood.G.visible ? { x: hood.x, z: hood.z, y: 2.3 } : null); dropPage(hood.x, hood.z);
-      setTimeout(() => { hood.G.visible = false; A.whoosh(); if (!got) A.talk('İç ses', ['Kaçtı... ama bir şey düşürdü.']); }, got ? 1600 : 300);
-    }
-  }
-  if (PRO.step === 5) { paper.rotation.y = t; paperGlow.material.opacity = .35 + Math.sin(t * 5) * .2; }
+  if (vanFlee && van.G.visible && van.x < 0) { van.z -= dt * 13; van.G.position.z = van.z; haz.position.z = van.z + 2.4; if (van.z < -300) van.G.visible = haz.visible = false; }
+  // PRO.step 4: kovalamaca chase.js'de
+  if (PRO.step === 5) {
+    if (flut) { flut.t += dt; const u = Math.min(1, flut.t / 2.4), y = lerp(flut.y, .03, u * u * (3 - 2 * u)); // kâğıt sallanarak süzülür
+      paper.position.set(lerp(flut.x, run.px, u) + Math.sin(flut.t * 4.2) * .5 * (1 - u), y, lerp(flut.z, run.pz, u) + Math.cos(flut.t * 3.1) * .3 * (1 - u)); paper.rotation.set(Math.sin(flut.t * 5) * .7 * (1 - u), flut.t * 2 * (1 - u), Math.cos(flut.t * 4) * .5 * (1 - u));
+      if (u >= 1) { flut = null; paper.rotation.set(0, 0, 0); paperGlow.visible = true; } }
+    else { paper.rotation.y = t * .3; paperGlow.material.opacity = .35 + Math.sin(t * 5) * .2; } }
 });
 
 // ---------- başlangıç ve sabah ----------
@@ -178,7 +177,7 @@ let birdsUntil = 0;
 TICKS.push(dt => { if (!A || performance.now() > birdsUntil || Math.random() > dt * 2.2) return; const f = 2600 + Math.random() * 1600; A.tone(f, 0, .07, 'sine', .025, f * 1.25); A.tone(f * 1.1, .09, .06, 'sine', .02, f * .9); });
 onNewDay(d => {
   if (d !== 1 || !PRO.on) return; PRO.on = false; PRO.step = 7; document.body.classList.remove('pro'); CLOCK.hold = null; eye.hidden = true;
-  van.G.visible = hose.visible = haz.visible = crateG.visible = guard.G.visible = hood.G.visible = cone.visible = false; spot.intensity = 0;
+  van.G.visible = hose.visible = haz.visible = crateG.visible = guard.G.visible = hood.G.visible = cone.visible = false; spot.intensity = 0; chaseDone();
   birdsUntil = performance.now() + 45000; // taze sabah: kuş cıvıltısı
   setTimeout(() => { titleCard('YENİ BİR SABAH', 'Körfez seni bekliyor', 2800); A.tone(523, 0, .3, 'triangle', .07); A.tone(659, .18, .3, 'triangle', .07); A.tone(784, .36, .5, 'triangle', .07); }, 2900);
 });
@@ -189,4 +188,4 @@ export function startPrologue(api) {
   setTimeout(() => A.talk('İç ses', ['Rıza Abi aradı: "Necati Amca akşam denize çıktı, dönmedi."', 'Teknesi rıhtımın ilerisinde sürükleniyormuş. Bir bakayım.']), 2600);
   return true;
 }
-if (/[?&]dbg/.test(Q)) window.__pro = { PRO, guard, hood, run: () => run, snapPhoto, inCone, CLOCK };
+if (/[?&]dbg/.test(Q)) window.__pro = { PRO, guard, hood, van, run: () => run, snapPhoto, inCone, CLOCK, paper };
