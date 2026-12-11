@@ -1,5 +1,6 @@
 {
   "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "izmirkorfezi.vercel.app" }], "destination": "/korfez/", "permanent": false },
     { "source": "/", "has": [{ "type": "host", "value": "kayipbalikci.vercel.app" }], "destination": "/korfez/", "permanent": false }
   ]
 }
