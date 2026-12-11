@@ -1,21 +1,30 @@
-// Açılış filmi: Saat Kulesi'nden denize dalan drone videosu (yapay zekâ ile üretilmiş, temsilî).
-// Video WebGL içinde tam ekran çizilir; böylece dalış efekti (splash.js) videonun üstüne de uygulanır.
+// Açılış filmi: Saat Kulesi'nden denize uçan drone görüntüsü (yapay zekâ ile üretilmiş, temsilî).
+// Kaydırmaya bağlı: kare dizisi (webp) önce seyrek, sonra tam yüklenir; kaydırınca kare değişir.
+// WebGL içinde tam ekran çizilir; böylece dalış efekti (splash.js) görüntünün üstüne de uygulanır.
 import * as THREE from '../../js/three.module.min.js';
 
+export const FRAMES = 154;
 export function createFilm(renderer, { phone = false } = {}) {
-  const v = document.createElement('video');
-  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.crossOrigin = 'anonymous';
-  v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-  v.src = phone ? 'vid/acilis-k.mp4' : 'vid/acilis.mp4';
-  const poster = new THREE.TextureLoader().load(phone ? 'img/acilis-k.webp' : 'img/acilis.webp', t => { pw = t.image.width; ph = t.image.height; });
-  poster.colorSpace = THREE.SRGBColorSpace;
-  const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.SRGBColorSpace;
-  let pw = 16, ph = 9, canPlay = false, failed = false, seekTo = -1;
-  v.addEventListener('loadeddata', () => { canPlay = true; });
-  v.addEventListener('error', () => { failed = true; });
-  v.addEventListener('seeked', () => { if (seekTo >= 0) { const s = seekTo; seekTo = -1; seek(s); } });
+  const dir = phone ? 'fr/k/' : 'fr/d/', N = FRAMES;
+  const imgs = new Array(N).fill(null);
+  let loaded = 0, firstOk = false, failed = false, want = 0, shown = -1;
+  const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+  // yükleme sırası: 0, sonra kaba (her 16.) → ince; aynı anda en fazla 6 istek
+  const order = [], seen = new Set();
+  for (const step of [16, 8, 4, 2, 1]) for (let i = 0; i < N; i += step) if (!seen.has(i)) { seen.add(i); order.push(i); }
+  let qi = 0, active = 0;
+  const pump = () => {
+    while (active < 6 && qi < order.length) {
+      const i = order[qi++]; active++;
+      const im = new Image(); im.decoding = 'async';
+      im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { imgs[i] = im; loaded++; if (i === 0) firstOk = true; active--; pump(); }); };
+      im.onerror = () => { if (i === 0) failed = true; loaded++; active--; pump(); };
+      im.src = dir + String(i).padStart(3, '0') + '.webp';
+    }
+  };
+  pump();
 
-  const U = { uTex: { value: poster }, uScale: { value: new THREE.Vector2(1, 1) }, uShift: { value: new THREE.Vector2(0, 0) } };
+  const U = { uTex: { value: tex }, uScale: { value: new THREE.Vector2(1, 1) }, uShift: { value: new THREE.Vector2(0, 0) } };
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }',
@@ -25,30 +34,24 @@ export function createFilm(renderer, { phone = false } = {}) {
       }` })));
   let W = 1, H = 1;
   function resize(w, h) { W = w; H = h; }
-  // ekranı kaplayacak şekilde kırp (cover), fareyle hafif kayma
   function fit(iw, ih, px, py) {
     const sa = W / H, ia = iw / ih;
     if (sa > ia) U.uScale.value.set(1, ia / sa); else U.uScale.value.set(sa / ia, 1);
     const sx = 1 - U.uScale.value.x, sy = 1 - U.uScale.value.y;
     U.uShift.value.set(px * Math.min(sx, .03), -py * Math.min(sy, .03));
   }
-  function seek(s) {
-    if (!canPlay || !isFinite(v.duration)) return;
-    s = Math.min(Math.max(s, 0), v.duration - .05);
-    if (v.seeking) { seekTo = s; return; }
-    if (Math.abs(v.currentTime - s) < 1 / 30) return;
-    v.currentTime = s;
-  }
+  // p: 0..1 film ilerlemesi
+  function seek(p) { want = Math.round(Math.min(Math.max(p, 0), 1) * (N - 1)); }
+  function nearest(i) { if (imgs[i]) return i; for (let d = 1; d < N; d++) { if (i - d >= 0 && imgs[i - d]) return i - d; if (i + d < N && imgs[i + d]) return i + d; } return -1; }
   function render(px = 0, py = 0) {
-    const live = canPlay && v.readyState >= 2 && (v.currentTime > 0 || !v.paused);
-    U.uTex.value = live ? vt : poster;
-    if (live) fit(v.videoWidth || 16, v.videoHeight || 9, px, py); else fit(pw, ph, px, py);
-    renderer.setRenderTarget(renderer.getRenderTarget()); renderer.render(scene, cam);
+    const i = nearest(want);
+    if (i >= 0 && i !== shown) { tex.image = imgs[i]; tex.needsUpdate = true; shown = i; }
+    if (i >= 0) fit(imgs[i].naturalWidth, imgs[i].naturalHeight, px, py);
+    renderer.render(scene, cam);
   }
   return {
-    video: v, render, resize, seek,
-    get dur() { return isFinite(v.duration) ? v.duration : 0; },
-    get ok() { return !failed; }, get ready() { return canPlay; },
-    play() { return v.play().catch(() => {}); }, pause() { v.pause(); },
+    render, resize, seek, N,
+    get ok() { return !failed; }, get ready() { return firstOk; },
+    get progress() { return loaded / N; },
   };
 }
