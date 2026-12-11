@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Körfez'in Hikâyesi · Bu deniz bizim.</title>
+<meta name="description" content="İzmir Körfezi neden kokuyor, balıklar neden ölüyor? Gerçek verilerle anlatılan, içinde küçük oyunlar olan bir hikâye. Çözülebilir sorunları sen çöz, körfezi maviye döndür.">
+<meta name="theme-color" content="#16323b">
+<meta property="og:title" content="Körfez'in Hikâyesi · Bu deniz bizim.">
+<meta property="og:description" content="İzmir Körfezi'nin gerçek hikâyesi. Kaydır, oyna, körfezi maviye döndür.">
+<meta property="og:type" content="website">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/iserif-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="k.css">
+</head>
+<body>
+<canvas id="sea" aria-hidden="true"></canvas>
+<div id="fg" aria-hidden="true">
+  <div id="ferry"><svg viewBox="0 0 120 26"><path d="M4 16h108l-8 8H12z" /><path d="M20 16V9h70v7z"/><path d="M28 9V5h50v4z"/><rect x="52" y="0" width="6" height="5"/></svg></div>
+  <svg id="kordon" viewBox="0 0 1440 260" preserveAspectRatio="xMinYMax slice">
+    <!-- rıhtım taşı, babalar, zincir, palmiyeler, Kordon lambası -->
+    <g class="sil">
+      <path d="M0 214 L1440 200 L1440 260 L0 260 Z"/>
+      <g id="bollards"></g>
+      <path id="chain" fill="none" stroke-width="2.2"/>
+      <g transform="translate(90 214)"><path d="M-3 0 C-1 -60 -4 -120 6 -178 L11 -178 C2 -120 5 -60 4 0 Z"/>
+        <g transform="translate(8 -180)"><path d="M0 0 C-30 -18 -62 -12 -86 12 C-58 -4 -30 -6 0 4Z"/><path d="M0 0 C30 -20 66 -14 92 10 C62 -6 30 -4 0 4Z"/><path d="M0 0 C-18 -34 -48 -48 -74 -44 C-44 -36 -20 -22 0 2Z"/><path d="M0 0 C16 -36 46 -52 76 -48 C46 -38 20 -22 0 2Z"/><path d="M0 0 C-4 -30 2 -52 14 -66 C8 -44 6 -22 2 2Z"/><path d="M0 2 C-22 8 -40 30 -46 56 C-30 32 -16 18 2 6Z"/><path d="M0 2 C22 8 42 28 50 54 C32 30 16 16 -2 6Z"/></g></g>
+      <g transform="translate(1290 202) scale(.82)"><path d="M-3 0 C-1 -60 -4 -120 6 -178 L11 -178 C2 -120 5 -60 4 0 Z"/>
+        <g transform="translate(8 -180)"><path d="M0 0 C-30 -18 -62 -12 -86 12 C-58 -4 -30 -6 0 4Z"/><path d="M0 0 C30 -20 66 -14 92 10 C62 -6 30 -4 0 4Z"/><path d="M0 0 C-18 -34 -48 -48 -74 -44 C-44 -36 -20 -22 0 2Z"/><path d="M0 0 C16 -36 46 -52 76 -48 C46 -38 20 -22 0 2Z"/><path d="M0 2 C-22 8 -40 30 -46 56 C-30 32 -16 18 2 6Z"/><path d="M0 2 C22 8 42 28 50 54 C32 30 16 16 -2 6Z"/></g></g>
+      <g transform="translate(1110 204)"><rect x="-2" y="-120" width="4" height="120"/><path d="M-14 -120 h28 l-4 -14 h-20z"/><circle cx="0" cy="-138" r="4"/></g>
+    </g>
+  </svg>
+</div>
+
+<header id="top">
+  <a class="brand" href="#hero">Körfez'in <em>Hikâyesi</em></a>
+  <div class="meter" role="status" aria-live="polite"><span class="mlabel">Körfez</span><span class="mbar"><i id="mfill"></i></span><b id="mpct">%0</b></div>
+</header>
+
+<main>
+  <!-- 1 · HERO -->
+  <section id="hero" class="scene">
+    <div class="hero-copy">
+      <p class="eyebrow">İzmir Körfezi · 2026</p>
+      <h1>Bu deniz <em>bizim.</em></h1>
+      <p class="lede">Ama artık kokuyor. Parmağınla suyu sil, altındaki maviyi gör.</p>
+    </div>
+    <p class="tap" id="tapHint"><span class="dot"></span>Denizi sil</p>
+    <p class="scroll-cue" aria-hidden="true">Kaydır ↓</p>
+  </section>
+
+  <!-- kayan şerit -->
+  <div class="marquee" aria-hidden="true"><div class="mq-track"><span>Kordon</span><span class="it">körfez</span><span>Vapur</span><span>İzmir</span><span class="it">imbat</span><span>Kordon</span><span class="it">körfez</span><span>Vapur</span><span>İzmir</span><span class="it">imbat</span></div></div>
+
+  <!-- 2 · PROBLEM -->
+  <section id="sorun" class="sheet">
+    <h2 class="big">Ne <em>oldu?</em></h2>
+    <p class="intro">Yaz gelince körfez kokmaya başladı. Sonra balıklar kıyıya vurdu. Bunlar söylenti değil; tarihli, kaynaklı.</p>
+    <ol class="facts">
+      <li><span class="num">20.08.2024</span><p>Bayraklı Turan sahiline ölü balıklar vurdu, koku bütün kıyıya yayıldı.</p><a href="https://www.turkiyegazetesi.com.tr/gundem/izmir-korfezi-alarm-veriyor-baliklardan-sonra-midyeler-de-olmeye-basladi-1062228" target="_blank" rel="noopener">Türkiye Gazetesi</a></li>
+      <li><span class="num">1.486 <em>→</em> 7</span><p>İç körfezdeki bir izleme noktasında bir önceki yıl 19 türden 1.486 canlı sayıldı. 2024'te sadece 4 türden 7 canlı kaldı. Midyelerin bir tanesi bile yaşamıyordu.</p><a href="https://www.turkiyegazetesi.com.tr/gundem/izmir-korfezi-alarm-veriyor-baliklardan-sonra-midyeler-de-olmeye-basladi-1062228" target="_blank" rel="noopener">Ege Üniversitesi, Prof. Dr. Alper Doğan</a></li>
+      <li><span class="num">29°C</span><p>Deniz bu kadar ısınınca azot ve fosforla beslenen mikroorganizmalar patladı. Ölünce sudaki oksijeni tükettiler.</p><a href="https://www.turkiyegazetesi.com.tr/gundem/izmirde-balik-olumleri-cemil-tugay-1-5-yil-sure-istedi-1065168" target="_blank" rel="noopener">İzmir Büyükşehir, Eylül 2024</a></li>
+      <li><span class="num">30 dere</span><p>Körfeze 30 dere akıyor. Liman, yük gemileri ve tersane de kirliliğe ekleniyor.</p><a href="https://www.turkiyegazetesi.com.tr/gundem/izmirde-balik-olumleri-cemil-tugay-1-5-yil-sure-istedi-1065168" target="_blank" rel="noopener">İzmir Büyükşehir, Eylül 2024</a></li>
+      <li><span class="num">4 kıyı</span><p>Uydu verisi Bayraklı, Karşıyaka, Konak İskelesi ve Alsancak Limanı önünde alg patlamasını haritaladı.</p><a href="https://www.ntv.com.tr/turkiye/izmir-korfezindeki-kirlilik-uydu-goruntulerine-yansidi,Kaar8qT-8U6Vq579g6MDow" target="_blank" rel="noopener">NTV · MCBÜ ve YTÜ</a></li>
+      <li><span class="num">1,5 yıl</span><p>Eylül 2024'te atık su kaynaklı kirliliğin 1–1,5 yılda biteceği söylendi. Eylül 2025'te ölü balıklar yine kıyıdaydı.</p><a href="https://www.ntv.com.tr/turkiye/galeri-izmir-korfezinde-endiselendiren-goruntu-balik-olumleri-basladi,DUJFwy0lWkqr18m12bVjzQ" target="_blank" rel="noopener">NTV · DHA, 19.09.2025</a></li>
+      <li><span class="num">400 km</span><p>Gediz Nehri sanayi, gübre ve hayvancılık atığını körfeze taşıyor. Ölçümlerde alüminyum, brom, kadmiyum, demir ve çinko çıktı.</p><a href="https://dokuzeylul.com/gediz-alarm-veriyor-sanayi-ve-tarim-atiklari-izmir-korfezini-zehirliyor" target="_blank" rel="noopener">Ege Üniversitesi ölçümleri, Mart 2026</a></li>
+      <li><span class="num">Ekim 2026</span><p>"Ağır metaller kritik seviyede." Sorun bitmedi.</p><a href="https://www.evrensel.net/haber/6004281/izmir-korfezi-ve-gediz-nehrindeki-kirlilik-tehlikeli-boyutlara-ulasiyor-alg-patlamasi-riski-yuksek-agir-metaller-kritik-seviyede" target="_blank" rel="noopener">Evrensel, 10.10.2026</a></li>
+    </ol>
+  </section>
+
+  <!-- su penceresi -->
+  <section class="window" data-dirt="1">
+    <p class="wtext">Ama bunların bir kısmı <em>çözülebilir.</em></p>
+    <p class="wsub">Üç tanesini sen çöz. Her çözümde körfez biraz daha maviye döner.</p>
+  </section>
+
+  <!-- 3 · OYUN 1: FABRİKA BORUSU -->
+  <section id="oyun1" class="sheet game" data-game="pipes">
+    <p class="gnum">Çözüm 1 / 3</p>
+    <h2 class="big">Boruyu <em>çevir.</em></h2>
+    <p class="intro">Bu fabrikanın atığı dereden denize akıyor. Boruları çevirip atığı önce arıtma tesisine götür.</p>
+    <div class="stage" id="pipes"></div>
+    <p class="hint" id="pipesHint">Bir boruya dokun, döner.</p>
+    <div class="why"><p>Uzmanların ilk sözü: <q>Kirliliği kaynağında durdurun.</q> Kirleten sanayi tesislerine biyolojik filtre zorunlu olsun.</p><a href="https://www.dailysabah.com/turkiye/experts-warn-rising-pollution-threatens-marine-life-in-izmir-bay/news/amp" target="_blank" rel="noopener">Dr. Levent Yurga, Ege Üniversitesi · Ağustos 2025</a></div>
+  </section>
+
+  <section class="window" data-after="pipes"><p class="wtext">Kaynak <em>kapandı.</em></p></section>
+
+  <!-- 4 · OYUN 2: YAĞMUR / LAĞIM -->
+  <section id="oyun2" class="sheet game" data-game="drops">
+    <p class="gnum">Çözüm 2 / 3</p>
+    <h2 class="big">Yağmur mu, <em>lağım mı?</em></h2>
+    <p class="intro">Eski şehirde yağmur suyu ile lağım aynı borudan akar. Sağanakta borular taşar, pis su denize gider. Ayır onları.</p>
+    <div class="stage" id="drops"></div>
+    <p class="hint" id="dropsHint">Damla düşerken: temiz yağmuru <b>denize</b>, lağımı <b>arıtmaya</b> gönder.</p>
+    <div class="why"><p>İzmir'de 300 km yağmur suyu ayrıştırma hattı yapıldı. Ayrılan hatlarda lağım arıtmaya, yağmur suyu temiz olarak denize gidiyor.</p><a href="https://izsu.gov.tr/haberler/300-kilometre-yagmursuyu-hatti-ile-altyapida-rekor" target="_blank" rel="noopener">İZSU · Ocak 2026</a></div>
+  </section>
+
+  <section class="window" data-after="drops"><p class="wtext">Borular <em>ayrıldı.</em></p></section>
+
+  <!-- 5 · OYUN 3: ÇAMUR -->
+  <section id="oyun3" class="sheet game" data-game="mud">
+    <p class="gnum">Çözüm 3 / 3</p>
+    <h2 class="big">Çamuru <em>çek.</em></h2>
+    <p class="intro">Kuzey körfezde dibe çamur birikti, su bazı yerlerde 20 santime kadar sığlaştı. Akıntı yoksa deniz kendini temizleyemez.</p>
+    <div class="stage" id="mud"></div>
+    <p class="hint" id="mudHint">Parmağını çamurun üstünde gezdir.</p>
+    <div class="why"><p>Aralık 2024'ten beri körfezin dibinden yaklaşık 1 milyon ton çamur çekildi. Hedef 4 milyon ton.</p><a href="https://www.haberturk.com/korfez-den-1-milyon-ton-camur-cikarildi-3866605" target="_blank" rel="noopener">Habertürk · Mart 2026</a></div>
+  </section>
+
+  <!-- 6 · FİNAL -->
+  <section id="final" class="scene final">
+    <div class="final-copy">
+      <h2 class="big light">Bu deniz <em>hâlâ</em> bizim.</h2>
+      <p class="lede light" id="finalLede">Sen üç sorunu birkaç dakikada çözdün. Gerçekte her biri yıllar, para ve kararlılık istiyor. Ama hepsi çözülebilir.</p>
+    </div>
+  </section>
+
+  <section id="sen" class="sheet">
+    <h2 class="big">Sen ne <em>yapabilirsin?</em></h2>
+    <ol class="acts">
+      <li><b>Anlat.</b><p>Körfezi konuşan insan sayısı arttıkça karar verenler acele eder.</p><button class="btn" id="share">Bu hikâyeyi paylaş ↗</button></li>
+      <li><b>Gördüğünü bildir.</b><p>Dereye ya da denize atık aktığını görürsen fotoğrafla, yerini not al ve ALO 181 Çevre hattına bildir.</p></li>
+      <li><b>Takip et.</b><p>Söz verilen arıtma, ayrıştırma ve tarama işlerinin ne zaman biteceğini sor. Aşağıdaki kaynaklar başlangıç noktası.</p></li>
+    </ol>
+  </section>
+
+  <footer id="kaynak">
+    <h3>Kaynaklar</h3>
+    <ul class="src">
+      <li><a href="https://www.turkiyegazetesi.com.tr/gundem/izmir-korfezi-alarm-veriyor-baliklardan-sonra-midyeler-de-olmeye-basladi-1062228" target="_blank" rel="noopener">Türkiye Gazetesi, 11.09.2024: Balıklardan sonra midyeler de ölmeye başladı</a></li>
+      <li><a href="https://www.turkiyegazetesi.com.tr/gundem/izmirde-balik-olumleri-cemil-tugay-1-5-yil-sure-istedi-1065168" target="_blank" rel="noopener">Türkiye Gazetesi, 27.09.2024: Cemil Tugay 1,5 yıl süre istedi</a></li>
+      <li><a href="https://www.ntv.com.tr/turkiye/izmir-korfezindeki-kirlilik-uydu-goruntulerine-yansidi,Kaar8qT-8U6Vq579g6MDow" target="_blank" rel="noopener">NTV, 22.09.2024: Kirlilik uydu görüntülerine yansıdı</a></li>
+      <li><a href="https://www.dha.com.tr/foto-galeri/izmir-korfezini-kokutan-siyanobakterilermis-2703734" target="_blank" rel="noopener">DHA, 21.08.2025: İzmir Körfezi'ni kokutan siyanobakterilermiş</a></li>
+      <li><a href="https://www.dailysabah.com/turkiye/experts-warn-rising-pollution-threatens-marine-life-in-izmir-bay/news/amp" target="_blank" rel="noopener">Daily Sabah, 21.08.2025: Experts warn rising pollution threatens marine life</a></li>
+      <li><a href="https://www.ntv.com.tr/turkiye/galeri-izmir-korfezinde-endiselendiren-goruntu-balik-olumleri-basladi,DUJFwy0lWkqr18m12bVjzQ" target="_blank" rel="noopener">NTV, 19.09.2025: Balık ölümleri başladı</a></li>
+      <li><a href="https://izsu.gov.tr/haberler/300-kilometre-yagmursuyu-hatti-ile-altyapida-rekor" target="_blank" rel="noopener">İZSU: 300 kilometre yağmur suyu hattı</a></li>
+      <li><a href="https://www.haberturk.com/korfez-den-1-milyon-ton-camur-cikarildi-3866605" target="_blank" rel="noopener">Habertürk, 03.03.2026: Körfez'den 1 milyon ton çamur çıkarıldı</a></li>
+      <li><a href="https://dokuzeylul.com/gediz-alarm-veriyor-sanayi-ve-tarim-atiklari-izmir-korfezini-zehirliyor" target="_blank" rel="noopener">Dokuz Eylül, 21.03.2026: Gediz alarm veriyor</a></li>
+      <li><a href="https://www.evrensel.net/haber/6004281/izmir-korfezi-ve-gediz-nehrindeki-kirlilik-tehlikeli-boyutlara-ulasiyor-alg-patlamasi-riski-yuksek-agir-metaller-kritik-seviyede" target="_blank" rel="noopener">Evrensel, 10.10.2026: Ağır metaller kritik seviyede</a></li>
+    </ul>
+    <p class="note">Sitedeki deniz, kıyı ve oyun görselleri kod ile çizilmiş temsilî görsellerdir, gerçek fotoğraf değildir. Rakamlar yukarıdaki kaynaklardan alınmıştır. Çerez kullanılmaz, kişisel veri toplanmaz.</p>
+    <p class="sign">Körfez'in <em>Hikâyesi</em> · İzmir için yapıldı</p>
+  </footer>
+</main>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
