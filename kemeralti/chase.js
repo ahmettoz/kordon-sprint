@@ -11,13 +11,13 @@ import { person, townLook, seeded } from './people.js';
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- kaçış yolu: rıhtım → Kordon'u karşıya geç → ara sokak → Kıbrıs Şehitleri → ara sokak → arka cadde ----------
-export const ROUTE = [[-36.5, -124], [-37, -143], [-31, -150], [-12, -150], [44, -150], [50, -156], [50, -244], [56, -250], [99, -250], [105, -256], [105, -293]];
+export const ROUTE = [[-36.5, -124], [-37, -143], [-31, -150], [-12, -150], [44, -150], [50, -156], [50, -244], [56, -250], [99, -250], [105, -256], [105, -280]];
 const SEG = []; let LEN = 0;
 for (let i = 0; i < ROUTE.length - 1; i++) { const [ax, az] = ROUTE[i], [bx, bz] = ROUTE[i + 1], l = Math.hypot(bx - ax, bz - az); SEG.push({ ax, az, dx: (bx - ax) / l, dz: (bz - az) / l, l, s0: LEN }); LEN += l; }
 function at(s) { s = clamp(s, 0, LEN - 1e-3); let g = SEG[0]; for (const q of SEG) if (s >= q.s0) g = q; const u = s - g.s0; return { x: g.ax + g.dx * u, z: g.az + g.dz * u, dx: g.dx, dz: g.dz, i: SEG.indexOf(g) }; }
 function sOf(x, z) { let best = 0, bd = 1e9; for (const g of SEG) { const u = clamp((x - g.ax) * g.dx + (z - g.az) * g.dz, 0, g.l), px = g.ax + g.dx * u, pz = g.az + g.dz * u, d = Math.hypot(x - px, z - pz); if (d < bd) { bd = d; best = g.s0 + u; } } return best; }
 const GRAB_S = sOf(50, -200); // bundan sonra yakalanabilir (önce hep sıyrılır)
-const VAN_AT = { x: 105.6, z: -298 };
+const VAN_AT = { x: 106.4, z: -285 }; // 'arka' kirlilik kaynağının (105,-300) önünde
 
 // ---------- devrilen eşyalar (basit fizik) ----------
 const PROPS = [], CL = [];
@@ -84,7 +84,7 @@ bystander(311, -35.2, -139, -1.2, { act: 'phone', say: ['Hop! Ne oluyor?!'] });
 bystander(312, -14, -152.6, 0, { say: ['Hırsız mı o?! Şuradan döndü!'] });
 bystander(313, 46.8, -163, 1.5, { act: 'sip', say: ['Kıbrıs\'tan aşağı koştu!'] });
 bystander(314, 52.6, -186, -1.5, { look: { fem: true }, say: ['Ayy! Dikkat etsene!'] });
-bystander(315, 47.6, -215, 1.2, { old: true, look: { old: true }, act: 'watch', say: ['Aşağı, aşağı! Sola saptı!'] });
+bystander(315, 47.6, -215, 1.2, { old: true, look: { old: true }, act: 'watch', say: ['Aşağı koştu! Sonra sağa, arka caddeye!'] });
 bystander(316, 60, -252.4, 0, { act: 'phone', say: ['Arka caddeye kaçtı!'] });
 
 // ---------- ses (WebAudio sentezi; ayak sesi, nefes, çarpma, yırtılma, minibüs) ----------
@@ -118,7 +118,7 @@ function engineOff() { if (!engine) return; const e = engine; engine = null; e.v
 // ---------- ekran: tünel görüş (nefes azalınca kararır), sarsıntı ----------
 const css = document.createElement('style'); css.textContent = `#chaseV{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;background:radial-gradient(ellipse 75% 70% at 50% 52%,transparent 45%,rgba(4,4,8,.55) 78%,rgba(2,2,4,.92) 100%);transition:opacity .25s}
 #chaseV.hit{background:radial-gradient(ellipse 75% 70% at 50% 52%,transparent 40%,rgba(60,6,4,.5) 78%,rgba(30,2,2,.9) 100%)}
-body.chase #proEye,body.chase #obj,body.chase #mini,body.chase .mini{opacity:0!important;transition:opacity .6s}`;
+body.chase #hud>*:not(#stick):not(#say),body.chase #actBtn,body.chase #proEye{opacity:0!important;pointer-events:none!important;transition:opacity .6s}`;
 document.head.appendChild(css);
 const vig = document.createElement('div'); vig.id = 'chaseV'; document.body.appendChild(vig);
 
@@ -140,7 +140,7 @@ export function setupChaseWorld(on) { for (const c of CL) for (const p of c.prop
 function runV(run) { // oyuncunun koşu hızı: normalde tempolu koşu, Shift / tam itilmiş joystick = depar (nefes harcar)
   if (C.grab > 0) return 0;
   if (C.stumble > 0) return 1.6;
-  if (C.tired) return 4.9;
+  if (C.tired) return 5.5;
   return run && C.stam > 0 ? 7.3 : 6.1;
 }
 function endChase() { C.on = false; CTRL.runV = null; CTRL.accK = null; CTRL.camFollow = null; CTRL.zoom = null; CTRL.timeK = null; document.body.classList.remove('chase'); }
@@ -153,12 +153,12 @@ TICKS.push((dt, t) => {
   for (const b of BY) if (b.rig.G.visible) byTick(b, dt, t, hood);
   // minibüs sonu
   if (C.end === 'van' || C.end === 'grab') vanTick(dt);
-  if (C.after > 0) { C.after -= dt; breathTick(dt, Math.max(0, C.after / 9)); C.fov *= Math.exp(-dt * 2); CTRL.fovAdd = C.fov; vig.style.opacity = (Math.max(0, C.after / 9) * .5).toFixed(2); if (C.after <= 0) { CTRL.fovAdd = 0; CTRL.camOff = null; vig.style.opacity = 0; } }
+  if (C.after > 0) { C.after -= dt; camOff.multiplyScalar(Math.exp(-dt * 4)); breathTick(dt, Math.max(0, C.after / 9)); C.fov *= Math.exp(-dt * 2); CTRL.fovAdd = C.fov; vig.style.opacity = (Math.max(0, C.after / 9) * .5).toFixed(2); if (C.after <= 0) { CTRL.fovAdd = 0; CTRL.camOff = null; vig.style.opacity = 0; } }
   if (!C.on) return;
   C.t += dt;
   // --- oyuncu: nefes / sendeleme / kamera ---
   const sprint = H.v > 6.6;
-  if (sprint) C.stam = Math.max(0, C.stam - dt / 7.5); else C.stam = Math.min(1, C.stam + dt * (H.v < 3 ? .32 : .12));
+  if (sprint) C.stam = Math.max(0, C.stam - dt / 9); else C.stam = Math.min(1, C.stam + dt * (H.v < 3 ? .35 : .2));
   if (C.stam <= 0) C.tired = true; else if (C.tired && C.stam > .35) C.tired = false;
   if (C.stumble > 0) C.stumble -= dt;
   const sp = clamp(H.v / 7.3, 0, 1);
@@ -173,7 +173,7 @@ TICKS.push((dt, t) => {
   // --- kapüşonlu: yol üzerinde koşu modeli ---
   const d = Math.hypot(H.x - hood.x, H.z - hood.z), hs = sOf(H.x, H.z);
   const here = at(C.s), ahead = at(C.s + 4.5); const turn = Math.abs(wrapA(Math.atan2(ahead.dx, ahead.dz) - Math.atan2(here.dx, here.dz)));
-  let vt = 6.55 * (1 - Math.min(.34, turn * .3));
+  let vt = (C.s > GRAB_S ? 6.05 : 6.5) * (1 - Math.min(.34, turn * .3)); // son bölümde o da yoruldu
   if (d < 4.5 && C.adr > 0) { vt += 1.1; C.adr = Math.max(0, C.adr - dt * .3); } else C.adr = Math.min(1, C.adr + dt * .1);
   // gizli lastik bant: çok açılırsa yorulur (yavaşlar, durup nefeslenir), oyuncu her zaman yetişebilir
   const gap = hs < C.s ? d : -d; // oyuncu arkadaysa pozitif
