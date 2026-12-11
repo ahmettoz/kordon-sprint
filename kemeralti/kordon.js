@@ -1,6 +1,8 @@
 // Kordon: Konak'tan kuzeye deniz kenarı. Rıhtım, yürüyüş yolu, bisiklet yolu, çim + palmiyeler,
 // iki yönlü cadde (park şeritleri), kaldırım ve balkonlu Kordon apartmanları. Toon stil, birleştirilmiş tek grup.
 import * as THREE from '../js/three.module.min.js';
+import { GFX } from './gfx.js';
+import { kordonFacade, facadeMat } from './facade.js';
 import { tm, PLAZA, SOLIDS, CAMBOX, palm, mergeStatic, inkHull, rnd, pick } from './k.js';
 
 export const KORDON = { x0: PLAZA.x0 - .6, z0: -420, z1: PLAZA.z0 + 2, road: [-30, -14], laneS: -25.2, laneN: -18.8, parkW: -28.6, parkE: -15.4 };
@@ -45,7 +47,7 @@ function kFacade(wall) {
   g.fillStyle = 'rgba(80,60,40,.08)'; g.fillRect(0, 120, 128, 8);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return tm(0xffffff, { map: t });
 }
-const KF = KWALL.map(kFacade), KW = KWALL.map(c => tm(c));
+const KF = KWALL.map((c, i) => GFX.real ? facadeMat(tm, kordonFacade(c, i + 1)) : kFacade(c)), KW = KWALL.map(c => tm(c));
 const slabM = tm(0xf7f4ee), railM = tm(0xbfdbe3), blindM = [tm(0xe8d6b8), tm(0xd8c3a0), tm(0xcfe3ea), tm(0xeec3cf)], shopG = tm(0x3e4a55), awnM = [tm(0xff8a5b), tm(0x9baa6b), tm(0x6f9fb3), tm(0xd96c9a), tm(0x2f3b45)];
 const tankM = tm(0xeeeeea), solarM = tm(0x4a5f78);
 function scaleUV(geo, su, sv) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); return geo; }
