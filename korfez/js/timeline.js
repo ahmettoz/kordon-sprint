@@ -1,4 +1,5 @@
 // Zaman makinesi: sabit sahne, kaydırdıkça yıl 2017 → 2026 akar. Sadece kaynağı olan anlar gösterilir.
+import { blurNum } from './motion.js';
 const EV = [
   { y: 2017.0, date: '2017 – 2024 ortası', text: 'Uydu ölçümlerine göre körfezin büyük kısmı kirlilik eşiğinin altındaydı.', src: 'NTV · MCBÜ ve YTÜ uydu haritası', url: 'https://www.ntv.com.tr/turkiye/izmir-korfezindeki-kirlilik-uydu-goruntulerine-yansidi,Kaar8qT-8U6Vq579g6MDow', dirt: .12, o2: .9, fish: 1486, temp: 0 },
   { y: 2023.5, date: '2023', text: 'İç körfezdeki bir izleme noktasında 19 türden 1.486 canlı sayıldı.', src: 'Ege Üniversitesi · Türkiye Gazetesi', url: 'https://www.turkiyegazetesi.com.tr/gundem/izmir-korfezi-alarm-veriyor-baliklardan-sonra-midyeler-de-olmeye-basladi-1062228', dirt: .25, o2: .78, fish: 1486, temp: 0 },
@@ -50,11 +51,11 @@ export function initTimeline(sec, RM) {
     ps += (p - ps) * (RM ? 1 : .14);
     const S = state(ps);
     show(S.i);
-    yearEl.textContent = Math.floor(S.y);
+    blurNum(yearEl, S.y, x => String(Math.floor(x)));
     merc.setAttribute('height', (S.temp / 34 * 182).toFixed(1)); merc.setAttribute('y', (186 - S.temp / 34 * 182).toFixed(1));
     tempEl.textContent = S.temp > 28.6 ? '29°C' : '';
     o2.style.transform = `scaleX(${S.o2.toFixed(3)})`;
-    cnt.textContent = Math.round(S.fish).toLocaleString('tr-TR');
+    blurNum(cnt, S.fish);
     line.style.transform = `scaleX(${ps.toFixed(4)})`;
     hint.style.opacity = ps < .02 ? 1 : 0;
     // su
