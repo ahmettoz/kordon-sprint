@@ -11,13 +11,15 @@ export function createMap({ ice, phone, ICE = '#7fe7ff' }) {
   S.background = new THREE.Color('#07090b');
   const C = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 5, 400000);
   const st = { prog: 0, ready: false };
-  const U = { uEx: { value: 1.6 }, uIce: { value: new THREE.Color(ICE) }, uFogD: { value: 90000 }, uT: { value: 0 }, uCity: { value: 1 } };
+  const U = { uHeat: { value: 0 }, uAlg: { value: 0 }, uEx: { value: 1.6 }, uIce: { value: new THREE.Color(ICE) }, uFogD: { value: 90000 }, uT: { value: 0 }, uCity: { value: 1 } };
 
   // ---------- arazi ----------
   const TERR_V = `uniform float uEx; uniform vec4 uB; varying vec3 vW; varying vec2 vUv; varying float vH;
     void main(){ vec3 w=position; vH=w.y; w.y=max(w.y,0.)*uEx; vW=w; vUv=(position.xz-uB.xy)/(uB.zw-uB.xy); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
-  const TERR_F = `uniform sampler2D uTx,uTx2; uniform vec4 uB2; uniform vec2 uPx; uniform vec3 uIce; uniform float uFogD,uT,uCity,uNear; varying vec3 vW; varying vec2 vUv; varying float vH;
+  const TERR_F = `uniform sampler2D uTx,uTx2; uniform vec4 uB2; uniform vec2 uPx; uniform vec3 uIce; uniform float uFogD,uT,uCity,uNear,uHeat,uAlg; varying vec3 vW; varying vec2 vUv; varying float vH;
     float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+    float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+    float fbm(vec2 p){ return vn(p)*.55+vn(p*2.1+3.1)*.28+vn(p*4.3+7.7)*.17; }
     void main(){
       float dist=length(vW-cameraPosition);
       vec3 t=texture2D(uTx,vUv).rgb;
@@ -41,6 +43,21 @@ export function createMap({ ice, phone, ICE = '#7fe7ff' }) {
       // deniz: koyu, ince ızgara (1 km)
       vec2 g=abs(fract(vW.xz/1000.+.5)-.5)/max(fwidth(vW.xz/1000.),vec2(1e-4)); float grid=1.-clamp(min(g.x,g.y),0.,1.);
       vec3 sea=vec3(.006,.013,.02)+uIce*grid*.035*(1.-smoothstep(15000.,60000.,dist));
+      // ısınma: iç körfez kehribar parlar; yosun: kıyıdan yayılan yeşil lekeler
+      float inner=1.-smoothstep(4000.,32000.,length(vW.xz-vec2(-2500.,-3000.)));
+      float fl=fbm(vW.xz/2600.+vec2(uT*.02,-uT*.013));
+      // ısınma: sıcaklık eş çizgileri (kehribar), içeriye doğru sıklaşır
+      float T=inner*.9+fl*.35; float tq=T*15.-uT*.08; float iso=1.-clamp(abs(fract(tq)-.5)/max(fwidth(tq)*1.2,1e-4),0.,1.);
+      vec3 amb=vec3(1.,.5,.16);
+      sea+=amb*uHeat*(.004+.014*T*T)*(1.-uAlg*.7)+amb*iso*uHeat*smoothstep(.1,.5,T)*(.35+.5*T)*(1.-uAlg*.8);
+      // yosun: kıyıdan yayılan lekeler; koyu yeşil zemin + parlak benekler + kenar çizgisi
+      float cn=0.; for(int i=0;i<6;i++){ float a=float(i)*1.047; cn+=texture2D(uTx,vUv+vec2(cos(a),sin(a))*uPx*14.).b; } cn=1.-cn/6.;
+      float al=fbm(vW.xz/1500.+vec2(-uT*.01,uT*.008))*.75+cn*.9+inner*.15;
+      float th=1.35-uAlg*1.05; float pch=smoothstep(th,th+.1,al)*uAlg;
+      float rim=1.-clamp(abs(al-th)/max(fwidth(al)*1.4,1e-4),0.,1.);
+      vec2 sc=vW.xz/(dist<5000.?9.:38.); vec2 sid=floor(sc); vec2 jo=vec2(h2(sid+1.7),h2(sid+5.3))-.5; float sr=.06+.12*h2(sid+9.1); float sp=step(.45,h2(sid))*(1.-smoothstep(sr*.4,sr,length(fract(sc)-.5-jo*.6)))*(1.-smoothstep(.3,1.,fwidth(sc.x)))*smoothstep(150.,700.,dist)*(.5+.5*sin(uT*1.3+h2(sid)*30.));
+      vec3 gr=vec3(.55,.95,.25);
+      sea=mix(sea,vec3(.008,.02,.006)+gr*.09*pow(fbm(vW.xz/500.+uT*.004)*fbm(vW.xz/120.),1.6),pch*.85)+gr*sp*pch*1.7+gr*rim*uAlg*.6*step(.001,uAlg);
       c=mix(c,sea,wat);
       c+=uIce*coast*1.6+uIce*.05*(1.-wat)*0.;
       if(uNear<.5) c=mix(vec3(.027,.035,.043),c,edge);
@@ -158,6 +175,8 @@ export function createMap({ ice, phone, ICE = '#7fe7ff' }) {
     { t: 'NARLIDERE', at: ll(27.0, 38.395), a: [5000, 60000] },
     { t: 'GÜZELBAHÇE', at: ll(26.89, 38.37), a: [9000, 1e9] },
     { t: 'SAAT KULESİ', s: '1901 · 25 m', at: [0, 0], a: [0, 1500], dy: 27, tower: 1 },
+    { t: 'YÜZEY SUYU · 29°C', s: 'YAZ 2024', at: ll(27.06, 38.45), a: [0, 1e9], key: 1, when: (s, v) => s > 1.7 && s < 2.45 },
+    { t: 'TURAN · 20.08.2024', s: 'TOPLU BALIK ÖLÜMÜ', at: ll(27.1535, 38.4655), a: [0, 1e9], key: 1, when: (s, v) => s > 2.55 && v < .15 },
   ].map(l => ({ ...l, x: l.at[0], z: l.at[1], y: l.y === 0 ? 0 : null }));
   const box = document.createElement('div'); box.id = 'mapL'; box.setAttribute('aria-hidden', 'true'); document.body.appendChild(box);
   for (const l of LB) { const e = document.createElement('div'); e.className = 'ml' + (l.big ? ' big' : '') + (l.key ? ' key' : ''); e.innerHTML = `<i></i><b>${l.t}</b>${l.s ? `<span>${l.s}</span>` : ''}`; box.appendChild(e); l.el = e; l.o = 0; }
@@ -169,15 +188,28 @@ export function createMap({ ice, phone, ICE = '#7fe7ff' }) {
   const dir = (az, el) => tmp.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
   let alt = 1e9;
 
-  function update(u, v, t, ptr, w, h) {
+  // kamera durakları: 0 körfez, 1 Saat Kulesi, 2 ısınan körfez, 3 Turan (yosun)
+  const MK = ph => [
+    { L: ph ? L0k : L0, d: ph ? 56000 : 66000, el: ph ? 1.5 : 1.32, az: .18, fx: 0 },
+    { L: L1, d: ph ? 95 : 78, el: .16, az: -1.25, fx: -.17 },
+    { L: new THREE.Vector3(-4500, 0, -2600), d: ph ? 30000 : 17000, el: 1.0, az: .12, fx: -.12 },
+    { L: new THREE.Vector3(1400, 0, -4200), d: ph ? 9000 : 6200, el: .72, az: -.3, fx: -.15 },
+  ];
+  let S0 = 0;
+  const el0 = (A, B, e) => lerp(A.el, B.el, e) > .5 ? 1 : .5;
+  function update(sIn, v, t, ptr, w, h) {
     U.uT.value = t;
-    const ph = innerWidth < 600;
-    // u: 0 tepeden körfez, 1 Saat Kulesi
-    const d0 = ph ? 56000 : 66000, d1 = ph ? 95 : 78;
-    const d = Math.exp(lerp(Math.log(d0), Math.log(d1), sstep(0, 1, u)));
-    look.lerpVectors(L1, ph ? L0k : L0, clamp((d - d1) / (d0 - d1)));
-    const el = lerp(ph ? 1.5 : 1.32, .16, sstep(.25, 1, u)), az = lerp(.18, -1.25, sstep(.3, 1, u)) + ptr.x * .06 * u;
-    pos.copy(look).addScaledVector(dir(az, el + ptr.y * .03 * u), d);
+    const ph = innerWidth < 600, ks = MK(ph), S = clamp(sIn, 0, 3); S0 = S;
+    const i = Math.min(2, Math.floor(S)), f = S - i, A = ks[i], B = ks[i + 1], e = sstep(0, 1, f);
+    const u = Math.min(1, S);
+    const d = Math.exp(lerp(Math.log(A.d), Math.log(B.d), e));
+    const wL = Math.abs(B.d - A.d) > 1 ? clamp(Math.abs(d - A.d) / Math.abs(B.d - A.d)) : e;
+    look.lerpVectors(A.L, B.L, i === 0 ? clamp((d - B.d) / (A.d - B.d)) * -1 + 1 : wL);
+    const ee = i === 0 ? sstep(.25, 1, f) : e, ea = i === 0 ? sstep(.3, 1, f) : e;
+    // kamera hiç durmaz: yavaş yörünge + nefes
+    const el = lerp(A.el, B.el, ee) + Math.sin(t * .13) * .04 * Math.min(1, el0(A, B, ee)), az = lerp(A.az, B.az, ea) + ptr.x * .06 * u + Math.sin(t * .07) * .22 + t * .006;
+    pos.copy(look).addScaledVector(dir(az, el + ptr.y * .03 * u), d * (1 + Math.sin(t * .11) * .05));
+    U.uHeat.value = sstep(1.35, 2, S); U.uAlg.value = sstep(2.25, 2.95, S);
     // v: kuleden damlaya
     const dv = sstep(0, 1, v);
     const dropY = lerp(-3, 3.2, sstep(.05, .55, v)) + Math.sin(t * 1.3) * .12 * sstep(.4, .6, v);
@@ -190,9 +222,9 @@ export function createMap({ ice, phone, ICE = '#7fe7ff' }) {
     pos.lerp(pTo, sstep(0, .4, v));
     C.position.copy(pos); C.lookAt(look);
     alt = C.position.y;
-    C.near = clamp(d * .02, .3, 2000) * (v > 0 ? .3 : 1); C.far = Math.max(2e5, d * 4); C.fov = ph ? 52 : innerWidth < 900 ? 46 : 38; C.aspect = w / h; const fx = ph ? 0 : -.17 * sstep(.5, 1, u) * (1 - sstep(.1, .6, v)); C.setViewOffset(w, h, fx * w, 0, w, h); C.updateProjectionMatrix();
-    U.uFogD.value = lerp(140000, 6000, sstep(.3, 1, u));
-    U.uEx.value = lerp(1.8, 1.2, sstep(.4, 1, u));
+    C.near = clamp(Math.min(d, C.position.distanceTo(look)) * .02, .3, 2000) * (v > 0 ? .3 : 1); C.far = Math.max(2e5, d * 4); C.fov = ph ? 52 : innerWidth < 900 ? 46 : 38; C.aspect = w / h; const fx = ph ? 0 : lerp(A.fx, B.fx, e) * (1 - sstep(.1, .6, v)); C.setViewOffset(w, h, fx * w, 0, w, h); C.updateProjectionMatrix();
+    U.uFogD.value = clamp(d * 2.6, 6000, 140000);
+    U.uEx.value = lerp(1.2, 1.8, clamp(Math.log(d / 78) / Math.log(850)));
     U.uCity.value = 1;
     if (bld) { bld.material.uniforms.uA.value = sstep(.35, .7, u); bld.material.uniforms.uPx.value = Math.min(devicePixelRatio, 2); }
     tower.visible = u > .45;
@@ -205,7 +237,7 @@ export function createMap({ ice, phone, ICE = '#7fe7ff' }) {
     for (const l of LB) {
       tmp.set(l.x, l.y ?? 0, l.z).project(C);
       const inV = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
-      const show = inV && D >= l.a[0] && D <= l.a[1] && !(l.big && (v > 0 || ph)) && (l.tower ? v < .4 && u > .8 : v < .2);
+      const show = inV && (l.when ? l.when(S0, v) : D >= l.a[0] && D <= l.a[1] && !(l.big && (v > 0 || ph || S0 > 1.2)) && (l.tower ? v < .4 && u > .8 && S0 < 1.25 : v < .2));
       l.o += ((show ? 1 : 0) - l.o) * .12;
       if (l.o < .01) { l.el.style.opacity = 0; continue; }
       l.el.style.opacity = l.o.toFixed(3);

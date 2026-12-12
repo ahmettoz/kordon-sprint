@@ -158,7 +158,7 @@ size(); addEventListener('resize', () => { size(); anchors(); });
 const N7 = 7 / NF;
 const K = {
   map:    { cam: [0, 1.7, 13], look: [0, 1.5, 0], warm: 0, sick: .2, inside: 0, school: .06, hero: 0, fx: -.17, fy: .14 },
-  drop:   { cam: [0, 1.7, 13], look: [0, 1.5, 0], warm: 0, sick: .2, inside: 0, school: .06, hero: 0, fx: -.17, fy: .14 },
+  drop:   { cam: [0, 1.7, 13], look: [0, 1.5, 0], warm: .5, sick: .9, inside: 0, school: .06, hero: 0, fx: -.17, fy: .14 },
   warm:   { cam: [-3.2, 2.6, 11.5], look: [0, 1.4, 0], warm: 1, sick: .35, inside: 0, school: .06, hero: 0, fx: -.17, fy: .14 },
   sick:   { cam: [2.6, .7, 9.6], look: [0, 1.6, 0], warm: .6, sick: 1, inside: 0, school: .03, hero: 0, fx: -.17, fy: .14 },
   school: { cam: [0, 1.4, 11], look: [0, 1.6, -2], warm: .2, sick: .45, inside: 1, school: 1, hero: 0, fx: -.12, fy: .1 },
@@ -169,12 +169,12 @@ const K = {
 const KEYS = ['warm', 'sick', 'inside', 'school', 'hero', 'fx', 'fy', 'heal', 'hy', 'dim'];
 const secs = [...document.querySelectorAll('main > .sc')];
 let A = [];
-let MI = [0, 1, 2];
-function anchors() { A = secs.map(s => ({ y: s.offsetTop + s.offsetHeight / 2 - innerHeight / 2, k: K[s.dataset.k], s })); A[0].y = 0; MI = ['m1', 'm2', 'a1'].map(id => secs.findIndex(s => s.id === id)); }
+let MI = [0, 1, 2, 3, 4];
+function anchors() { A = secs.map(s => ({ y: s.offsetTop + s.offsetHeight / 2 - innerHeight / 2, k: K[s.dataset.k], s })); A[0].y = 0; MI = ['m1', 'm2', 'a2', 'a3', 'a1'].map(id => secs.findIndex(s => s.id === id)); }
 anchors(); document.fonts && document.fonts.ready.then(anchors);
 function target(y) {
   let i = 0; while (i < A.length - 1 && A[i + 1].y <= y) i++;
-  const a = A[i], b = A[Math.min(A.length - 1, i + 1)], u = b === a ? 0 : clamp((y - a.y) / (b.y - a.y)), e = sstep(.15, .85, u);
+  const a = A[i], b = A[Math.min(A.length - 1, i + 1)], u = b === a ? 0 : clamp((y - a.y) / (b.y - a.y)), e = sstep(0, 1, u);
   const T = { cam: a.k.cam.map((v, j) => lerp(v, b.k.cam[j], e)), look: a.k.look.map((v, j) => lerp(v, b.k.look[j], e)), idx: u > .5 ? i + 1 : i };
   for (const k of KEYS) T[k] = lerp(a.k[k] ?? 0, b.k[k] ?? 0, e);
   return T;
@@ -252,7 +252,8 @@ function frame(now) {
   let camT = relT >= 0 ? cur.cam.map((v, j) => lerp(v, [0, 2.2, phone ? 17.5 : 21][j], out)) : cur.cam;
   const lookT = relT >= 0 ? cur.look.map((v, j) => lerp(v, [0, phone ? -.4 : .5, 0][j], out)) : cur.look;
   if (phone && innerWidth < 600) { const far = 1 + .28 * (1 - fe); camT = camT.map((v, j) => cur.look[j] + (v - cur.look[j]) * far); }
-  C.position.set(camT[0] + Math.sin(t * .31) * .25 * sw + ptr.sx * 1.2, camT[1] + Math.sin(t * .47) * .15 * sw - ptr.sy * .6, camT[2]);
+  { const oa = (Math.sin(t * .09) * .32 + Math.sin(t * .041) * .18) * sw, dx = camT[0] - lookT[0], dz = camT[2] - lookT[2], ca = Math.cos(oa), sa = Math.sin(oa);
+    C.position.set(lookT[0] + dx * ca - dz * sa + Math.sin(t * .31) * .25 * sw + ptr.sx * 1.2, camT[1] + Math.sin(t * .47) * .3 * sw - ptr.sy * .6, lookT[2] + dx * sa + dz * ca); }
   C.lookAt(lookT[0] + ptr.sx * 2, lookT[1] - ptr.sy, lookT[2]);
   ptr.sx += (ptr.x - ptr.sx) * .05; ptr.sy += (ptr.y - ptr.sy) * .05;
   const w = innerWidth, h = innerHeight; C.setViewOffset(w, h, phone ? 0 : cur.fx * w, phone ? cur.fy * h : 0, w, h);
@@ -270,10 +271,10 @@ function frame(now) {
   }
   bloom.strength = .55 + back * .15 + (relT >= 0 ? sstep(3, 6, rel) * .1 : 0); fin.uniforms.uT.value = t;
   // açılış haritası: tepeden körfez → Konak → damla; damlaya girerken parlama ile ana sahneye geçiş
-  const y0 = A[MI[0]].y, y1 = A[MI[1]].y, y2 = A[MI[2]].y;
-  const mU = clamp((scrollY - y0) / (y1 - y0)), mV = clamp((scrollY - y1) / ((y2 - y1) * .78));
+  const ys = MI.map(i => A[i].y); let mU = 0; for (let j = 0; j < 3; j++) mU += clamp((scrollY - ys[j]) / (ys[j + 1] - ys[j]));
+  const mV = clamp((scrollY - ys[3]) / ((ys[4] - ys[3]) * .78));
   const mk = RM ? 1 : 1 - Math.exp(-dt * 5);
-  mapS.u = Math.abs(mU - mapS.u) > .35 ? mU : mapS.u + (mU - mapS.u) * mk; mapS.v = Math.abs(mV - mapS.v) > .35 ? mV : mapS.v + (mV - mapS.v) * mk;
+  mapS.u = Math.abs(mU - mapS.u) > .8 ? mU : mapS.u + (mU - mapS.u) * mk; mapS.v = Math.abs(mV - mapS.v) > .35 ? mV : mapS.v + (mV - mapS.v) * mk;
   const inMap = mV < 1 && mapS.v < .995;
   if (!inMap && mapS.was) mapS.fl = Math.max(mapS.fl, .9); mapS.was = inMap;
   if (inMap) { RP.scene = MAP.S; RP.camera = MAP.C; MAP.update(mapS.u, mapS.v, t, { x: ptr.sx, y: ptr.sy }, w, h); bloom.strength = .8; }
