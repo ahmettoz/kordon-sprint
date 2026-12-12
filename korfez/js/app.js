@@ -12,6 +12,7 @@ import Lenis from './lenis.mjs';
 import { sound } from './sound.js';
 import { makeGate } from './gate.js';
 import { createHud } from './hud.js';
+import { createMap } from './map.js';
 
 const $ = s => document.querySelector(s);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -141,12 +142,13 @@ const glowTex = (() => { const cv = document.createElement('canvas'); cv.width =
 const pool = new THREE.Mesh(new THREE.CircleGeometry(2.2, 48), new THREE.MeshBasicMaterial({ color: '#7fe7ff', map: glowTex, transparent: true, opacity: .25, depthWrite: false, blending: THREE.AdditiveBlending })); pool.rotation.x = -Math.PI / 2; pool.position.set(.4, .02, .3); floor.add(pool);
 
 // son işlem: parıltı + renk sapması + vinyet + film greni
-const comp = new EffectComposer(R); comp.addPass(new RenderPass(S, C));
+const MAP = createMap({ ice, phone });
+const comp = new EffectComposer(R); const RP = new RenderPass(S, C); comp.addPass(RP);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .55, .6, .82); comp.addPass(bloom);
-const fin = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uCA: { value: 1 } }, vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float uT,uCA;varying vec2 vU;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+const fin = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uCA: { value: 1 }, uFl: { value: 0 }, uFlC: { value: new THREE.Color('#d8f6ff') } }, vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float uT,uCA,uFl;uniform vec3 uFlC;varying vec2 vU;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   void main(){vec2 c=vU-.5;float d=dot(c,c);vec2 o=c*d*.014*uCA;vec3 col=vec3(texture2D(tDiffuse,vU+o).r,texture2D(tDiffuse,vU).g,texture2D(tDiffuse,vU-o).b);
-  col*=1.-d*1.05;col+=(h(vU*900.+fract(uT))-.5)*.035;gl_FragColor=vec4(col,1.);}` });
+  col=mix(col,uFlC,uFl*(1.-d*.6));col*=1.-d*1.05;col+=(h(vU*900.+fract(uT))-.5)*.035;gl_FragColor=vec4(col,1.);}` });
 comp.addPass(fin); comp.addPass(new OutputPass());
 function size() { phone = innerWidth < 900 || matchMedia('(pointer:coarse)').matches; R.setSize(innerWidth, innerHeight, false); comp.setSize(innerWidth, innerHeight); C.aspect = innerWidth / innerHeight; C.fov = innerWidth < 600 ? 52 : innerWidth < 900 ? 44 : 34; C.updateProjectionMatrix(); for (const o of [murk, sparks]) o.material.uniforms.uPx.value = R.getPixelRatio() * innerHeight / 900; }
 size(); addEventListener('resize', () => { size(); anchors(); });
@@ -155,6 +157,7 @@ size(); addEventListener('resize', () => { size(); anchors(); });
 // cam/look: kamera; warm/sick: suyun hali; inside: damlanın içinde mi; school: sürünün oranı; hero: senin balığın; fx/fy: kadraj kayması (masaüstü/telefon)
 const N7 = 7 / NF;
 const K = {
+  map:    { cam: [0, 1.7, 13], look: [0, 1.5, 0], warm: 0, sick: .2, inside: 0, school: .06, hero: 0, fx: -.17, fy: .14 },
   drop:   { cam: [0, 1.7, 13], look: [0, 1.5, 0], warm: 0, sick: .2, inside: 0, school: .06, hero: 0, fx: -.17, fy: .14 },
   warm:   { cam: [-3.2, 2.6, 11.5], look: [0, 1.4, 0], warm: 1, sick: .35, inside: 0, school: .06, hero: 0, fx: -.17, fy: .14 },
   sick:   { cam: [2.6, .7, 9.6], look: [0, 1.6, 0], warm: .6, sick: 1, inside: 0, school: .03, hero: 0, fx: -.17, fy: .14 },
@@ -166,7 +169,8 @@ const K = {
 const KEYS = ['warm', 'sick', 'inside', 'school', 'hero', 'fx', 'fy', 'heal', 'hy'];
 const secs = [...document.querySelectorAll('main > .sc')];
 let A = [];
-function anchors() { A = secs.map(s => ({ y: s.offsetTop + s.offsetHeight / 2 - innerHeight / 2, k: K[s.dataset.k], s })); A[0].y = 0; }
+let MI = [0, 1, 2];
+function anchors() { A = secs.map(s => ({ y: s.offsetTop + s.offsetHeight / 2 - innerHeight / 2, k: K[s.dataset.k], s })); A[0].y = 0; MI = ['m1', 'm2', 'a1'].map(id => secs.findIndex(s => s.id === id)); }
 anchors(); document.fonts && document.fonts.ready.then(anchors);
 function target(y) {
   let i = 0; while (i < A.length - 1 && A[i + 1].y <= y) i++;
@@ -189,6 +193,7 @@ const TINT = { ice: col('#cfeee8'), warm: col('#ffd9b0'), sick: col('#b7c98a'), 
 const MURK = { ice: col('#bfe9ff'), warm: col('#ffb86b'), sick: col('#9cbf4a') };
 const IN_CLEAN = col('#1d5a6a'), IN_WARM = col('#5a4426'), IN_SICK = col('#2f3d16'), IN_BOT = col('#020607'), inTop = new THREE.Color();
 const tone = new THREE.Color(), tmp = new THREE.Color(), tint = new THREE.Color(), murkC = new THREE.Color();
+const mapS = { u: 0, v: 0, fl: 0 };
 let t0 = performance.now(), lastIn = 0, relT = -1, toneHex = '', shownPct = 0, lastIdx = -1;
 function frame(now) {
   lenis && lenis.raf(now);
@@ -263,6 +268,18 @@ function frame(now) {
     heroMesh.rotation.y = Math.sin(t * 3) * .06;
   }
   bloom.strength = .55 + back * .15 + (relT >= 0 ? sstep(3, 6, rel) * .2 : 0); fin.uniforms.uT.value = t;
+  // açılış haritası: tepeden körfez → Konak → damla; damlaya girerken parlama ile ana sahneye geçiş
+  const y0 = A[MI[0]].y, y1 = A[MI[1]].y, y2 = A[MI[2]].y;
+  const mU = clamp((scrollY - y0) / (y1 - y0)), mV = clamp((scrollY - y1) / ((y2 - y1) * .78));
+  const mk = RM ? 1 : 1 - Math.exp(-dt * 5);
+  mapS.u = Math.abs(mU - mapS.u) > .35 ? mU : mapS.u + (mU - mapS.u) * mk; mapS.v = Math.abs(mV - mapS.v) > .35 ? mV : mapS.v + (mV - mapS.v) * mk;
+  const inMap = mV < 1 && mapS.v < .995;
+  if (!inMap && mapS.was) mapS.fl = Math.max(mapS.fl, .9); mapS.was = inMap;
+  if (inMap) { RP.scene = MAP.S; RP.camera = MAP.C; MAP.update(mapS.u, mapS.v, t, { x: ptr.sx, y: ptr.sy }, w, h); bloom.strength = .8; }
+  else { RP.scene = S; RP.camera = C; MAP.hide(); }
+  const flT = inMap ? sstep(.88, .995, mapS.v) : 0; mapS.fl += (flT - mapS.fl) * (flT > mapS.fl ? .5 : 1 - Math.exp(-dt * 2.6));
+  fin.uniforms.uFl.value = RM ? 0 : mapS.fl * .75;
+  document.documentElement.classList.toggle('inmap', inMap);
   comp.render();
 
   // yazılar: alt/üst kenara yaklaşınca söner
@@ -285,7 +302,7 @@ if (!back) {
   const open = () => { load.classList.add('gone'); document.documentElement.classList.remove('lock'); lenis && lenis.start(); sound.fx('whoosh'); setTimeout(() => load.remove(), 1300); };
   const g = makeGate($('#lGate'), { ms: 900, onDone: () => setTimeout(open, 200), onProgress: p => load.style.setProperty('--l', .5 + p * .5) });
   const step = now => {
-    const k = clamp((now - t1) / 1400); shown += (k - shown) * .18; if (k >= 1 && shown > .985) shown = 1;
+    const k = Math.min(clamp((now - t1) / 1400), MAP.st.prog); shown += (k - shown) * .18; if (k >= 1 && shown > .985) shown = 1;
     if (!load.isConnected) return; $('#lPct').textContent = String(Math.round(shown * 100)).padStart(3, '0'); load.style.setProperty('--l', shown * .5);
     if (shown < 1) return requestAnimationFrame(step);
     load.classList.add('ready'); const b = $('#lGate'); b.hidden = false; b.focus({ preventScroll: true });
@@ -341,4 +358,4 @@ $('#share').addEventListener('click', async () => {
   const data = { title: "Körfez'in Hikâyesi", text: 'Bir damla İzmir Körfezi. Kaydır, oyna, son balığı kurtar.', url: location.href.split('?')[0].split('#')[0] };
   try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(data.url); $('#share').textContent = '[ BAĞLANTI KOPYALANDI ✓ ]'; } } catch (e) { }
 });
-window.__kd = { ST, cur, target, win, reset() { localStorage.removeItem('kd-g'); sessionStorage.removeItem('kd-y'); location.reload(); }, rel() { $('#relGate').dispatchEvent(new Event('click')); } };
+window.__kd = { MAP, mapS, ST, cur, target, win, reset() { localStorage.removeItem('kd-g'); sessionStorage.removeItem('kd-y'); location.reload(); }, rel() { $('#relGate').dispatchEvent(new Event('click')); } };
