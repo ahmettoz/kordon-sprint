@@ -43,7 +43,7 @@ const K = {
   ucus:   { m: .55, p: [-20, 6, -12], l: [-12, -2, -46], tod: 0, sick: .15, red: 0, n: 0, c: [0, -9, -30], my: 0 },
   kule:   { m: 1.1, p: [-20, 4, -12], l: [-12, -3, -46], tod: .04, sick: .15, red: 0, n: 30, c: [-12, -8, -40], my: 0 },
   fall:   { m: 2, p: [-20, -3.5, -12], l: [-12, -7, -46], tod: .06, sick: .12, red: 0, n: 70, c: [-12, -8, -40], my: 0 },
-  dive:   { m: 2, p: [0, -4, -6], l: [2, -7.5, -36], tod: .12, sick: .1, red: 0, n: 90, c: [2, -8, -32], my: 0 },
+  dive:   { m: 2, p: [0, -4, -6], l: [2, -3, -36], tod: .12, sick: .1, red: 0, n: 90, c: [2, -8, -32], my: 0 },
   warm:   { p: [7, -7, -32], l: [0, -9.5, -58], tod: .22, sick: .55, red: 0, n: 48, c: [0, -9, -56], my: 0 },
   sick:   { p: [-5, -9, -52], l: [0, -12, -80], tod: .32, sick: 1, red: .15, n: 10, c: [0, -11, -76], my: 0 },
   seven:  { p: [0, -9.5, -64], l: [0, -10, -74], tod: .42, sick: .8, red: .85, n: 6, c: [3, -12, -80], my: 1 },
@@ -126,7 +126,7 @@ function frame(now) {
   const sA = !onFilm && wy < 0 ? sstep(1.5, 1.75, m) * (1 - .6 * (cur.game || 0)) : 0;   // igloo gibi: su altı merceği
   SPL.begin(sA > .002 || sI > .002 || sB > .002 || sD > .002 || (sL > -.06 && sL < 1.06));
   if (onFilm) FILM.render(ptr.sx, ptr.sy); else W.render(t);
-  SPL.end(t, sI, sL, sB, sD, sK, sA);
+  SPL.end(t, sI, sL, sB, sD, sK, sA, (1 - cur.sick * .6) * (1 - W.U.uNight.value * .8));
   if (cur.m > 1.46 && lastY < 1.46) sound.fx('splash');
   lastY = cur.m;
   // yazılar üst çubuğa girmeden ve bir sonraki başlıkla çakışmadan söner

@@ -231,7 +231,8 @@ export function createWorld(canvas, { phone = false } = {}) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime,uMud; uniform sampler2D uWN; varying vec3 vWp;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float k1=texture2D(uWN,vWp.xz/13.+uTime*.013).x, k2=texture2D(uWN,vWp.xz/10.-uTime*.011).y; float ca=pow(1.-abs(k1-k2)*1.8,10.);
-          totalEmissiveRadiance+=vec3(.55,.7,.6)*ca*.35*(1.-uMud*.8);
+          float k3=texture2D(uWN,vWp.xz/31.+uTime*.007).x; ca=max(ca,pow(1.-abs(k1-k3)*1.6,12.)*.7);
+          totalEmissiveRadiance+=vec3(.6,.85,.75)*ca*1.1*(1.-uMud*.75);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.16,.09),uMud*.55);`); };
     const m = new THREE.Mesh(g, mat); m.position.set(0, -24, -150); scene.add(m); return m;
   })();
@@ -239,7 +240,7 @@ export function createWorld(canvas, { phone = false } = {}) {
 
   // deniz çayırı (posidonia): sallanan yapraklar, kirlilikte kahverengiye döner
   const grass = (() => {
-    const n = phone ? 900 : 1800, g = new THREE.PlaneGeometry(.18, 2.4, 1, 4); g.translate(0, 1.2, 0);
+    const n = phone ? 1100 : 2200, g = new THREE.PlaneGeometry(.42, 2.8, 1, 4); g.translate(0, 1.2, 0);
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: .9 });
     mat.onBeforeCompile = sh => { sh.uniforms.uTime = U.uTime;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -315,12 +316,17 @@ export function createWorld(canvas, { phone = false } = {}) {
     const fin = new THREE.BufferGeometry(); fin.setAttribute('position', new THREE.Float32BufferAttribute([.2, .36, 0, -.45, .62, 0, -.35, .3, 0], 3)); fin.computeVertexNormals();
     const b2 = body.toNonIndexed(); b2.deleteAttribute('uv'); const g = mergeGeometries([b2, tail, fin]); g.computeVertexNormals(); return g;
   })();
-  const fishMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .35, metalness: .25, side: THREE.DoubleSide });
+  const fishMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .3, metalness: .15, side: THREE.DoubleSide });
   fishMat.onBeforeCompile = sh => { sh.uniforms.uTime = U.uTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', `#include <begin_vertex>
-    float ph=float(gl_InstanceID)*2.17; transformed.z+=sin(uTime*9.+ph+position.x*2.4)*.16*(1.-position.x)*.55;`); };
+    float ph=float(gl_InstanceID)*2.17; transformed.z+=sin(uTime*9.+ph+position.x*2.4)*.16*(1.-position.x)*.55;`)
+    // gümüş pul parıltısı: kenarda ışık, sırt koyu karın açık
+    .replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY=position.y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float rim=pow(1.-abs(dot(normalize(vViewPosition),normal)),2.5); diffuseColor.rgb*=mix(1.35,.55,smoothstep(-.3,.35,vY));
+      totalEmissiveRadiance+=vec3(.75,.92,.95)*rim*.55+diffuseColor.rgb*.18;`); };
   const NF = 90, fish = new THREE.InstancedMesh(fishGeo, fishMat, NF); fish.frustumCulled = false; scene.add(fish);
-  const FD = Array.from({ length: NF }, (_, i) => ({ r: 2 + Math.random() * 7, a: Math.random() * 6.3, w: (.25 + Math.random() * .35) * (Math.random() < .15 ? -1 : 1), h: (Math.random() - .5) * 4, ph: Math.random() * 6.3, s: .32 + Math.random() * .22, vis: 0 }));
-  const pinkA = C('#ff7fa2'), pinkB = C('#ffc9a0'), grey = C('#7c7f6a');
+  const FD = Array.from({ length: NF }, (_, i) => ({ r: 2 + Math.random() * 7, a: Math.random() * 6.3, w: (.25 + Math.random() * .35) * (Math.random() < .15 ? -1 : 1), h: (Math.random() - .5) * 4, ph: Math.random() * 6.3, s: .48 + Math.random() * .3, vis: 0 }));
+  const pinkA = C('#c9d6dc'), pinkB = C('#ffb3c6'), grey = C('#7c7f6a');
   for (let i = 0; i < NF; i++) fish.setColorAt(i, lerpC(pinkA, pinkB, Math.random()));
   // senin balığın: büyük, parlak
   const myMat = new THREE.MeshStandardMaterial({ color: 0xff5c8a, emissive: 0xff5c8a, emissiveIntensity: .55, roughness: .3, metalness: .2, side: THREE.DoubleSide });
@@ -385,7 +391,7 @@ export function createWorld(canvas, { phone = false } = {}) {
     boats.forEach((b, i) => { b.position.y = Math.sin(t * .9 + i) * .2; b.rotation.z = Math.sin(t * .7 + i * 2) * .05; });
     gulls.forEach(g => { const d = g.userData; d.a += d.sp * .016; g.position.set(d.c.x + Math.cos(d.a) * d.rad, d.c.y + Math.sin(t * .5 + d.ph) * 2, d.c.z + Math.sin(d.a) * d.rad); g.rotation.y = -d.a + (d.sp > 0 ? 0 : Math.PI); const f = Math.sin(t * 6 + d.ph) * .5; d.l.rotation.z = f; d.r.rotation.z = -f; g.visible = under < .5; });
     U.uMud.value = st.mud; plume.material.uniforms.uA.value = st.plumeA; plume.material.uniforms.uB.value = st.plumeB;
-    rays.mat.uniforms.uA.value = under * (1 - st.sick * .6) * (1 - U.uNight.value * .8);
+    rays.grp.visible = false;   // huzmeler artık ekran üstü efektte (splash.js)
     motes.material.uniforms.uCol.value.copy(C('#e8f0d8')).lerp(C('#a89a50'), st.sick);
     grass.material.color.copy(C('#5f9a55')).lerp(C('#6a5a2c'), Math.max(st.sick, st.red));
     // balık sürüsü
