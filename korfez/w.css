@@ -176,3 +176,7 @@ html.lock{overflow:hidden}
 #hud .ht b{font-weight:600}
 #hud .ht span{opacity:.7}
 @media (max-width:700px){#hud{right:auto;left:var(--pad);top:auto;bottom:calc(132px + var(--sab));font-size:10px}#hud .hl{width:28px}#hud[data-s=s0],#hud[data-s=s1]{display:none}}
+
+/* boru oyunu: kart yok, sahnenin içinde HUD çizimi (igloo dili) */
+#g1 .stage{background:radial-gradient(60% 55% at 50% 48%,rgba(4,16,24,.55),rgba(4,16,24,0) 100%);border-radius:0;filter:drop-shadow(0 0 10px rgba(140,230,255,.22))}
+#g1 .hint{font:500 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase}

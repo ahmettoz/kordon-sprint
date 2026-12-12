@@ -79,7 +79,7 @@ function target(y) {
 }
 
 // ---------- tek döngü ----------
-const fadeEls = [...document.querySelectorAll('.sc:not(.game) > .t, .sc:not(.game) > .s, .sc:not(.game) > .src')];
+const fadeEls = [...document.querySelectorAll('.sc:not(.game) > .t, .sc:not(.game) > .s, .sc:not(.game) > .src, .game > .t, .game > .s')];
 const lenis = RM ? null : new Lenis({ autoRaf: false, lerp: .085, wheelMultiplier: .85 });
 let shownPct = 0, t0 = performance.now(), lastY = 0, whooshed = false, relT = -1;
 const endY = () => { const e = $('#s10'); return e.offsetTop + e.offsetHeight / 2 - innerHeight / 2; };
@@ -130,7 +130,7 @@ function frame(now) {
   if (cur.m > 1.46 && lastY < 1.46) sound.fx('splash');
   lastY = cur.m;
   // yazılar üst çubuğa girmeden ve bir sonraki başlıkla çakışmadan söner
-  for (const el of fadeEls) { const r = el.getBoundingClientRect(); const cy = (r.top + r.bottom) / 2, o = clamp((cy - 110) / 170) * (el.closest('#s0') ? 1 : clamp((innerHeight - r.top - 30) / 200)); el.style.opacity = o.toFixed(3); }
+  for (const el of fadeEls) { const r = el.getBoundingClientRect(); const cy = (r.top + r.bottom) / 2, o = el.parentNode.classList.contains('game') ? clamp((r.top - 40) / 90) : clamp((cy - 110) / 170) * (el.closest('#s0') ? 1 : clamp((innerHeight - r.top - 30) / 200)); el.style.opacity = o.toFixed(3); }
   // üst çubuk: ilerleme + temizlik
   const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
   $('#prog').style.width = (100 * clamp(scrollY / max)).toFixed(1) + '%';
