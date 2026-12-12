@@ -231,8 +231,8 @@ export function createWorld(canvas, { phone = false } = {}) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime,uMud; uniform sampler2D uWN; varying vec3 vWp;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           float k1=texture2D(uWN,vWp.xz/13.+uTime*.013).x, k2=texture2D(uWN,vWp.xz/10.-uTime*.011).y; float ca=pow(1.-abs(k1-k2)*1.8,10.);
-          float k3=texture2D(uWN,vWp.xz/31.+uTime*.007).x; ca=max(ca,pow(1.-abs(k1-k3)*1.6,12.)*.7);
-          totalEmissiveRadiance+=vec3(.6,.85,.75)*ca*1.1*(1.-uMud*.75);
+          float k3=texture2D(uWN,vWp.xz/31.+uTime*.007).x; ca=max(ca,pow(1.-abs(k1-k3)*1.6,12.)*.5); ca*=smoothstep(60.,8.,length(vWp-cameraPosition));
+          totalEmissiveRadiance+=vec3(.6,.85,.75)*ca*.5*(1.-uMud*.75);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.18,.16,.09),uMud*.55);`); };
     const m = new THREE.Mesh(g, mat); m.position.set(0, -24, -150); scene.add(m); return m;
   })();
