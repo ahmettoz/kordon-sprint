@@ -90,7 +90,7 @@ function frame(now) {
   const t = (now - t0) / 1000, T = target(scrollY), k = RM ? 1 : .06;
   if (window.__kz && window.__kz.hold != null) T.m = window.__kz.hold;
   // film kaydırmaya bağlı: m 0..FM arası kare dizisinden; suya değince (1.46) sıçrama, sonra doğrudan suyun altı
-  FILM.seek(T.m / FM);
+  FILM.seek(T.m / FM); FILM.dive(RM ? 0 : sstep(1.34, 1.47, cur.m));
   // 1.5–1.72 arası 3D dünyada "yukarıdan dalış" tekrar görünmesin: kamerayı su altına sabitle
   if (T.m > 1.5 && T.m < 1.72) { const S = target(yOfM(1.72)); for (const key of ['p', 'l', 'c', 'tod', 'sick', 'red', 'n', 'my', 'game']) T[key] = S[key]; }
   // film boyunca kamera geçişi yumuşak değil anında (görüntü kaydırmayı birebir izlesin)
@@ -106,6 +106,8 @@ function frame(now) {
   if (relT >= 0) { W.st.fin = t - relT; const near = 1 - clamp(Math.abs(scrollY - endY()) / innerHeight), F = sstep(0, 1, (t - relT - 1.6) / 7) * near;
     fp = [F * 60, F * 92, F * 150]; dawn = sstep(0, 1, (t - relT - 3.2) / 9) * near; fl = [lerp(cur.l[0], 130, F), lerp(cur.l[1], -30, F), lerp(cur.l[2], -470, F)]; }
   cam.position.set(cur.p[0] + fp[0] + Math.sin(t * .31) * .35 * sw + ptr.sx * 1.5, cur.p[1] + fp[1] + Math.sin(t * .47) * .2 * sw - ptr.sy * .8, cur.p[2] + fp[2]);
+  // balıklama dalışın devamı: suya girince kamera önce dibe bakar, sonra yavaşça doğrulur
+  const nose = RM || cur.m < 1.5 ? 0 : 1 - sstep(1.5, 1.85, cur.m); if (nose > 0 && !fl) { fl = [cur.l[0], cur.l[1] - nose * 16, cur.l[2] + nose * 6]; }
   if (fl) cam.lookAt(fl[0] + ptr.sx * 6, fl[1] - ptr.sy * 3, fl[2]); else cam.lookAt(cur.l[0] + ptr.sx * 6, cur.l[1] - ptr.sy * 3, cur.l[2]);
   const s = W.st; s.tod = lerp(cur.tod, .4, dawn); s.sick = cur.sick; s.red = cur.red; s.fishN = Math.round(cur.n * (1 - .85 * (cur.game || 0)));   // oyun sırasında balıklar oyunun önünden çekilsin s.fishC.set(...cur.c);
   s.plumeA = ST.games.pipes ? Math.max(0, s.plumeA - .01) : 1; s.plumeB = ST.games.drops ? Math.max(0, s.plumeB - .01) : 1;
