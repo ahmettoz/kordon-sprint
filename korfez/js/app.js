@@ -145,7 +145,7 @@ const pool = new THREE.Mesh(new THREE.CircleGeometry(2.2, 48), new THREE.MeshBas
 const MAP = createMap({ ice, phone });
 const comp = new EffectComposer(R); const RP = new RenderPass(S, C); comp.addPass(RP);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .55, .6, .82); comp.addPass(bloom);
-const fin = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uCA: { value: 1 }, uFl: { value: 0 }, uFlC: { value: new THREE.Color('#d8f6ff') } }, vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+const fin = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uCA: { value: 1 }, uFl: { value: 0 }, uFlC: { value: new THREE.Color('#a9e3ee') } }, vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader: `uniform sampler2D tDiffuse;uniform float uT,uCA,uFl;uniform vec3 uFlC;varying vec2 vU;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   void main(){vec2 c=vU-.5;float d=dot(c,c);vec2 o=c*d*.014*uCA;vec3 col=vec3(texture2D(tDiffuse,vU+o).r,texture2D(tDiffuse,vU).g,texture2D(tDiffuse,vU-o).b);
   col=mix(col,uFlC,uFl*(1.-d*.6));col*=1.-d*1.05;col+=(h(vU*900.+fract(uT))-.5)*.035;gl_FragColor=vec4(col,1.);}` });
@@ -163,10 +163,10 @@ const K = {
   sick:   { cam: [2.6, .7, 9.6], look: [0, 1.6, 0], warm: .6, sick: 1, inside: 0, school: .03, hero: 0, fx: -.17, fy: .14 },
   school: { cam: [0, 1.4, 11], look: [0, 1.6, -2], warm: .2, sick: .45, inside: 1, school: 1, hero: 0, fx: -.12, fy: .1 },
   seven:  { cam: [0, 1.4, 10.5], look: [0, 1.4, 0], warm: .3, sick: 1, inside: 1, school: N7, hero: 1, fx: -.14, fy: .12, heal: 0, hy: -.3 },
-  game:   { cam: [0, 1.8, 12], look: [0, 1.4, 0], warm: .3, sick: 1, inside: 1, school: N7, hero: .25, fx: 0, fy: 0, heal: 1 },
+  game:   { cam: [0, 1.8, 12], look: [0, 1.4, 0], warm: .3, sick: 1, inside: 1, school: N7, hero: 0, fx: 0, fy: 0, heal: 1, dim: 1 },
   end:    { cam: [0, 1.4, 10.5], look: [0, 1.4, 0], warm: .2, sick: 1, inside: 1, school: N7, hero: .8, fx: 0, fy: 0, heal: 1, hy: -1.5 },
 };
-const KEYS = ['warm', 'sick', 'inside', 'school', 'hero', 'fx', 'fy', 'heal', 'hy'];
+const KEYS = ['warm', 'sick', 'inside', 'school', 'hero', 'fx', 'fy', 'heal', 'hy', 'dim'];
 const secs = [...document.querySelectorAll('main > .sc')];
 let A = [];
 let MI = [0, 1, 2];
@@ -245,14 +245,15 @@ function frame(now) {
     m4.compose(v3, q, sc3.setScalar(Math.max(sc, 0))); school.setMatrixAt(i, m4);
   }
   school.instanceMatrix.needsUpdate = true;
-  schoolM.uniforms.uTint.value.copy(tint).lerp(TINT.clean, .5); schoolM.uniforms.uGlow.value = back * .15;
+  schoolM.uniforms.uTint.value.copy(tint).lerp(TINT.clean, .5); schoolM.uniforms.uGlow.value = back * .15; schoolM.uniforms.uA.value = .85 * (1 - .7 * cur.dim); mu.uA.value *= 1 - .5 * cur.dim;
 
   // kamera (+ hafif nefes + imleç)
   const sw = RM ? 0 : 1;
-  let camT = relT >= 0 ? cur.cam.map((v, j) => lerp(v, [0, 1.8, 13.5][j], out)) : cur.cam;
+  let camT = relT >= 0 ? cur.cam.map((v, j) => lerp(v, [0, 2.2, phone ? 17.5 : 21][j], out)) : cur.cam;
+  const lookT = relT >= 0 ? cur.look.map((v, j) => lerp(v, [0, phone ? -.4 : .5, 0][j], out)) : cur.look;
   if (phone && innerWidth < 600) { const far = 1 + .28 * (1 - fe); camT = camT.map((v, j) => cur.look[j] + (v - cur.look[j]) * far); }
   C.position.set(camT[0] + Math.sin(t * .31) * .25 * sw + ptr.sx * 1.2, camT[1] + Math.sin(t * .47) * .15 * sw - ptr.sy * .6, camT[2]);
-  C.lookAt(cur.look[0] + ptr.sx * 2, cur.look[1] - ptr.sy, cur.look[2]);
+  C.lookAt(lookT[0] + ptr.sx * 2, lookT[1] - ptr.sy, lookT[2]);
   ptr.sx += (ptr.x - ptr.sx) * .05; ptr.sy += (ptr.y - ptr.sy) * .05;
   const w = innerWidth, h = innerHeight; C.setViewOffset(w, h, phone ? 0 : cur.fx * w, phone ? cur.fy * h : 0, w, h);
 
@@ -267,7 +268,7 @@ function frame(now) {
     heroM.uniforms.uA.value = .92 * hv; heroM.uniforms.uTint.value.copy(tint).lerp(TINT.clean, .6); ring.material.opacity = .3 * hv * (1 - go); ring2.material.opacity = .6 * hv * (1 - go); ring2.material.color.copy(tone); ring2.rotation.z = t * .1;
     heroMesh.rotation.y = Math.sin(t * 3) * .06;
   }
-  bloom.strength = .55 + back * .15 + (relT >= 0 ? sstep(3, 6, rel) * .2 : 0); fin.uniforms.uT.value = t;
+  bloom.strength = .55 + back * .15 + (relT >= 0 ? sstep(3, 6, rel) * .1 : 0); fin.uniforms.uT.value = t;
   // açılış haritası: tepeden körfez → Konak → damla; damlaya girerken parlama ile ana sahneye geçiş
   const y0 = A[MI[0]].y, y1 = A[MI[1]].y, y2 = A[MI[2]].y;
   const mU = clamp((scrollY - y0) / (y1 - y0)), mV = clamp((scrollY - y1) / ((y2 - y1) * .78));
@@ -278,7 +279,7 @@ function frame(now) {
   if (inMap) { RP.scene = MAP.S; RP.camera = MAP.C; MAP.update(mapS.u, mapS.v, t, { x: ptr.sx, y: ptr.sy }, w, h); bloom.strength = .8; }
   else { RP.scene = S; RP.camera = C; MAP.hide(); }
   const flT = inMap ? sstep(.88, .995, mapS.v) : 0; mapS.fl += (flT - mapS.fl) * (flT > mapS.fl ? .5 : 1 - Math.exp(-dt * 2.6));
-  fin.uniforms.uFl.value = RM ? 0 : mapS.fl * .75;
+  fin.uniforms.uFl.value = RM ? 0 : mapS.fl * .6;
   document.documentElement.classList.toggle('inmap', inMap);
   comp.render();
 

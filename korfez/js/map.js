@@ -34,8 +34,9 @@ export function createMap({ ice, phone, ICE = '#7fe7ff' }) {
       float r=h2(id), on=step(.42,r), dot_=1.-smoothstep(.06,.2,length(fc+vec2(h2(id+3.)-.5,h2(id+7.)-.5)*.5));
       float clar=1.-smoothstep(.25,.9,fwidth(cc.x));
       float tw=.85+.15*sin(uT*2.+r*40.);
-      float lights=urb*mix(.1,on*dot_*2.2*tw,clar)*uCity*smoothstep(900.,3000.,dist);
+      float lights=urb*mix(.07,on*dot_*2.2*tw,clar)*uCity*smoothstep(900.,3000.,dist);
       vec3 lc=mix(vec3(1.,.62,.3),vec3(1.,.9,.75),h2(id+11.));
+      land*=mix(.35,1.,smoothstep(250.,2600.,dist));
       vec3 c=land+lc*lights;
       // deniz: koyu, ince ızgara (1 km)
       vec2 g=abs(fract(vW.xz/1000.+.5)-.5)/max(fwidth(vW.xz/1000.),vec2(1e-4)); float grid=1.-clamp(min(g.x,g.y),0.,1.);
@@ -172,10 +173,10 @@ export function createMap({ ice, phone, ICE = '#7fe7ff' }) {
     U.uT.value = t;
     const ph = innerWidth < 600;
     // u: 0 tepeden körfez, 1 Saat Kulesi
-    const d0 = ph ? 78000 : 66000, d1 = ph ? 95 : 78;
+    const d0 = ph ? 56000 : 66000, d1 = ph ? 95 : 78;
     const d = Math.exp(lerp(Math.log(d0), Math.log(d1), sstep(0, 1, u)));
     look.lerpVectors(L1, ph ? L0k : L0, clamp((d - d1) / (d0 - d1)));
-    const el = lerp(ph ? 1.42 : 1.32, .16, sstep(.25, 1, u)), az = lerp(.18, -1.25, sstep(.3, 1, u)) + ptr.x * .06 * u;
+    const el = lerp(ph ? 1.5 : 1.32, .16, sstep(.25, 1, u)), az = lerp(.18, -1.25, sstep(.3, 1, u)) + ptr.x * .06 * u;
     pos.copy(look).addScaledVector(dir(az, el + ptr.y * .03 * u), d);
     // v: kuleden damlaya
     const dv = sstep(0, 1, v);
@@ -189,7 +190,7 @@ export function createMap({ ice, phone, ICE = '#7fe7ff' }) {
     pos.lerp(pTo, sstep(0, .4, v));
     C.position.copy(pos); C.lookAt(look);
     alt = C.position.y;
-    C.near = clamp(d * .02, .3, 2000) * (v > 0 ? .3 : 1); C.far = Math.max(2e5, d * 4); C.fov = ph ? 52 : innerWidth < 900 ? 46 : 38; C.aspect = w / h; C.updateProjectionMatrix();
+    C.near = clamp(d * .02, .3, 2000) * (v > 0 ? .3 : 1); C.far = Math.max(2e5, d * 4); C.fov = ph ? 52 : innerWidth < 900 ? 46 : 38; C.aspect = w / h; const fx = ph ? 0 : -.17 * sstep(.5, 1, u) * (1 - sstep(.1, .6, v)); C.setViewOffset(w, h, fx * w, 0, w, h); C.updateProjectionMatrix();
     U.uFogD.value = lerp(140000, 6000, sstep(.3, 1, u));
     U.uEx.value = lerp(1.8, 1.2, sstep(.4, 1, u));
     U.uCity.value = 1;
@@ -204,7 +205,7 @@ export function createMap({ ice, phone, ICE = '#7fe7ff' }) {
     for (const l of LB) {
       tmp.set(l.x, l.y ?? 0, l.z).project(C);
       const inV = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
-      const show = inV && D >= l.a[0] && D <= l.a[1] && !(l.big && v > 0) && (l.tower ? v < .4 && u > .8 : v < .2);
+      const show = inV && D >= l.a[0] && D <= l.a[1] && !(l.big && (v > 0 || ph)) && (l.tower ? v < .4 && u > .8 : v < .2);
       l.o += ((show ? 1 : 0) - l.o) * .12;
       if (l.o < .01) { l.el.style.opacity = 0; continue; }
       l.el.style.opacity = l.o.toFixed(3);
