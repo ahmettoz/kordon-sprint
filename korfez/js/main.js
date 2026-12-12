@@ -2,7 +2,7 @@
 import Lenis from './lenis.mjs';
 import { createWorld } from './world.js';
 import { createSplash } from './splash.js';
-import { createFilm } from './film.js';
+import { createFilm, OPEN } from './film.js';
 import { sound } from './sound.js';
 import { makeGate } from './gate.js';
 import { createHud } from './hud.js';
@@ -31,7 +31,8 @@ const W = createWorld($('#world'), { phone });
 const FILM = createFilm(W.renderer, { phone });
 const SPL = createSplash(W.renderer);
 const sizeAll = () => { W.resize(); const c = $('#world'); FILM.resize(c.clientWidth, c.clientHeight); };
-const FM = 1.46;   // film bu m değerinde suya değer
+const FM = 1.46;   // açılış uçuşu bu m değerinde biter
+const FE = 1.8;    // balıklama klibi burada biter, 3D su altı dünyası başlar
 // m'den kaydırma konumuna (target() tek yönlü artar → ikiye bölerek ara)
 function yOfM(m) { let a = 0, b = A[A.length - 1].y; for (let i = 0; i < 30; i++) { const c = (a + b) / 2; if (target(c).m < m) a = c; else b = c; } return (a + b) / 2; }
 sizeAll(); addEventListener('resize', () => { sizeAll(); anchors(); });
@@ -90,15 +91,14 @@ function frame(now) {
   const t = (now - t0) / 1000, T = target(scrollY), k = RM ? 1 : .06;
   if (window.__kz && window.__kz.hold != null) T.m = window.__kz.hold;
   // film kaydırmaya bağlı: m 0..FM arası kare dizisinden; suya değince (1.46) sıçrama, sonra doğrudan suyun altı
-  FILM.seek(T.m / FM); FILM.dive(RM ? 0 : sstep(1.34, 1.47, cur.m));
-  // 1.5–1.72 arası 3D dünyada "yukarıdan dalış" tekrar görünmesin: kamerayı su altına sabitle
-  if (T.m > 1.5 && T.m < 1.72) { const S = target(yOfM(1.72)); for (const key of ['p', 'l', 'c', 'tod', 'sick', 'red', 'n', 'my', 'game']) T[key] = S[key]; }
+  // film kaydırmaya bağlı: m 0..FM açılış uçuşu, FM..FE balıklama klibi (kamera burnunu suya çevirip dalar)
+  FILM.seekI(T.m < FM ? T.m / FM * (OPEN - 1) : OPEN + (T.m - FM) / (FE - FM) * (FILM.N - 1 - OPEN)); FILM.dive(0);
   // film boyunca kamera geçişi yumuşak değil anında (görüntü kaydırmayı birebir izlesin)
-  const filmK = T.m < 1.5 || cur.m < 1.5;
+  const filmK = T.m < FE - .07 || cur.m < FE - .07;
   for (const key of ['p', 'l', 'c']) for (let j = 0; j < 3; j++) cur[key][j] += (T[key][j] - cur[key][j]) * k;
   for (const key of ['m', 'tod', 'sick', 'red', 'n', 'my', 'game']) cur[key] = (cur[key] ?? 0) + (T[key] - (cur[key] ?? 0)) * (key === 'm' && filmK ? Math.max(k, .35) : k);
   // filmden 3D dünyaya geçtiği karede kamerayı doğrudan hedefe koy (yukarıdan kayarak gelmesin)
-  if (cur.m >= 1.5 && lastY < 1.5) for (const key of ['p', 'l', 'c']) cur[key] = T[key].slice();
+  if (cur.m >= FE - .07 && lastY < FE - .07) for (const key of ['p', 'l', 'c']) cur[key] = T[key].slice();
   ptr.sx += (ptr.x - ptr.sx) * .05; ptr.sy += (ptr.y - ptr.sy) * .05;
   const cam = W.camera, sw = RM ? 0 : 1;
   // final: balık bırakılınca kamera yükselir, körfezin temizlenişini gösterir
@@ -107,7 +107,6 @@ function frame(now) {
     fp = [F * 60, F * 92, F * 150]; dawn = sstep(0, 1, (t - relT - 3.2) / 9) * near; fl = [lerp(cur.l[0], 130, F), lerp(cur.l[1], -30, F), lerp(cur.l[2], -470, F)]; }
   cam.position.set(cur.p[0] + fp[0] + Math.sin(t * .31) * .35 * sw + ptr.sx * 1.5, cur.p[1] + fp[1] + Math.sin(t * .47) * .2 * sw - ptr.sy * .8, cur.p[2] + fp[2]);
   // balıklama dalışın devamı: suya girince kamera önce dibe bakar, sonra yavaşça doğrulur
-  const nose = RM || cur.m < 1.5 ? 0 : 1 - sstep(1.5, 1.85, cur.m); if (nose > 0 && !fl) { fl = [cur.l[0], cur.l[1] - nose * 16, cur.l[2] + nose * 6]; }
   if (fl) cam.lookAt(fl[0] + ptr.sx * 6, fl[1] - ptr.sy * 3, fl[2]); else cam.lookAt(cur.l[0] + ptr.sx * 6, cur.l[1] - ptr.sy * 3, cur.l[2]);
   const s = W.st; s.tod = lerp(cur.tod, .4, dawn); s.sick = cur.sick; s.red = cur.red; s.fishN = Math.round(cur.n * (1 - .85 * (cur.game || 0)));   // oyun sırasında balıklar oyunun önünden çekilsin s.fishC.set(...cur.c);
   s.plumeA = ST.games.pipes ? Math.max(0, s.plumeA - .01) : 1; s.plumeB = ST.games.drops ? Math.max(0, s.plumeB - .01) : 1;
@@ -115,19 +114,22 @@ function frame(now) {
   // senin balığın kameranın önünde yüzer (bırakılana kadar)
   if (s.myJump < 0) { const d = W.camera.getWorldDirection(new W.camera.position.constructor()); const rt = new W.camera.position.constructor().crossVectors(d, W.camera.up).normalize(), gm = cur.game || 0; s.myP.copy(cam.position).addScaledVector(d, 7.5).addScaledVector(rt, -2.1 * gm); s.myP.y -= .9 + 2.2 * gm; s.myOn += (cur.my * (1 - gm) - s.myOn) * .08; }
   // şehir mi, 3D körfez mi? suya girerken köpük
-  const onFilm = cur.m < 1.5;
+  const onFilm = cur.m < FE;
   $('#attr').classList.toggle('on', onFilm && !document.documentElement.classList.contains('lock'));
   // dalış efekti: çarpma sıçraması → merceğe damlalar → dalgalı su çizgisi → kabarcıklar
-  const wy = cam.position.y, fall = cur.m > 1.5 && cur.m < 1.999, m = cur.m;
-  const sI = RM ? 0 : sstep(1.44, 1.46, m) * (1 - sstep(1.5, 1.6, m));
-  const sL = fall && Math.abs(wy) < 2.2 ? .5 - wy * .26 : m < 1.5 && sI > .002 ? sstep(1.45, 1.5, m) * 1.25 - .12 : -1, sK = m < 1.5 ? .88 : 0;
+  const wy = cam.position.y, fall = cur.m > FE && cur.m < 1.999, m = cur.m;
+  const sI = 0;   // sıçramayı artık klibin kendisi gösteriyor
+  const sL = fall && Math.abs(wy) < 2.2 ? .5 - wy * .26 : -1, sK = 0;
   const sB = RM ? 0 : fall ? sstep(0, .5, -wy) * (1 - sstep(.9, 2.6, -wy)) : 0;
-  const sD = RM ? 0 : sstep(1.465, 1.5, m) * (m < 1.5 || wy > .2 ? 1 : 0) * (1 - sstep(1.62, 1.75, m));
-  const sA = !onFilm && wy < 0 ? sstep(1.5, 1.75, m) * (1 - .6 * (cur.game || 0)) : 0;   // igloo gibi: su altı merceği
+  const sD = 0;
+  const sA = !onFilm && wy < 0 ? sstep(FE, FE + .12, m) * (1 - .6 * (cur.game || 0)) : 0;   // igloo gibi: su altı merceği
   SPL.begin(sA > .002 || sI > .002 || sB > .002 || sD > .002 || (sL > -.06 && sL < 1.06));
-  if (onFilm) FILM.render(ptr.sx, ptr.sy); else W.render(t);
+  // klibin son anı 3D su altına yumuşakça karışır (sert kesme olmasın)
+  const xf = RM ? 0 : 1 - sstep(FE - .07, FE, m);
+  if (onFilm && xf > .995) FILM.render(ptr.sx, ptr.sy);
+  else { W.render(t); if (onFilm || xf > .005) { const ac = W.renderer.autoClear; W.renderer.autoClear = false; FILM.render(ptr.sx, ptr.sy, xf); W.renderer.autoClear = ac; } }
   SPL.end(t, sI, sL, sB, sD, sK, sA, (1 - cur.sick * .6) * (1 - W.U.uNight.value * .8));
-  if (cur.m > 1.46 && lastY < 1.46) sound.fx('splash');
+  if (cur.m > 1.58 && lastY < 1.58) sound.fx('splash');   // klipte kamera suya ~1.6'da girer
   lastY = cur.m;
   // yazılar üst çubuğa girmeden ve bir sonraki başlıkla çakışmadan söner
   for (const el of fadeEls) { const r = el.getBoundingClientRect(); const cy = (r.top + r.bottom) / 2, o = el.parentNode.classList.contains('game') ? clamp((r.top - 40) / 90) : clamp((cy - 110) / 170) * (el.closest('#s0') ? 1 : clamp((innerHeight - r.top - 30) / 200)); el.style.opacity = o.toFixed(3); }
