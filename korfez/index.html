@@ -3,131 +3,125 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Körfez'in Hikâyesi · Kordon'un denizi geri gelsin.</title>
-<meta name="description" content="İzmir Körfezi neden kokuyor, balıklar neden ölüyor? Gerçek verilerle anlatılan, içinde küçük oyunlar olan bir hikâye. Çözülebilir sorunları sen çöz, körfezi maviye döndür.">
-<meta name="theme-color" content="#0E2F38">
-<meta property="og:title" content="Körfez'in Hikâyesi · Kordon'un denizi geri gelsin.">
-<meta property="og:description" content="İzmir Körfezi'nin gerçek hikâyesi. Kaydır, oyna, körfezi maviye döndür.">
+<title>Körfez'in Hikâyesi · Bir damla İzmir Körfezi</title>
+<meta name="description" content="İzmir Körfezi'nden bir damla su. Isındı, oksijeni bitti, balıklar öldü. Gerçek verilerle anlatılan, içinde küçük oyunlar olan bir hikâye: çözülebilir sorunları sen çöz, son balığı denize bırak.">
+<meta name="theme-color" content="#07090b">
+<meta property="og:title" content="Körfez'in Hikâyesi">
+<meta property="og:description" content="Bir damla İzmir Körfezi. Kaydır, oyna, son balığı kurtar.">
 <meta property="og:type" content="website">
-<link rel="preload" href="fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/source-serif-4-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/big-shoulders-display-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="../js/three.module.min.js">
 <link rel="stylesheet" href="lenis.css">
-<link rel="stylesheet" href="w.css">
+<link rel="stylesheet" href="k.css">
 </head>
 <body>
-<div id="intro" role="dialog" aria-label="Giriş">
-  <div class="in-top"><p class="in-k">Bir körfezin <em>hikâyesi.</em></p>
-  <p class="in-p">Konak · Saat Kulesi</p></div>
-  <b id="inPct" class="in-pct" aria-live="polite">%0</b>
-  <button hidden id="inGate" class="gate" type="button" aria-label="Basılı tut, İzmir'e uç"><span class="gring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="gbg" cx="50" cy="50" r="46"/><circle class="gfill" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg></span><span class="glab">Basılı tut</span><span class="ghint">İzmir'e uç</span></button>
+<div id="load" role="dialog" aria-label="Giriş">
+  <div class="l-top"><b>KÖRFEZ</b><span>/ BİR DAMLA</span></div>
+  <div class="l-mid">
+    <p class="l-k">İzmir Körfezi'nden<br>bir damla su.</p>
+    <b id="lPct" class="l-pct" aria-live="polite">000</b>
+    <button hidden id="lGate" class="gate" type="button" aria-label="Basılı tut, damlayı al"><span class="gring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="gbg" cx="50" cy="50" r="46"/><circle class="gfill" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg></span><span class="glab">Basılı tut</span><span class="ghint">damlayı al</span></button>
+  </div>
+  <div class="l-bot"><span>[ GERÇEK VERİ ]</span><span>[ 3 OYUN ]</span><span>[ SES İSTEĞE BAĞLI ]</span></div>
 </div>
-<script>document.documentElement.classList.add(sessionStorage.getItem('kz-y')?'back':'first')</script>
-<canvas id="world" aria-label="Gün batımında Konak Saat Kulesi'nin yanından geçip denize dalan drone görüntüsü (yapay zekâ ile üretilmiş, temsilî), ardından suyun altı ve balıklar"></canvas>
+<script>document.documentElement.classList.add(sessionStorage.getItem('kd-y')?'back':'first')</script>
 
-<header id="top">
-  <button id="snd" type="button" aria-pressed="false" aria-label="Sesi aç"><i></i><i></i><i></i><i></i></button>
-  <a class="brand" href="#s0">Körfez'in <em>Hikâyesi</em></a>
-  <i class="tline" aria-hidden="true"><i id="prog"></i></i>
-  <div class="meter" role="status"><i aria-hidden="true"></i><span>Temiz</span><b id="mpct">%0</b></div>
+<canvas id="c" aria-label="Karanlıkta asılı duran, İzmir Körfezi'nden alınmış bir su damlası; içinde kirlilik bulutu ve kristal balıklar"></canvas>
+
+<header id="ui">
+  <a class="brand" href="#a1"><b>KÖRFEZ</b><span>/ HİKÂYE</span></a>
+  <div class="tr">
+    <div class="meter" role="status"><span>TEMİZ</span> <b id="mpct">%0</b></div>
+    <button id="snd" type="button" aria-pressed="false">[ SES · <span>KAPALI</span> ]</button>
+  </div>
 </header>
+<div id="pg" aria-hidden="true"><span id="pgN">01</span> / <span id="pgT">09</span> <i class="bar"><i id="pgB"></i></i></div>
+<div class="cross" aria-hidden="true"></div>
 
 <main>
-  <section id="s0" data-hud="KONAK · 38.4189K 27.1287D|SAAT KULESİ · 1901 · 25 M" class="sc c" data-k="bel">
-    <h2 class="t rv">Konak'ta <em>gün batıyor.</em></h2>
-    <a class="src" href="https://en.wikipedia.org/wiki/%C4%B0zmir_Clock_Tower" target="_blank" rel="noopener">Saat Kulesi · 1901 · 25 m</a>
+  <section id="a1" class="sc" data-k="drop" data-hud="İZMİR KÖRFEZİ · 38.41K 27.13D|ÖRNEK · 1 DAMLA">
+    <h1 class="t">Bir damla<br><em>körfez.</em></h1>
+    <p class="s">İzmir Körfezi'nden alınmış bir damla su. İçinde ne olduğuna bakalım.</p>
   </section>
 
-  <section id="s1" data-hud="İZMİR KÖRFEZİ · KORDON|GÖRÜNTÜ · YAPAY ZEKÂ · TEMSİLÎ" class="sc c" data-k="ucus">
-    <h1 class="t rv">Kordon'un denizi <em>geri gelsin.</em></h1>
-    <p class="s">İzmir Körfezi'nin gerçek hikâyesi.</p>
-  </section>
-
-  <section id="sk" class="sc" data-k="kule" aria-hidden="true"></section>
-
-  <section id="sf" class="sc" data-k="fall" aria-hidden="true"></section>
-
-  <section id="s2" data-hud="CANLI SAYISI · 1.486|19 TÜR · 2023" class="sc" data-k="dive">
-    <h2 class="t rv">Bir noktada <span class="n">1.486</span> canlı vardı.</h2>
-    <a class="src" href="https://www.turkiyegazetesi.com.tr/gundem/izmir-korfezi-alarm-veriyor-baliklardan-sonra-midyeler-de-olmeye-basladi-1062228" target="_blank" rel="noopener">2023 · 19 tür · Ege Üniversitesi</a>
-  </section>
-
-  <section id="s3" data-hud="SU SICAKLIĞI · 29°C|YAZ 2024" class="sc" data-k="warm">
-    <h2 class="t rv">Deniz <span class="n">29°</span> <em>oldu.</em></h2>
+  <section id="a2" class="sc" data-k="warm" data-hud="SU SICAKLIĞI · 29°C|YAZ 2024">
+    <h2 class="t">Deniz<br><span class="n">29°</span> oldu.</h2>
+    <p class="s">Sıcak su daha az oksijen tutar.</p>
     <a class="src" href="https://www.turkiyegazetesi.com.tr/gundem/izmirde-balik-olumleri-cemil-tugay-1-5-yil-sure-istedi-1065168" target="_blank" rel="noopener">Yaz 2024 · İzmir Büyükşehir</a>
   </section>
 
-  <section id="s4" data-hud="OKSİJEN · KRİTİK|20.08.2024 · TURAN" class="sc" data-k="sick">
-    <h2 class="t rv">Oksijen <em>bitti.</em></h2>
-    <a class="src" href="https://www.turkiyegazetesi.com.tr/gundem/izmirde-balik-olumleri-cemil-tugay-1-5-yil-sure-istedi-1065168" target="_blank" rel="noopener">20 Ağustos 2024 · Turan'a ölü balık vurdu</a>
+  <section id="a3" class="sc" data-k="sick" data-hud="OKSİJEN · KRİTİK|20.08.2024 · TURAN">
+    <h2 class="t">Oksijen<br><em>bitti.</em></h2>
+    <p class="s">Lağım ve sanayi atığı suyu besledi, yosun patladı, oksijen tükendi.</p>
+    <a class="src" href="https://www.dha.com.tr/foto-galeri/izmir-korfezini-kokutan-siyanobakterilermis-2703734" target="_blank" rel="noopener">Siyanobakteri · DHA, 2025</a>
   </section>
 
-  <section id="s5" data-hud="CANLI SAYISI · 7|EYLÜL 2024" class="sc c" data-k="seven">
-    <h2 class="t rv">Geriye <span class="n">7</span> <em>kaldı.</em></h2>
-    <p class="s">Biri senin. Onu kurtar.</p>
+  <section id="a4" class="sc" data-k="school" data-hud="CANLI SAYISI · 1.486|19 TÜR · 2023">
+    <h2 class="t">Bir noktada<br><span class="n">1.486</span> canlı vardı.</h2>
+    <a class="src" href="https://www.turkiyegazetesi.com.tr/gundem/izmir-korfezi-alarm-veriyor-baliklardan-sonra-midyeler-de-olmeye-basladi-1062228" target="_blank" rel="noopener">2023 · 19 tür · Ege Üniversitesi</a>
+  </section>
+
+  <section id="a5" class="sc" data-k="seven" data-hud="CANLI SAYISI · 7|EYLÜL 2024">
+    <h2 class="t">Geriye<br><span class="n">7</span> kaldı.</h2>
+    <p class="s">Biri senin. Onu kurtarmak için üç sorunu çöz.</p>
     <a class="src" href="https://www.turkiyegazetesi.com.tr/gundem/izmir-korfezi-alarm-veriyor-baliklardan-sonra-midyeler-de-olmeye-basladi-1062228" target="_blank" rel="noopener">Eylül 2024 · Prof. Dr. Alper Doğan</a>
   </section>
 
-  <section id="g1" class="sc game" data-k="pipe" data-game="pipes">
+  <section id="g1" class="sc game" data-k="game" data-game="pipes" data-hud="SORUN 1 / 3|SANAYİ ATIĞI">
     <h2 class="t">Boruyu <em>çevir.</em></h2>
-    <p class="s">Fabrika atığı arıtmaya gitsin.</p>
+    <p class="s">Fabrika atığı dereye değil, arıtmaya gitsin.</p>
     <div class="stage" id="pipes"></div>
-    <p class="hint" id="pipesHint">Boruya dokun, döner.</p>
+    <p class="hint">Boruya dokun, döner.</p>
     <b class="win" aria-live="polite"></b>
     <a class="src" href="https://www.dailysabah.com/turkiye/experts-warn-rising-pollution-threatens-marine-life-in-izmir-bay/news/amp" target="_blank" rel="noopener">"Kirliliği kaynağında durdurun." · Dr. Levent Yurga, 2025</a>
   </section>
 
-  <section id="g2" class="sc game" data-k="drain" data-game="drops">
+  <section id="g2" class="sc game" data-k="game" data-game="drops" data-hud="SORUN 2 / 3|ORTAK BORU">
     <h2 class="t">Lağımı <em>ayır.</em></h2>
     <p class="s">Yağmur denize, lağım arıtmaya.</p>
     <div class="stage" id="drops"></div>
-    <p class="hint" id="dropsHint">Damlayı doğru boruya gönder.</p>
+    <p class="hint">Damlayı doğru boruya gönder.</p>
     <b class="win" aria-live="polite"></b>
-    <a class="src" href="https://izsu.gov.tr/haberler/300-kilometre-yagmursuyu-hatti-ile-altyapida-rekor" target="_blank" rel="noopener">300 km ayrıştırma hattı · İZSU, 2026</a>
+    <a class="src" href="https://izsu.gov.tr/haberler/300-kilometre-yagmursuyu-hatti-ile-altyapida-rekor" target="_blank" rel="noopener">300 km ayrıştırma hattı · İZSU</a>
   </section>
 
-  <section id="g3" class="sc game" data-k="mud" data-game="mud">
+  <section id="g3" class="sc game" data-k="game" data-game="mud" data-hud="SORUN 3 / 3|DİP ÇAMURU">
     <h2 class="t">Çamuru <em>çek.</em></h2>
-    <p class="s">Deniz yeniden nefes alsın.</p>
+    <p class="s">Sığ körfez yeniden aksın.</p>
     <div class="stage bleed" id="mud"></div>
-    <p class="hint" id="mudHint">Parmağını çamurda gezdir.</p>
+    <p class="hint">Parmağını çamurda gezdir.</p>
     <b class="win" aria-live="polite"></b>
-    <a class="src" href="https://www.haberturk.com/korfez-den-1-milyon-ton-camur-cikarildi-3866605" target="_blank" rel="noopener">1 milyon ton çekildi, hedef 4 milyon · Habertürk, 2026</a>
+    <a class="src" href="https://www.haberturk.com/korfez-den-1-milyon-ton-camur-cikarildi-3866605" target="_blank" rel="noopener">1 milyon ton çekildi · Habertürk, 2026</a>
   </section>
 
-  <section id="s9" data-hud="KÖRFEZ · GECE|DURUM · NEFES ALIYOR" class="sc" data-k="rise">
-    <h2 class="t rv">Gece <em>oldu.</em></h2>
-    <p class="s" id="nightLine">Körfez nefes alıyor.</p>
-  </section>
-
-  <section id="s10" class="sc" data-k="end">
+  <section id="a9" class="sc fin" data-k="end" data-hud="SON BALIK|DURUM · BEKLİYOR">
     <p class="s" id="relLede">Balığını denize bırak.</p>
     <button id="relGate" class="gate" type="button" aria-label="Basılı tut, balığını denize bırak"><span class="gring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="gbg" cx="50" cy="50" r="46"/><circle class="gfill" cx="50" cy="50" r="46" stroke-dasharray="289" stroke-dashoffset="289"/></svg></span><span class="glab">Basılı tut</span><span class="ghint">bırak</span></button>
     <h2 id="relBig" class="t" aria-live="polite"></h2>
-    <p id="relDone" aria-live="polite"></p>
+    <p id="relDone" class="s" aria-live="polite"></p>
   </section>
 </main>
 
 <footer class="end" id="sen">
-  <div class="row"><button class="btn" id="share" type="button">Hikâyeyi paylaş ↗</button><a class="btn ghost" href="tel:181">ALO 181 · Kirlilik bildir</a></div>
+  <p class="big">Kordon'un denizi <em>geri gelsin.</em></p>
+  <div class="row"><button class="pill" id="share" type="button">[ HİKÂYEYİ PAYLAŞ ↗ ]</button><a class="pill" href="tel:181">[ ALO 181 · KİRLİLİK BİLDİR ]</a></div>
   <h3>Kaynaklar</h3>
-  <ul class="src">
-      <li><a href="https://www.turkiyegazetesi.com.tr/gundem/izmir-korfezi-alarm-veriyor-baliklardan-sonra-midyeler-de-olmeye-basladi-1062228" target="_blank" rel="noopener">Türkiye Gazetesi, 11.09.2024: Balıklardan sonra midyeler de ölmeye başladı</a></li>
-      <li><a href="https://www.turkiyegazetesi.com.tr/gundem/izmirde-balik-olumleri-cemil-tugay-1-5-yil-sure-istedi-1065168" target="_blank" rel="noopener">Türkiye Gazetesi, 27.09.2024: Cemil Tugay 1,5 yıl süre istedi</a></li>
-      <li><a href="https://www.ntv.com.tr/turkiye/izmir-korfezindeki-kirlilik-uydu-goruntulerine-yansidi,Kaar8qT-8U6Vq579g6MDow" target="_blank" rel="noopener">NTV, 22.09.2024: Kirlilik uydu görüntülerine yansıdı</a></li>
-      <li><a href="https://www.dha.com.tr/foto-galeri/izmir-korfezini-kokutan-siyanobakterilermis-2703734" target="_blank" rel="noopener">DHA, 21.08.2025: İzmir Körfezi'ni kokutan siyanobakterilermiş</a></li>
-      <li><a href="https://www.dailysabah.com/turkiye/experts-warn-rising-pollution-threatens-marine-life-in-izmir-bay/news/amp" target="_blank" rel="noopener">Daily Sabah, 21.08.2025: Experts warn rising pollution threatens marine life</a></li>
-      <li><a href="https://www.ntv.com.tr/turkiye/galeri-izmir-korfezinde-endiselendiren-goruntu-balik-olumleri-basladi,DUJFwy0lWkqr18m12bVjzQ" target="_blank" rel="noopener">NTV, 19.09.2025: Balık ölümleri başladı</a></li>
-      <li><a href="https://izsu.gov.tr/haberler/300-kilometre-yagmursuyu-hatti-ile-altyapida-rekor" target="_blank" rel="noopener">İZSU: 300 kilometre yağmur suyu hattı</a></li>
-      <li><a href="https://www.haberturk.com/korfez-den-1-milyon-ton-camur-cikarildi-3866605" target="_blank" rel="noopener">Habertürk, 03.03.2026: Körfez'den 1 milyon ton çamur çıkarıldı</a></li>
-      <li><a href="https://dokuzeylul.com/gediz-alarm-veriyor-sanayi-ve-tarim-atiklari-izmir-korfezini-zehirliyor" target="_blank" rel="noopener">Dokuz Eylül, 21.03.2026: Gediz alarm veriyor</a></li>
-      <li><a href="https://www.evrensel.net/haber/6004281/izmir-korfezi-ve-gediz-nehrindeki-kirlilik-tehlikeli-boyutlara-ulasiyor-alg-patlamasi-riski-yuksek-agir-metaller-kritik-seviyede" target="_blank" rel="noopener">Evrensel, 10.10.2026: Ağır metaller kritik seviyede</a></li>
-    </ul>
-  <p>Açılıştaki Saat Kulesi ve dalış görüntüsü yapay zekâ ile üretilmiştir; gerçek bir çekim değil, temsilîdir. Suyun altı da canlandırmadır. Sayılar ve tarihler yukarıdaki kaynaklardan.</p>
+  <ul class="srcs">
+    <li><a href="https://www.turkiyegazetesi.com.tr/gundem/izmir-korfezi-alarm-veriyor-baliklardan-sonra-midyeler-de-olmeye-basladi-1062228" target="_blank" rel="noopener">Türkiye Gazetesi, 11.09.2024: Balıklardan sonra midyeler de ölmeye başladı</a></li>
+    <li><a href="https://www.turkiyegazetesi.com.tr/gundem/izmirde-balik-olumleri-cemil-tugay-1-5-yil-sure-istedi-1065168" target="_blank" rel="noopener">Türkiye Gazetesi, 27.09.2024: Cemil Tugay 1,5 yıl süre istedi</a></li>
+    <li><a href="https://www.ntv.com.tr/turkiye/izmir-korfezindeki-kirlilik-uydu-goruntulerine-yansidi,Kaar8qT-8U6Vq579g6MDow" target="_blank" rel="noopener">NTV, 22.09.2024: Kirlilik uydu görüntülerine yansıdı</a></li>
+    <li><a href="https://www.dha.com.tr/foto-galeri/izmir-korfezini-kokutan-siyanobakterilermis-2703734" target="_blank" rel="noopener">DHA, 21.08.2025: İzmir Körfezi'ni kokutan siyanobakterilermiş</a></li>
+    <li><a href="https://www.dailysabah.com/turkiye/experts-warn-rising-pollution-threatens-marine-life-in-izmir-bay/news/amp" target="_blank" rel="noopener">Daily Sabah, 21.08.2025: Experts warn rising pollution threatens marine life</a></li>
+    <li><a href="https://www.ntv.com.tr/turkiye/galeri-izmir-korfezinde-endiselendiren-goruntu-balik-olumleri-basladi,DUJFwy0lWkqr18m12bVjzQ" target="_blank" rel="noopener">NTV, 19.09.2025: Balık ölümleri başladı</a></li>
+    <li><a href="https://izsu.gov.tr/haberler/300-kilometre-yagmursuyu-hatti-ile-altyapida-rekor" target="_blank" rel="noopener">İZSU: 300 kilometre yağmur suyu hattı</a></li>
+    <li><a href="https://www.haberturk.com/korfez-den-1-milyon-ton-camur-cikarildi-3866605" target="_blank" rel="noopener">Habertürk, 03.03.2026: Körfez'den 1 milyon ton çamur çıkarıldı</a></li>
+    <li><a href="https://dokuzeylul.com/gediz-alarm-veriyor-sanayi-ve-tarim-atiklari-izmir-korfezini-zehirliyor" target="_blank" rel="noopener">Dokuz Eylül, 21.03.2026: Gediz alarm veriyor</a></li>
+  </ul>
+  <p class="note">Damla, balıklar ve su altı canlandırmadır, gerçek görüntü değildir. Sayılar ve tarihler yukarıdaki kaynaklardan. Önceki sürüm: <a href="../korfez-eski/">korfez-eski</a></p>
 </footer>
 
-<div id="attr">Görüntü yapay zekâ ile üretildi · temsilîdir</div>
-<a id="cta" href="#g1"><span id="ctaT">Körfezi temizle</span><i aria-hidden="true">↓</i></a>
-<script type="module" src="js/main.js"></script>
+<a id="cta" href="#g1">[ <span id="ctaT">KÖRFEZİ TEMİZLE</span> ↓ ]</a>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
