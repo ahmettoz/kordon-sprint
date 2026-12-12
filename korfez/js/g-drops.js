@@ -2,7 +2,7 @@
 export function mount(stage, { done, hint, win }) {
   const cs = getComputedStyle(document.documentElement);
   const INK = cs.getPropertyValue('--ink').trim(), ACC = cs.getPropertyValue('--acc').trim(), BG = cs.getPropertyValue('--bg').trim();
-  const DIRT = '#7d6a33', RAIN = '#5ec6e0', SEA = '#2c5f6e';
+  const DIRT = '#c8963c', RAIN = '#7fe7ff', SEA = '#2c5f6e';
   stage.style.aspectRatio = '4/5';
   const cv = document.createElement('canvas'); stage.appendChild(cv);
   cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Damla ayırma oyunu');
@@ -44,14 +44,22 @@ export function mount(stage, { done, hint, win }) {
   }
   setHint();
 
+  // cam damla: yağmur buz mavisi ve berrak, lağım bulanık kehribar ve tortulu
   function drop(xp, yp, r, kind, a = 1) {
     x.save(); x.globalAlpha = a; x.translate(xp, yp);
-    x.beginPath(); x.moveTo(0, -r * 1.6); x.bezierCurveTo(r * .9, -r * .4, r, r * .1, r, r * .35); x.arc(0, r * .35, r, 0, Math.PI); x.bezierCurveTo(-r, r * .1, -r * .9, -r * .4, 0, -r * 1.6); x.closePath();
-    x.fillStyle = kind === 'rain' ? RAIN : DIRT; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke();
-    if (kind === 'sew') { x.fillStyle = '#3b2f14'; [[-.3, .3], [.35, .5], [0, -.1], [.2, .9], [-.45, .75]].forEach(([a, b]) => { x.beginPath(); x.arc(a * r, b * r, r * .13, 0, 7); x.fill(); }); }
-    else { x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.ellipse(-r * .35, r * .1, r * .16, r * .32, -.4, 0, 7); x.fill(); }
+    const path = () => { x.beginPath(); x.moveTo(0, -r * 1.7); x.bezierCurveTo(r * .9, -r * .45, r, r * .05, r, r * .35); x.arc(0, r * .35, r, 0, Math.PI); x.bezierCurveTo(-r, r * .05, -r * .9, -r * .45, 0, -r * 1.7); x.closePath(); };
+    const rain = kind === 'rain';
+    x.shadowColor = rain ? 'rgba(127,231,255,.55)' : 'rgba(200,150,60,.35)'; x.shadowBlur = r * 1.1;
+    const g = x.createRadialGradient(-r * .3, -r * .1, r * .1, 0, r * .3, r * 1.6);
+    if (rain) { g.addColorStop(0, 'rgba(230,252,255,.95)'); g.addColorStop(.5, 'rgba(127,231,255,.55)'); g.addColorStop(1, 'rgba(40,120,150,.35)'); }
+    else { g.addColorStop(0, 'rgba(214,170,92,.95)'); g.addColorStop(.55, 'rgba(125,96,40,.85)'); g.addColorStop(1, 'rgba(60,44,16,.8)'); }
+    path(); x.fillStyle = g; x.fill(); x.shadowBlur = 0;
+    x.lineWidth = 1.2; x.strokeStyle = rain ? 'rgba(220,250,255,.9)' : 'rgba(255,220,160,.55)'; x.stroke();
+    if (!rain) { x.fillStyle = 'rgba(40,28,8,.8)'; [[-.3, .3, .14], [.35, .5, .1], [0, -.15, .09], [.2, .9, .12], [-.45, .75, .08], [.05, .55, .07]].forEach(([a, b, c]) => { x.beginPath(); x.arc(a * r, b * r, r * c, 0, 7); x.fill(); }); }
+    x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.ellipse(-r * .38, r * .05, r * .12, r * .3, -.35, 0, 7); x.fill();
     x.restore();
   }
+  const MONO = px => `500 ${px}px Mono, ui-monospace, monospace`;
   function loop(now) {
     if (!visible) { running = false; return; }
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
@@ -73,40 +81,41 @@ export function mount(stage, { done, hint, win }) {
       if (ok + bad >= TOTAL && drops.length === 0) { state = ok >= NEED ? 'won' : 'lost'; if (state === 'won') { win(); } setHint(); }
     }
     if (state === 'won') seaDirt += (0 - seaDirt) * Math.min(1, dt * 1.5);
-    // çizim
+    // çizim: ince HUD çizgileri, kutu yok
     x.clearRect(0, 0, W, H);
     x.lineCap = 'round'; x.lineJoin = 'round';
-    // bulut + yağmur çizgileri
-    x.strokeStyle = INK; x.lineWidth = 2.5; x.fillStyle = BG;
-    x.beginPath(); const cx = W / 2, cy = H * .07;
-    x.arc(cx - W * .14, cy + 10, W * .07, Math.PI * .6, Math.PI * 1.6); x.arc(cx - W * .02, cy - 4, W * .1, Math.PI * 1.1, Math.PI * 1.95); x.arc(cx + W * .13, cy + 10, W * .07, Math.PI * 1.4, Math.PI * .4); x.closePath(); x.fill(); x.stroke();
-    // giriş: rögar/ortak boru
-    x.lineWidth = 3; x.beginPath(); x.moveTo(W / 2 - 22, H * .12); x.lineTo(W / 2 - 22, top); x.moveTo(W / 2 + 22, H * .12); x.lineTo(W / 2 + 22, top); x.stroke();
-    x.font = `800 ${Math.max(10, W * .024)}px Big`; x.fillStyle = INK; x.textAlign = 'center'; x.letterSpacing = '2px';
-    x.textAlign = 'left'; x.fillText('ORTAK BORU', W / 2 + 32, top - 4); x.textAlign = 'center';
-    // ayrım çatalı
-    x.setLineDash([4, 8]); x.globalAlpha = .45; x.beginPath(); x.moveTo(W / 2, mid); x.quadraticCurveTo(W * .25, mid + 10, W * .2, bot - 20); x.moveTo(W / 2, mid); x.quadraticCurveTo(W * .75, mid + 10, W * .8, bot - 20); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
-    // karar çizgisi
-    x.globalAlpha = .25; x.beginPath(); x.moveTo(W * .3, mid); x.lineTo(W * .7, mid); x.stroke(); x.globalAlpha = 1;
-    // sol: deniz, sağ: arıtma
-    const sy = bot;
-    const sea = `rgb(${[44, 95, 110].map((c, i) => Math.round(c + ([125, 106, 51][i] - c) * seaDirt)).join(',')})`;
-    x.fillStyle = sea; x.beginPath(); x.moveTo(0, sy); for (let i = 0; i <= 10; i++) x.lineTo(W * .4 * i / 10, sy + Math.sin(now / 400 + i) * 3); x.lineTo(W * .4, H); x.lineTo(0, H); x.fill();
-    x.fillStyle = '#fff'; x.fillText('DENİZ', W * .2, H * .96);
-    x.strokeStyle = INK; x.lineWidth = 2.5; x.fillStyle = BG;
-    // arıtma: açık hazne çizimi (kutu değil): iki duvar + taban + içte durulmuş su çizgileri
-    x.beginPath(); x.moveTo(W * .66, sy - 14); x.lineTo(W * .68, H * .95); x.lineTo(W * .92, H * .95); x.lineTo(W * .94, sy - 14); x.stroke();
-    x.globalAlpha = .5; x.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const yy = sy + 6 + i * 9; x.beginPath(); x.moveTo(W * .7, yy); x.quadraticCurveTo(W * .8, yy - 4, W * .9, yy); x.stroke(); } x.globalAlpha = 1; x.lineWidth = 2.5;
-    x.fillStyle = INK; x.fillText('ARITMA', W * .8, H * .99 - 10);
-    // sayaç çizgisi: 12 nokta
-    for (let i = 0; i < TOTAL; i++) { const px = W / 2 + (i - (TOTAL - 1) / 2) * 14, py = H * .985; x.beginPath(); x.arc(px, py - 6, 4, 0, 7); x.fillStyle = i < ok ? ACC : (i < ok + bad ? DIRT : 'rgba(255,255,255,.18)'); x.fill(); }
+    const LINE = 'rgba(233,238,240,.75)', FAINT = 'rgba(233,238,240,.22)';
+    // bulut: ince çizgi + düşen yağmur
+    const cx = W / 2, cy = H * .07;
+    x.strokeStyle = LINE; x.lineWidth = 1.4;
+    x.beginPath(); x.arc(cx - W * .14, cy + 10, W * .07, Math.PI * .6, Math.PI * 1.6); x.arc(cx - W * .02, cy - 4, W * .1, Math.PI * 1.1, Math.PI * 1.95); x.arc(cx + W * .13, cy + 10, W * .07, Math.PI * 1.4, Math.PI * .4); x.closePath(); x.stroke();
+    x.strokeStyle = 'rgba(127,231,255,.35)'; x.lineWidth = 1;
+    for (let i = 0; i < 14; i++) { const rx = cx - W * .2 + (i * 37 % 100) / 100 * W * .4, ry = (cy + 18 + ((now / 6 + i * 53) % 60)); x.beginPath(); x.moveTo(rx, ry); x.lineTo(rx - 2, ry + 7); x.stroke(); }
+    // ortak boru
+    x.strokeStyle = LINE; x.lineWidth = 1.4; x.beginPath(); x.moveTo(W / 2 - 18, H * .12); x.lineTo(W / 2 - 18, top); x.moveTo(W / 2 + 18, H * .12); x.lineTo(W / 2 + 18, top); x.stroke();
+    x.font = MONO(Math.max(9, W * .02)); x.fillStyle = 'rgba(233,238,240,.7)'; x.textAlign = 'left'; x.letterSpacing = '2px';
+    x.fillText('ORTAK BORU', W / 2 + 28, top - 4); x.textAlign = 'center';
+    // ayrım çatalı + karar çizgisi
+    x.strokeStyle = FAINT; x.lineWidth = 1; x.setLineDash([3, 7]); x.beginPath(); x.moveTo(W / 2, mid); x.quadraticCurveTo(W * .25, mid + 10, W * .2, bot - 20); x.moveTo(W / 2, mid); x.quadraticCurveTo(W * .75, mid + 10, W * .8, bot - 20); x.stroke(); x.setLineDash([]);
+    x.beginPath(); x.moveTo(W * .32, mid); x.lineTo(W * .68, mid); x.stroke();
+    // sol: deniz = üç dalga çizgisi, kirlendikçe kehribara döner
+    const sy = bot, sc = [127 + (200 - 127) * seaDirt, 231 + (150 - 231) * seaDirt, 255 + (60 - 255) * seaDirt].map(Math.round).join(',');
+    for (let k = 0; k < 3; k++) { x.strokeStyle = `rgba(${sc},${.8 - k * .22})`; x.lineWidth = k ? 1 : 1.6; x.beginPath(); for (let i = 0; i <= 40; i++) { const px = W * .02 + W * .38 * i / 40, py = sy + k * 9 + Math.sin(now / 520 + i * .5 + k) * 2.5; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+    x.fillStyle = `rgba(${sc},.9)`; x.fillText('DENİZ', W * .2, H * .97);
+    // sağ: arıtma = ince hazne
+    x.strokeStyle = LINE; x.lineWidth = 1.4;
+    x.beginPath(); x.moveTo(W * .66, sy - 14); x.lineTo(W * .68, H * .93); x.lineTo(W * .92, H * .93); x.lineTo(W * .94, sy - 14); x.stroke();
+    x.strokeStyle = FAINT; x.lineWidth = 1; for (let i = 0; i < 3; i++) { const yy = sy + 4 + i * 8; x.beginPath(); x.moveTo(W * .7, yy); x.quadraticCurveTo(W * .8, yy - 3, W * .9, yy); x.stroke(); }
+    x.fillStyle = 'rgba(233,238,240,.7)'; x.fillText('ARITMA', W * .8, H * .97);
+    // sayaç: 12 küçük nokta
+    for (let i = 0; i < TOTAL; i++) { const px = W / 2 + (i - (TOTAL - 1) / 2) * 11, py = H * .995 - 6; x.beginPath(); x.arc(px, py, 2.6, 0, 7); x.fillStyle = i < ok ? ACC : (i < ok + bad ? '#c8963c' : 'rgba(255,255,255,.2)'); x.fill(); }
     // damlalar
     const r = Math.max(12, W * .035);
     drops.forEach(d => drop(d.x, d.y, r, d.kind));
-    splash.forEach(s => { s.t += dt; x.globalAlpha = Math.max(0, 1 - s.t * 2); x.strokeStyle = s.c; x.lineWidth = 3; x.beginPath(); x.ellipse(s.x, s.y, 6 + s.t * 60, 2 + s.t * 14, 0, 0, 7); x.stroke(); x.globalAlpha = 1; });
+    splash.forEach(s => { s.t += dt; x.globalAlpha = Math.max(0, 1 - s.t * 2); x.strokeStyle = s.c; x.lineWidth = 1.2; x.beginPath(); x.ellipse(s.x, s.y, 6 + s.t * 60, 2 + s.t * 14, 0, 0, 7); x.stroke(); x.globalAlpha = 1; });
     splash = splash.filter(s => s.t < .5);
-    if (state === 'idle' || state === 'lost') { drop(W / 2 - 40, H * .38, r * 1.1, 'rain', .95); drop(W / 2 + 40, H * .38, r * 1.1, 'sew', .95); x.fillStyle = INK; x.fillText('YAĞMUR', W / 2 - 40, H * .38 + r * 2.6); x.fillText('LAĞIM', W / 2 + 40, H * .38 + r * 2.6); }
-    if (state === 'won') { x.fillStyle = INK; x.font = `900 ${W * .07}px Big`; x.fillText(`${ok} / ${TOTAL}`, W / 2, H * .42); }
+    if (state === 'idle' || state === 'lost') { drop(W / 2 - 40, H * .38, r * 1.1, 'rain', .95); drop(W / 2 + 40, H * .38, r * 1.1, 'sew', .95); x.fillStyle = 'rgba(233,238,240,.7)'; x.font = MONO(Math.max(9, W * .02)); x.fillText('YAĞMUR', W / 2 - 40, H * .38 + r * 2.6); x.fillText('LAĞIM', W / 2 + 40, H * .38 + r * 2.6); }
+    if (state === 'won') { x.fillStyle = ACC; x.font = `800 ${W * .09}px Big`; x.fillText(`${ok} / ${TOTAL}`, W / 2, H * .42); }
     requestAnimationFrame(loop);
   }
 }

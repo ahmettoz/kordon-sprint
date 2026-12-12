@@ -17,7 +17,6 @@ export function mount(stage, { done, hint, win }) {
   function mudSum() { const d = mx.getImageData(0, 0, MS, MS).data; let s = 0; for (let i = 0; i < d.length; i += 16) s += d[i]; return s; }
   const fit = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); };
   fit(); new ResizeObserver(fit).observe(stage);
-  // dip çamuru dokusu
   const tex = document.createElement('canvas'); tex.width = tex.height = 64; const tx = tex.getContext('2d');
   tx.fillStyle = '#6e5a2c'; tx.fillRect(0, 0, 64, 64); for (let i = 0; i < 260; i++) { tx.fillStyle = `rgba(${40 + rnd() * 60},${30 + rnd() * 40},10,${.25 + rnd() * .4})`; tx.fillRect(rnd() * 64, rnd() * 64, 1 + rnd() * 3, 1 + rnd() * 2); }
   const mudC = document.createElement('canvas'); mudC.width = mudC.height = 320; const mudx = mudC.getContext('2d');
@@ -49,41 +48,48 @@ export function mount(stage, { done, hint, win }) {
   new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible && !running) { running = true; requestAnimationFrame(loop); } }, { threshold: .1 }).observe(stage);
   upd();
 
-  function shore(top) { // kuzey kıyısı (Çiğli/Karşıyaka) çizgi çizim
-    x.beginPath();
-    if (top) { x.moveTo(0, 0); x.lineTo(0, H * .14); for (let i = 0; i <= 12; i++) { const t = i / 12; x.lineTo(W * t, H * (.14 + .05 * Math.sin(t * 7.3) + .03 * Math.sin(t * 17))); } x.lineTo(W, 0); }
-    x.closePath();
-  }
+  // dip: binlerce tortu zerresi (kutu yok). Zerre, maskede çamur varsa görünür.
+  const NP = Math.round(Math.min(2600, 1400 + innerWidth)), P = Array.from({ length: NP }, () => ({ u: rnd(), v: .2 + rnd() * .78, s: .6 + rnd() * 1.4, ph: rnd() * 6.28, k: rnd() }));
+  const MONO = px => `500 ${px}px Mono, ui-monospace, monospace`;
   function loop(now) {
     if (!visible) { running = false; return; }
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; flowT += dt;
-    // su
     const clean = won ? Math.min(1, flowT / 1.5) : 0; if (!won) flowT = 0;
-    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, won ? '#4fb7c6' : '#8a8a55'); g.addColorStop(1, won ? '#1e6a80' : '#5f6a48');
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
-    // çamur: maskeyi dokuyla boya
-    // maske lumu → alfa, ayrı tuvalde dokuyla doldur, sonra üstüne koy
-    mudx.globalCompositeOperation = 'copy'; mudx.drawImage(lumToAlpha(), 0, 0, 320, 320);
-    mudx.globalCompositeOperation = 'source-in'; mudx.fillStyle = pat; mudx.fillRect(0, 0, 320, 320);
-    x.save(); x.globalAlpha = .96 * (1 - clean); x.drawImage(mudC, 0, 0, W, H); x.restore();
-    // kıyı
-    x.fillStyle = BG; shore(true); x.fill(); x.strokeStyle = INK; x.lineWidth = 2.5; x.stroke();
-    x.fillStyle = INK; x.font = `800 ${Math.max(10, W * .028)}px Big`; x.textAlign = 'left'; x.fillText('ÇİĞLİ', W * .06, H * .08); x.textAlign = 'right'; x.fillText('KARŞIYAKA', W * .94, H * .08);
-    // akıntı okları (kazanınca)
-    if (won) {
-      x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 3; x.lineCap = 'round';
-      for (let i = 0; i < 7; i++) { const yy = H * (.3 + i * .09), off = ((now / 1000 * 60 + i * 47) % (W + 120)) - 60;
-        x.globalAlpha = clean * .9; x.beginPath(); x.moveTo(off, yy); x.quadraticCurveTo(off + 30, yy - 8, off + 60, yy); x.lineTo(off + 52, yy - 6); x.moveTo(off + 60, yy); x.lineTo(off + 51, yy + 5); x.stroke(); }
-      x.globalAlpha = 1;
+    x.clearRect(0, 0, W, H);
+    // derinlik çizgileri (dip konturu)
+    x.lineWidth = 1;
+    for (let i = 0; i < 9; i++) { const yy = H * (.26 + i * .085); x.strokeStyle = `rgba(233,238,240,${.05 + .03 * Math.sin(i)})`; x.beginPath(); for (let j = 0; j <= 30; j++) { const px = W * j / 30, py = yy + Math.sin(j * .5 + i * 1.7) * H * .012 + Math.sin(j * .17 + i) * H * .02; j ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+    // tortu zerreleri
+    const md = mx.getImageData(0, 0, MS, MS).data;
+    for (const p of P) {
+      const mi = (Math.min(MS - 1, p.v * MS | 0) * MS + Math.min(MS - 1, p.u * MS | 0)) * 4, mud = md[mi] / 255;
+      const edge = Math.min(1, p.u * 6, (1 - p.u) * 6, (1 - p.v) * 6);
+      let px = p.u * W, py = p.v * H + Math.sin(now / 900 + p.ph) * 1.5;
+      if (won) { p.u = (p.u + dt * (.04 + p.k * .05) * clean) % 1; }
+      const a = won ? clean * .55 * edge : (.18 + .82 * mud) * edge;
+      if (a < .02) continue;
+      x.fillStyle = won ? `rgba(127,231,255,${a * (.4 + .6 * p.k)})` : mud > .1 ? `rgba(${165 + p.k * 40 | 0},${128 + p.k * 30 | 0},${70 + p.k * 20 | 0},${a * .8})` : `rgba(233,238,240,${a * .5})`;
+      const r = won ? p.s * .9 : p.s * (.8 + mud * .7);
+      x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
     }
-    // tarama gemisi
-    const bx = boat.x * W, by = boat.y * H;
+    // kuzey kıyısı (Çiğli / Karşıyaka): ince parlak çizgi
+    x.strokeStyle = 'rgba(127,231,255,.85)'; x.lineWidth = 1.4; x.shadowColor = 'rgba(127,231,255,.7)'; x.shadowBlur = 8;
+    x.beginPath(); for (let i = 0; i <= 24; i++) { const t = i / 24, yy = H * (.14 + .05 * Math.sin(t * 7.3) + .03 * Math.sin(t * 17)); i ? x.lineTo(W * t, yy) : x.moveTo(W * t, yy); } x.stroke(); x.shadowBlur = 0;
+    x.fillStyle = 'rgba(233,238,240,.75)'; x.font = MONO(Math.max(9, W * .02)); x.letterSpacing = '2px'; x.textAlign = 'left'; x.fillText('ÇİĞLİ', W * .04, H * .07); x.textAlign = 'right'; x.fillText('KARŞIYAKA', W * .96, H * .07);
+    // akıntı (kazanınca): ince oklar
+    if (won) {
+      x.strokeStyle = `rgba(127,231,255,${clean * .7})`; x.lineWidth = 1.2; x.lineCap = 'round';
+      for (let i = 0; i < 6; i++) { const yy = H * (.32 + i * .1), off = ((now / 1000 * 60 + i * 47) % (W + 120)) - 60; x.beginPath(); x.moveTo(off, yy); x.quadraticCurveTo(off + 30, yy - 6, off + 60, yy); x.lineTo(off + 53, yy - 5); x.moveTo(off + 60, yy); x.lineTo(off + 52, yy + 4); x.stroke(); }
+    }
+    // tarama gemisi: çizgi çizimi + emme halkası
+    const bx = boat.x * W, by = boat.y * H, R = W * .075;
+    if (!won) { x.strokeStyle = 'rgba(127,231,255,.5)'; x.lineWidth = 1; x.setLineDash([3, 5]); x.lineDashOffset = -now / 40; x.beginPath(); x.arc(bx, by, R * (1 + .06 * Math.sin(now / 200)), 0, 7); x.stroke(); x.setLineDash([]); }
     x.save(); x.translate(bx, by); x.rotate(boat.a);
-    x.fillStyle = BG; x.strokeStyle = INK; x.lineWidth = 2.5;
-    x.beginPath(); x.moveTo(-26, -11); x.lineTo(18, -11); x.lineTo(30, 0); x.lineTo(18, 11); x.lineTo(-26, 11); x.closePath(); x.fill(); x.stroke();
-    x.fillStyle = ACC; x.fillRect(-14, -6, 16, 12); x.strokeRect(-14, -6, 16, 12);
+    x.strokeStyle = '#e9eef0'; x.lineWidth = 1.4; x.fillStyle = 'rgba(7,9,11,.6)';
+    x.beginPath(); x.moveTo(-24, -9); x.lineTo(16, -9); x.lineTo(27, 0); x.lineTo(16, 9); x.lineTo(-24, 9); x.closePath(); x.fill(); x.stroke();
+    x.strokeStyle = ACC; x.strokeRect(-13, -5, 14, 10);
     x.restore();
-    if (!won && !drag) { x.fillStyle = 'rgba(255,255,255,.9)'; x.textAlign = 'center'; x.font = `800 ${Math.max(11, W * .03)}px Big`; x.fillText('SÜRÜKLE', bx, by + 34); }
+    if (!won && !drag) { x.fillStyle = 'rgba(233,238,240,.85)'; x.textAlign = 'center'; x.font = MONO(Math.max(9, W * .02)); x.fillText('SÜRÜKLE', bx, by + R + 14); }
     requestAnimationFrame(loop);
   }
   // lum → alfa (siyah = saydam) küçük tuvalde
