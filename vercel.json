@@ -30,7 +30,7 @@
           "value": "you-write-the-future.vercel.app"
         }
       ],
-      "destination": "/future/",
+      "destination": "/next/",
       "permanent": false
     }
   ]
