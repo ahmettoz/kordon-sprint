@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>You Write the Future · How will the future look with AI?</title>
+<meta name="description" content="An interactive journey from 2026 to 2050: one room, four years, and one choice about how we live with AI.">
+<meta name="theme-color" content="#0A1228">
+<meta property="og:title" content="You Write the Future">
+<meta property="og:description" content="One room. Four years. One choice about AI. Scroll from 2026 to 2050.">
+<meta property="og:image" content="og.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,300;0,400;1,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="is-loading">
+<!-- loader: first frame is designed, never blank -->
+<div class="loader" aria-hidden="true">
+  <div class="loader__glow"></div>
+  <div class="loader__num"><span id="ldNum">0</span><i>%</i></div>
+  <div class="loader__lbl">LOADING 2026</div>
+</div>
+
+<div class="stage" id="stage" aria-hidden="true">
+  <div class="year" id="year"><span>2</span><span>0</span><span>2</span><span>6</span></div>
+  <canvas id="room" aria-label="An illustrated room that changes from 2026 to 2050"></canvas>
+  <div class="flare" id="flare"></div>
+  <div class="grain"></div>
+</div>
+
+<!-- fixed HUD -->
+<header class="hud">
+  <button class="hud__sound" id="sound" aria-pressed="false" aria-label="Sound off"><span class="bars"><i></i><i></i><i></i><i></i></span><b id="soundTxt">SOUND OFF</b></button>
+  <div class="hud__title">YOU WRITE THE FUTURE</div>
+  <div class="hud__count"><span id="actNum">01</span> / 04</div>
+</header>
+<nav class="ticks" aria-label="Years">
+  <button data-go="0">2026</button>
+  <button data-go="1">2032</button>
+  <button data-go="2">2040</button>
+  <button data-go="3">2050</button>
+</nav>
+<div class="scrollcue" id="scrollcue"><span>SCROLL</span><i></i></div>
+<div class="progress"><i id="prog"></i></div>
+
+<!-- text layers: also the readable DOM version of the story -->
+<main class="copy" id="copy">
+  <section class="line" data-act="0">
+    <p class="kicker">2026 · NIGHT</p>
+    <h1>The future isn’t <em>coming</em>.<br>You’re writing it.</h1>
+  </section>
+  <section class="line" data-act="1">
+    <p class="kicker">2032 · DAWN</p>
+    <h2>Every kid has a <em>tutor</em>.</h2>
+    <p class="sub">AI explains anything, at your pace, in your language.</p>
+  </section>
+  <section class="line" data-act="2">
+    <p class="kicker">2040 · DAYLIGHT</p>
+    <h2>Machines <em>think</em>. Now what?</h2>
+    <p class="sub">Choose how you live with it.</p>
+  </section>
+  <section class="line line--end" data-act="3" data-end="with">
+    <p class="kicker">2050 · SUNRISE</p>
+    <h2>This is the future <em>you wrote</em>.</h2>
+    <p class="sub">AI did the work. You kept the wonder.</p>
+  </section>
+  <section class="line line--end" data-act="3" data-end="for">
+    <p class="kicker">2050 · OVERCAST</p>
+    <h2>This is the future <em>you wrote</em>.</h2>
+    <p class="sub">AI did the thinking. Nobody noticed when it stopped being yours.</p>
+  </section>
+</main>
+
+<!-- gate 1: hold -->
+<div class="gate gate--hold" id="holdGate">
+  <button class="pill" id="holdBtn" aria-label="Hold to begin (or press space)">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" class="trk"/><circle cx="20" cy="20" r="16" class="ring" id="holdRing"/></svg>
+    <span>HOLD TO BEGIN</span>
+  </button>
+</div>
+
+<!-- gate 2: choice -->
+<div class="gate gate--choice" id="choiceGate" role="group" aria-label="Choose your future">
+  <button class="opt opt--for" data-pick="for">AI THINKS<br><b>FOR YOU</b></button>
+  <div class="slider" id="slider"><i class="slider__rail"></i><span class="slider__knob" id="knob" tabindex="0" role="slider" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0" aria-label="Drag left or right to choose"></span><em>DRAG TO CHOOSE</em></div>
+  <button class="opt opt--with" data-pick="with">AI THINKS<br><b>WITH YOU</b></button>
+</div>
+
+<!-- final -->
+<div class="final" id="final">
+  <button class="pill pill--ghost" id="rewrite">↺ REWRITE 2050</button>
+  <button class="pill" id="restart">BACK TO 2026</button>
+</div>
+
+<p class="credit">Visuals generated with AI · A speculative story, not a prediction</p>
+
+<div class="track" id="track"></div>
+<script src="main.js" type="module"></script>
+</body>
+</html>
