@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Last Job · What Comes Next?</title>
+<meta name="description" content="An interactive short film about the day AI did every job. Part of What Comes Next?">
+<meta name="theme-color" content="#070605">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@300;700;900&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="film.css">
+</head>
+<body>
+<main id="film" aria-label="The Last Job, an interactive short film">
+  <div id="stage"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="hud">
+    <button id="sound" class="hud-btn" aria-pressed="false" aria-label="Sound on or off"><span class="bars"><i></i><i></i><i></i></span><span class="lbl">SOUND OFF</span></button>
+    <a class="hud-home" href="../">WHAT COMES NEXT?</a>
+    <span id="count" class="hud-count">01 / 08</span>
+  </header>
+
+  <div id="rail" aria-hidden="true"></div>
+
+  <section id="copy" aria-live="polite">
+    <p id="kicker" class="kicker"></p>
+    <h1 id="line" class="line"></h1>
+    <p id="stat" class="stat"></p>
+  </section>
+
+  <div id="gate" class="gate">
+    <div class="gate-track"><div class="gate-fill"></div><div class="gate-knob"></div></div>
+    <p class="gate-lbl" id="gateLbl"></p>
+  </div>
+
+  <form id="ask" class="ask" autocomplete="off">
+    <label for="word" class="ask-q">What would you do with your <em>time</em>?</label>
+    <div class="ask-row"><input id="word" maxlength="18" placeholder="one word" enterkeyhint="go"><button type="submit">PROJECT ↗</button></div>
+  </form>
+  <div id="wall" class="wall" aria-live="polite"></div>
+
+  <nav id="end" class="end">
+    <a href="../" class="pill">BACK TO ALL WORLDS</a>
+    <button id="again" class="pill ghost">WATCH AGAIN</button>
+  </nav>
+
+  <div id="intro" class="intro">
+    <p class="intro-k">WORLD 01 · WHAT COMES NEXT?</p>
+    <h2 class="intro-t">THE LAST <em>Job</em></h2>
+    <p class="intro-s">What experts predict about work, made visible.</p>
+    <button id="begin" class="pill">BEGIN</button>
+  </div>
+</main>
+<script type="module" src="film.js"></script>
+</body>
+</html>
