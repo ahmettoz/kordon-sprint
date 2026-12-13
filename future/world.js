@@ -119,7 +119,7 @@ export function createWorld(canvas, { phone = false } = {}) {
   });
   // the one human: always seen from behind, a dark silhouette with a rim of the core's light
   const figU = Object.assign({ uRim: { value: new THREE.Color() }, uFac: bMat.uniforms.uFac }, U);
-  const figMat = new THREE.ShaderMaterial({
+  const figMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide,
     uniforms: figU,
     vertexShader: `varying vec3 vN; varying vec3 vV; varying float vDepth; void main(){ vec4 w = modelMatrix*vec4(position,1.); vN = normalize(mat3(modelMatrix)*normal); vV = normalize(cameraPosition - w.xyz); vec4 mv = viewMatrix*w; vDepth = -mv.z; gl_Position = projectionMatrix*mv; }`,
     fragmentShader: `uniform vec3 uRim,uFac,uFogColor; uniform float uFogD; varying vec3 vN; varying vec3 vV; varying float vDepth;
@@ -160,7 +160,7 @@ export function createWorld(canvas, { phone = false } = {}) {
   }));
   ground.rotation.x = -Math.PI / 2; scene.add(ground);
 
-  let core, heart, threads, coreU, thrU;
+  let core, heart, halo, threads, coreU, thrU;
   function buildCoreAndThreads() {
   // ---------------- the AI core: a breathing sphere of light ----------------
   const PN = phone ? 2600 : 5200;
@@ -197,6 +197,13 @@ export function createWorld(canvas, { phone = false } = {}) {
   core.frustumCulled = false; scene.add(core);
   heart = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshBasicMaterial({ color: 0xffb547, transparent: true }));
   scene.add(heart);
+  // a round halo so the glow reads as a soft sphere of light, not a square bloom
+  const hc = document.createElement('canvas'); hc.width = hc.height = 128;
+  const hx = hc.getContext('2d'); const gr = hx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.2, 'rgba(255,255,255,.45)'); gr.addColorStop(0.5, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  hx.fillStyle = gr; hx.fillRect(0, 0, 128, 128);
+  halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  scene.add(halo);
 
   // ---------------- threads: light running from the core to the city ----------------
   const TN = phone ? 140 : 260, SEG = 28;
@@ -236,7 +243,7 @@ export function createWorld(canvas, { phone = false } = {}) {
   // ---------------- post ----------------
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.6, 0.5);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.32, 0.5);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -308,7 +315,9 @@ export function createWorld(canvas, { phone = false } = {}) {
     heart.position.set(0, coreU.uY.value, 0);
     const hs = (0.22 + P.coreR * 0.16) * (1 - scat) * (started ? 1 : 0.9 + 0.1 * Math.sin(time * 1.6));
     heart.scale.setScalar(Math.max(0.001, hs * (1 - order * 0.6)));
-    heart.material.color.copy(P.core).multiplyScalar(started ? 1.6 : 1.1);
+    heart.material.color.copy(P.core).multiplyScalar(started ? 1.4 : 0.75);
+    halo.position.copy(heart.position); halo.scale.setScalar(Math.max(0.001, hs * (started ? 9 : 14)));
+    halo.material.color.copy(P.core).multiplyScalar(0.55 * (1 - order * 0.8));
     heart.material.opacity = 1 - order * 0.7;
     threads.position.y = coreU.uY.value - 9;
     thrU.uOp.value = P.thr * (started ? 1 : 0) * smooth((t - 0.45) / 0.4);
@@ -321,7 +330,7 @@ export function createWorld(canvas, { phone = false } = {}) {
     lp.x += mx * par; lp.y -= my * par * 0.6;
     camera.position.copy(lp); camera.lookAt(ll);
 
-    bloom.strength = P.bloom * (started ? 1 : 0.7);
+    bloom.strength = P.bloom * (started ? 1 : 0.45);
     renderer.toneMappingExposure = P.exp;
     composer.render();
   }
