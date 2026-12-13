@@ -93,7 +93,7 @@ for i, k in enumerate(names):
 fm.skin_vertices[0].data[0].use_root = True
 ss = fig.modifiers.new('sub', 'SUBSURF'); ss.levels = 2
 # the coat: a flared cone from shoulders to knees around the body
-bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.25, radius2=0.17, depth=1.0, location=(0, 0, 0.92))
+bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.25, radius2=0.17, depth=1.0, location=(0, 0, 0.92), end_fill_type='NOTHING')
 coat = bpy.context.active_object; coat.scale = (1, 0.72, 1)
 cs = coat.modifiers.new('sub', 'SUBSURF'); cs.levels = 1
 bpy.context.view_layer.objects.active = coat; bpy.ops.object.shade_smooth()
