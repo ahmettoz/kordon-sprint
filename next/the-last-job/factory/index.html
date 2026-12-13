@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Factory Floor · The Last Job</title>
+<meta name="description" content="Scene one of The Last Job: pull the lever and wake the factory.">
+<meta name="theme-color" content="#070605">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Serif:ital@1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fab.css">
+<script type="importmap">{"imports":{"three":"/js/three.module.min.js"}}</script>
+</head>
+<body>
+<main id="scene" aria-label="The factory floor. Pull the lever to start the line.">
+  <video id="bg" muted playsinline preload="none" aria-hidden="true"></video>
+  <div id="lever" aria-hidden="true">
+    <img id="base0" alt="" decoding="async" src="media/base0.webp">
+    <img id="base1" alt="" decoding="async" src="media/base1.webp">
+    <img id="lampOn" alt="" decoding="async" src="media/base1.webp">
+    <div id="shadowBox"><i id="shadow"></i></div>
+    <i id="glow"></i>
+  </div>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="shade" aria-hidden="true"></div>
+
+  <header class="hud">
+    <a class="hud-a" href="../../">WHAT COMES NEXT?</a>
+    <span class="hud-mid">THE LAST JOB · 01 THE FACTORY FLOOR</span>
+    <button id="sound" class="hud-a" aria-pressed="false">SOUND OFF</button>
+  </header>
+
+  <section id="copy" aria-live="polite">
+    <p id="status" class="status">LINE 04 · LOADING</p>
+    <h1 id="h1" class="h1"><span>First,</span> <span>the</span> <span>machines.</span></h1>
+    <p id="h2" class="h2">They never clocked out.</p>
+    <p id="stat" class="stat"><b>5,000,000</b> industrial robots now work in factories, a record.
+      <a href="https://ifr.org/ifr-press-releases/news/five-million-robots-now-operate-in-factories-globally" target="_blank" rel="noopener">International Federation of Robotics, 2026</a></p>
+    <p id="hint" class="hint">Grab the orange handle. Pull.</p>
+  </section>
+
+  <button id="kbd" class="kbd" aria-label="Lever. Hold Space or the right arrow key to pull it.">Lever</button>
+  <button id="again" class="again" hidden>RUN IT AGAIN</button>
+</main>
+<script type="module" src="fab.js"></script>
+</body>
+</html>
