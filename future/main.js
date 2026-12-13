@@ -1,157 +1,35 @@
-// You Write the Future — one room, four years, one choice.
+// You Write the Future — one city, four years, one choice.
 // Scroll drives a timeline t in [0,3]: 0=2026, 1=2032, 2=2040, 3=2050.
 const $ = (s) => document.querySelector(s);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const YEARS = [2026, 2032, 2040, 2050];
-const SFX = matchMedia('(max-width: 759px)').matches ? '-m' : '';
-const STILLS = { y26: `img/2026${SFX}.webp`, y32: `img/2032${SFX}.webp`, y40: `img/2040${SFX}.webp`, y50w: `img/2050-with${SFX}.webp`, y50f: `img/2050-for${SFX}.webp` };
-// frame sequences (filled by frames.json if present); otherwise stills crossfade
-const SEGS = { s1: ['y26', 'y32'], s2: ['y32', 'y40'], s3w: ['y40', 'y50w'], s3f: ['y40', 'y50f'] };
-
+import { createWorld } from './world.js';
+const isPhone = matchMedia('(max-width: 759px)').matches;
 const state = {
   started: false, choice: null, t: 0, tt: 0, last: -1,
-  w: 0, h: 0, dpr: 1, mx: 0, my: 0, smx: 0, smy: 0,
+  mx: 0, my: 0, smx: 0, smy: 0,
 };
-const imgs = {};      // key -> {img, edge:[r,g,b]}
-
-// ---------- loading ----------
-const isPhone = matchMedia('(max-width: 759px)').matches;
-function loadImg(src) {
-  return new Promise((res) => {
-    const im = new Image(); im.decoding = 'async';
-    im.onload = () => res(im); im.onerror = () => res(null); im.src = src;
-  });
-}
-const probe = document.createElement('canvas'); probe.width = probe.height = 8;
-const pctx = probe.getContext('2d', { willReadFrequently: true });
-function edgeOf(im) {
-  pctx.clearRect(0, 0, 8, 8); pctx.drawImage(im, 0, 0, 8, 8);
-  const d = pctx.getImageData(0, 0, 8, 8).data; const c = [0, 0, 0]; let n = 0;
-  for (const [x, y] of [[0,0],[7,0],[0,7],[7,7],[3,0],[4,0],[0,3],[7,3]]) { const i = (y * 8 + x) * 4; c[0] += d[i]; c[1] += d[i+1]; c[2] += d[i+2]; n++; }
-  return c.map((v) => v / n);
-}
-let loadedN = 0, totalN = 1;
-function tick() { loadedN++; const p = Math.min(100, Math.round((loadedN / totalN) * 100)); $('#ldNum').textContent = p; }
-
-async function boot() {
-  const keys = Object.keys(STILLS);
-  totalN = keys.length;
-  // first still first: the hero must appear fast
-  const first = await loadImg(STILLS.y26); if (first) imgs.y26 = { img: first, edge: edgeOf(first) }; tick();
-  await Promise.all(keys.filter((k) => k !== 'y26').map(async (k) => { const im = await loadImg(STILLS[k]); if (im) imgs[k] = { img: im, edge: edgeOf(im) }; tick(); }));
-  try { if (gl) initGL(); } catch (e) { console.warn(e); prog = null; }
-  restore();
-  resize(); requestAnimationFrame(loop);
-  setTimeout(() => document.body.classList.remove('is-loading'), 250);
-}
-
-// ---------- canvas (WebGL: noise "time wave" between eras) ----------
-const cv = $('#room');
-const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false, alpha: false });
-// orb position (0..1 of image) + color, per still: the one object that survives every era
-const ORB = { y26: [0.40, 0.49, 1.0, 0.72, 0.35], y32: [0.40, 0.49, 1.0, 0.75, 0.40], y40: [0.40, 0.49, 1.0, 0.80, 0.50], y50w: [0.61, 0.40, 1.0, 0.70, 0.30], y50f: [0.365, 0.46, 0.85, 0.92, 1.0] };
-let prog, tex = {}, U = {};
-function resize() {
-  state.dpr = Math.min(2, devicePixelRatio || 1);
-  state.w = innerWidth; state.h = innerHeight;
-  cv.width = Math.round(state.w * state.dpr); cv.height = Math.round(state.h * state.dpr);
-  if (gl) gl.viewport(0, 0, cv.width, cv.height);
-  state.last = -1;
-  document.documentElement.style.setProperty('--track', `${Math.round(TRACK_VH)}svh`);
-}
-function initGL() {
-  const vs = `attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;v.y=1.-v.y;gl_Position=vec4(p,0.,1.);}`;
-  const fs = `precision mediump float;varying vec2 v;
-uniform sampler2D uA,uB;uniform float uP,uT,uPortrait,uGlow;uniform vec4 uR;uniform vec3 uEA,uEB,uOC;uniform vec2 uOP,uRes;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p*=2.03;a*=.5;}return s;}
-void main(){
-  vec2 iu=(v-uR.xy)/uR.zw;
-  vec3 edge=mix(uEA,uEB,smoothstep(.1,.9,uP));
-  vec3 col=edge;
-  if(iu.x>=0.&&iu.x<=1.&&iu.y>=0.&&iu.y<=1.){
-    vec3 a=texture2D(uA,iu).rgb, b=texture2D(uB,iu).rgb;
-    // the wave starts at the orb and spreads outward, broken up by noise
-    float d=distance(iu*vec2(1.78,1.),uOP*vec2(1.78,1.));
-    float front=d*.55+fbm(iu*6.+uT*.03)*.34;
-    float w=uP*1.25-.08;
-    float m=smoothstep(front-.05,front+.05,w);
-    float rim=1.-smoothstep(0.,.03,abs(w-front));
-    rim*=1.-smoothstep(.25,.6,d);
-    rim*=step(.002,uP)*step(uP,.998);
-    col=mix(a,b,m)+vec3(1.,.72,.32)*rim*.4;
-    // breathing glow around the orb
-    float g=exp(-pow(d/.06,2.))*uGlow*(.75+.25*sin(uT*1.7));
-    col+=uOC*g*.35;
-    {float e=smoothstep(.0,.16,min(min(iu.x,1.-iu.x),min(iu.y,1.-iu.y)));col=mix(edge,col,e);}
-  }
-  gl_FragColor=vec4(col,1.);
-}`;
-  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(o); return o; };
-  prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog); gl.useProgram(prog);
-  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  for (const k of ['uA','uB','uP','uT','uPortrait','uGlow','uR','uEA','uEB','uOC','uOP','uRes']) U[k] = gl.getUniformLocation(prog, k);
-  gl.uniform1i(U.uA, 0); gl.uniform1i(U.uB, 1);
-}
-function texOf(k) {
-  if (tex[k] || !imgs[k]) return tex[k];
-  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, imgs[k].img);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  return (tex[k] = t);
-}
-let pushF = 0;
-function rect() {
-  // image placement in canvas uv: fill on wide screens, room-fills-width on portrait
-  const W = cv.width, H = cv.height, aspect = W / H, ia = 16 / 9;
-  let w, h;
-  let x, y;
-  if (aspect >= 1.2) { h = 0.9; w = (h * H * ia) / W; x = (1 - w) / 2 + 0.09; y = 0.52 - h / 2; }
-  else { w = aspect < .7 ? 1.9 : 1.45; h = (w * W / ia) / H; x = (1 - w) / 2; y = (innerHeight < 780 ? 0.43 : 0.47) - h / 2; }
-  const z = 1 + 0.035 * Math.sin(Math.PI * pushF); // gentle push-in while time moves
-  x -= (w * z - w) / 2; y -= (h * z - h) / 2; w *= z; h *= z;
-  return [x + state.smx * 0.012, y + state.smy * 0.012, w, h];
-}
-const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const ease = (x) => x * x * (3 - 2 * x);
-let ctx2d = null;
-function render(t, now) {
-  let seg, f;
-  if (t < 1) { seg = 's1'; f = t; } else if (t < 2) { seg = 's2'; f = t - 1; } else { seg = state.choice === 'for' ? 's3f' : 's3w'; f = t - 2; }
-  if (!state.choice && t >= 2) { seg = 's2'; f = 1; }
-  const [a, b] = SEGS[seg]; const A = imgs[a], B = imgs[b] || imgs[a]; if (!A) return;
-  const k = ease(Math.min(1, Math.max(0, (f - .08) / .84)));
-  pushF = (!state.choice && t >= 2) ? 0 : f;
-  const edge = mix(A.edge, B.edge, k);
-  if (gl && prog) {
-    const W = cv.width, H = cv.height;
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texOf(a));
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texOf(imgs[b] ? b : a));
-    gl.uniform1f(U.uP, k); gl.uniform1f(U.uT, now / 1000); gl.uniform1f(U.uPortrait, W / H < 1.2 ? 1 : 0);
-    gl.uniform4f(U.uR, ...rect()); gl.uniform3f(U.uEA, ...A.edge.map((x) => x / 255)); gl.uniform3f(U.uEB, ...B.edge.map((x) => x / 255));
-    const oa = ORB[a], ob = ORB[imgs[b] ? b : a]; const o = mix(oa, ob, k);
-    gl.uniform2f(U.uOP, o[0], o[1]); gl.uniform3f(U.uOC, o[2], o[3], o[4]); gl.uniform1f(U.uGlow, RM ? 0 : 1); gl.uniform2f(U.uRes, W, H);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  } else {
-    ctx2d = ctx2d || cv.getContext('2d'); if (!ctx2d) return; const W = cv.width, H = cv.height; const [rx, ry, rw, rh] = rect();
-    ctx2d.globalAlpha = 1; ctx2d.fillStyle = `rgb(${edge.map(Math.round)})`; ctx2d.fillRect(0, 0, W, H);
-    ctx2d.drawImage(A.img, rx * W, ry * H, rw * W, rh * H); if (k > 0) { ctx2d.globalAlpha = k; ctx2d.drawImage(B.img, rx * W, ry * H, rw * W, rh * H); }
-  }
-  const css = `rgb(${edge.map(Math.round)})`;
-  document.body.style.backgroundColor = css;
-  const lum = (0.2126 * edge[0] + 0.7152 * edge[1] + 0.0722 * edge[2]) / 255;
-  const light = lum > .6;
-  if (light !== render.light) {
-    render.light = light;
-    document.documentElement.style.setProperty('--ink', light ? '#1E2430' : '#F3EEE6');
-    document.documentElement.style.setProperty('--ink-dim', light ? 'rgba(30,36,48,.66)' : 'rgba(243,238,230,.62)');
-  }
-}
 
-// ---------- scroll timeline ----------
+// ---------- world ----------
+const cv = $('#room');
+const world = createWorld(cv, { phone: isPhone });
+if (!world) document.body.classList.add('no-gl');
+function resize() {
+  document.documentElement.style.setProperty('--track', `${TRACK_VH}svh`);
+  if (world) world.resize(innerWidth, innerHeight);
+}
+function render(t, now) { if (world) world.update(t, state.choice, now, state.smx, state.smy, state.started); }
+async function boot() {
+  $('#ldNum').textContent = '40';
+  try { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]); } catch (e) {}
+  if (world && world.ready) await world.ready;
+  $('#ldNum').textContent = '100';
+  restore(); resize();
+  render(state.t, performance.now());
+  requestAnimationFrame(() => document.body.classList.remove('is-loading'));
+  requestAnimationFrame(loop);
+}
 const TRACK_VH = 100 + 3 * 320;
 const maxScroll = () => document.documentElement.scrollHeight - innerHeight;
 const tFromScroll = () => Math.min(3, Math.max(0, (scrollY / Math.max(1, maxScroll())) * 3));
@@ -183,7 +61,7 @@ function ui(t) {
     $('#actNum').textContent = '0' + (act + 1);
     ticks.forEach((b, i) => b.classList.toggle('on', i === act));
   }
-  // year fades a little mid-transition so the room leads
+  // year fades a little mid-transition so the world leads
   yearEl.style.opacity = (0.55 + 0.4 * (near ? 1 : 0.4)).toFixed(2);
   $('#scrollcue').style.opacity = state.started && t < 0.08 ? .7 : 0;
   $('#choiceGate').classList.toggle('on', state.started && !state.choice && t > 1.93);
